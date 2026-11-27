@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={"darkMode":"class","theme":{"extend":{"colors":{"on-primary-container":"#003c7e","surface-container":"#1f1f23","tertiary":"#64dcab","secondary-fixed":"#e7deff","surface-container-low":"#1b1b1f","surface-tint":"#abc7ff","on-tertiary-container":"#004731","on-surface-variant":"#c2c6d3","tertiary-container":"#42bd8f","secondary-container":"#4d30a1","inverse-primary":"#235dae","primary-fixed-dim":"#abc7ff","on-tertiary-fixed":"#002115","secondary-fixed-dim":"#cdbdff","outline":"#8c909d","on-primary":"#002f66","on-secondary-container":"#bca9ff","on-tertiary":"#003826","surface-container-high":"#292a2d","on-background":"#e3e2e6","inverse-on-surface":"#303034","outline-variant":"#424751","surface-container-lowest":"#0d0e11","primary":"#abc7ff","surface-variant":"#343538","on-secondary":"#36108a","surface-container-highest":"#343538","surface":"#121316","on-tertiary-fixed-variant":"#005139","on-secondary-fixed-variant":"#4d30a1","error":"#ffb4ab","surface-bright":"#38393c","secondary":"#cdbdff","on-primary-fixed":"#001b3f","inverse-surface":"#e3e2e6","primary-container":"#78a9ff","on-secondary-fixed":"#1f005f","surface-dim":"#121316","tertiary-fixed-dim":"#64dcab","tertiary-fixed":"#82f9c6","on-error-container":"#ffdad6","background":"#121316","on-error":"#690005","on-surface":"#e3e2e6","error-container":"#93000a","primary-fixed":"#d7e3ff","on-primary-fixed-variant":"#00458f"},"borderRadius":{"DEFAULT":"0.125rem","lg":"0.25rem","xl":"0.5rem","full":"0.75rem"},"spacing":{"space-md":"0.75rem","margin-mobile":"1rem","gutter-dense":"0.5rem","space-2xs":"0.125rem","space-xl":"1.5rem","margin":"2rem","space-sm":"0.5rem","space-lg":"1rem","space-2xl":"2rem","gutter":"1rem","space-xs":"0.25rem"},"fontFamily":{"label-caps":["Inter"],"body-sm":["Inter"],"label-code-base":["JetBrains Mono"],"display-lg-mobile":["Inter"],"body-base":["Inter"],"headline-sm":["Inter"],"body-medium":["Inter"],"label-code-lg":["JetBrains Mono"],"label-code-sm":["JetBrains Mono"],"display-lg":["Inter"],"headline-md":["Inter"]},"fontSize":{"label-caps":["10px",{"lineHeight":"14px","letterSpacing":"0.06em","fontWeight":"700"}],"body-sm":["11px",{"lineHeight":"16px","letterSpacing":"0em","fontWeight":"400"}],"label-code-base":["12px",{"lineHeight":"16px","letterSpacing":"-0.01em","fontWeight":"500"}],"display-lg-mobile":["26px",{"lineHeight":"34px","letterSpacing":"-0.02em","fontWeight":"600"}],"body-base":["13px",{"lineHeight":"20px","letterSpacing":"-0.005em","fontWeight":"400"}],"headline-sm":["15px",{"lineHeight":"22px","letterSpacing":"-0.01em","fontWeight":"600"}],"body-medium":["13px",{"lineHeight":"20px","letterSpacing":"-0.005em","fontWeight":"500"}],"label-code-lg":["14px",{"lineHeight":"20px","letterSpacing":"-0.02em","fontWeight":"500"}],"label-code-sm":["10px",{"lineHeight":"14px","letterSpacing":"0.02em","fontWeight":"400"}],"display-lg":["32px",{"lineHeight":"40px","letterSpacing":"-0.025em","fontWeight":"600"}],"headline-md":["20px",{"lineHeight":"28px","letterSpacing":"-0.015em","fontWeight":"600"}]}}}};</script></head><body class="bg-background font-body-base text-on-surface antialiased select-none"><header class="fixed top-0 left-0 right-0 h-16 z-50 bg-surface-container-lowest/95 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.6)] flex items-center justify-between px-space-lg"><div class="flex items-center gap-space-lg"><div class="flex items-center gap-space-sm"><div class="w-8 h-8 rounded-lg bg-surface-container-high flex items-center justify-center text-primary shadow-[0_0_12px_rgba(120,169,255,0.35)]"><span class="material-symbols-outlined text-[20px]">slow_motion_video</span></div><div class="flex items-center gap-space-xs"><span class="font-headline-sm text-headline-sm text-on-surface tracking-tight uppercase">Alexura</span><span class="px-space-xs py-space-2xs rounded bg-surface-container-high text-primary font-label-caps text-label-caps tracking-widest shadow-[0_0_8px_rgba(120,169,255,0.25)]">STUDIO AI</span></div></div><div class="h-4 w-px bg-surface-container-high"></div><div class="flex items-center gap-space-xs px-space-sm py-space-xs rounded-lg bg-surface-container-low hover:bg-surface-container cursor-pointer transition-colors"><span class="material-symbols-outlined text-primary text-[18px]">movie</span><span class="font-body-medium text-body-medium text-on-surface">Neon Horizon [4K Master]</span><span class="material-symbols-outlined text-on-surface-variant text-[16px]">unfold_more</span></div><div class="hidden xl:flex items-center gap-space-xs text-on-surface-variant font-label-code-sm text-label-code-sm"><span class="hover:text-on-surface cursor-pointer">Reel 04</span><span class="material-symbols-outlined text-[12px]">chevron_right</span><span class="text-primary font-label-code-base text-label-code-base">Sequence A_v09</span></div></div><div class="flex items-center gap-space-lg"><div class="hidden md:flex items-center gap-space-sm px-space-md py-space-xs rounded bg-surface-container-low"><div class="flex flex-col gap-space-2xs"><div class="flex items-center justify-between gap-space-md font-label-code-sm text-label-code-sm"><span class="text-on-surface-variant">NEURAL CREDITS</span><span class="text-primary font-medium">8,450 / 10,000</span></div><div class="w-36 h-1 rounded-full bg-surface-container-high overflow-hidden"><div class="h-full bg-primary rounded-full" style="width: 84.5%"></div></div></div><button class="p-space-xs rounded hover:bg-surface-container text-on-surface-variant hover:text-on-surface transition-colors" title="Top up credits"><span class="material-symbols-outlined text-[16px]">bolt</span></button></div><div class="hidden lg:flex items-center gap-space-xs px-space-sm py-space-xs rounded bg-surface-container-low text-tertiary font-label-code-sm text-label-code-sm"><span class="w-2 h-2 rounded-full bg-tertiary animate-pulse"></span><span>Metal 3 Neural Pipeline</span></div><button class="relative p-space-sm rounded-lg hover:bg-surface-container text-on-surface-variant hover:text-on-surface transition-colors"><span class="material-symbols-outlined text-[20px]">notifications</span><span class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-primary ring-2 ring-surface-container-lowest"></span></button><div class="flex items-center gap-space-xs"><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center cursor-pointer shadow-[0_0_10px_rgba(171,199,255,0.3)]"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><aside class="fixed left-0 top-16 bottom-0 w-64 bg-surface-container-lowest z-40 flex flex-col justify-between shadow-[1px_0_12px_rgba(0,0,0,0.5)]"><div class="flex-1 overflow-y-auto px-space-sm py-space-md flex flex-col gap-space-md"><div class="flex items-center justify-between px-space-xs"><span class="font-label-caps text-label-caps text-on-surface-variant tracking-wider uppercase">Core Navigation</span><button class="p-space-2xs rounded hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface transition-colors" title="Collapse Sidebar"><span class="material-symbols-outlined text-[16px]">first_page</span></button></div><nav class="flex flex-col gap-space-2xs" data-active-classes="bg-surface-container-high text-primary font-body-medium shadow-[0_0_8px_rgba(120,169,255,0.15)]"><a class="flex items-center gap-space-sm px-space-sm py-space-xs rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all font-body-base text-body-base" data-path="dashboard" data-screen-target="dashboard" href="#dashboard"><span class="material-symbols-outlined text-[18px]">dashboard</span><span>Dashboard</span></a><a aria-current="page" class="flex items-center gap-space-sm px-space-sm py-space-xs rounded transition-all bg-surface-container-high text-primary font-body-medium shadow-[0_0_8px_rgba(120,169,255,0.15)]" data-path="project-library" href="#"><span class="material-symbols-outlined text-[18px]">folder</span><span>Project Library</span></a><a class="flex items-center gap-space-sm px-space-sm py-space-xs rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all font-body-base text-body-base" data-path="new-project-wizard" data-screen-target="new-project-wizard" href="#new-project-wizard"><span class="material-symbols-outlined text-[18px]">add_circle</span><span>New Project Wizard</span></a><a class="flex items-center gap-space-sm px-space-sm py-space-xs rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all font-body-base text-body-base" data-path="media-import" href="#"><span class="material-symbols-outlined text-[18px]">cloud_upload</span><span>Media Import</span></a><a class="flex items-center gap-space-sm px-space-sm py-space-xs rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all font-body-base text-body-base" data-path="project-settings" href="#"><span class="material-symbols-outlined text-[18px]">tune</span><span>Project Settings</span></a><a class="flex items-center justify-between px-space-sm py-space-xs rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all font-body-base text-body-base" data-path="ai-copilot" href="#"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-[18px] text-secondary">auto_awesome</span><span>AI Copilot</span></div><span class="px-space-2xs py-0.5 rounded bg-secondary-container text-secondary font-label-code-sm text-label-code-sm">PRO</span></a></nav><div class="h-px bg-surface-container-high/60 my-space-xs"></div><div class="flex items-center px-space-xs"><span class="font-label-caps text-label-caps text-on-surface-variant tracking-wider uppercase">Studio Engines</span></div><nav class="flex flex-col gap-space-2xs" data-active-classes="bg-surface-container-high text-primary font-body-medium shadow-[0_0_8px_rgba(120,169,255,0.15)]"><a class="flex items-center gap-space-sm px-space-sm py-space-xs rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all font-body-base text-body-base" data-path="music-analyzer" href="#"><span class="material-symbols-outlined text-[18px]">equalizer</span><span>Music Analyzer</span></a><a class="flex items-center gap-space-sm px-space-sm py-space-xs rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all font-body-base text-body-base" data-path="lyrics-studio" href="#"><span class="material-symbols-outlined text-[18px]">subtitles</span><span>Lyrics Studio</span></a><a class="flex items-center gap-space-sm px-space-sm py-space-xs rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all font-body-base text-body-base" data-path="ai-director" href="#"><span class="material-symbols-outlined text-[18px]">psychology</span><span>AI Director</span></a><a class="flex items-center gap-space-sm px-space-sm py-space-xs rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all font-body-base text-body-base" data-path="character-studio" href="#"><span class="material-symbols-outlined text-[18px]">face</span><span>Character Studio</span></a><a class="flex items-center gap-space-sm px-space-sm py-space-xs rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all font-body-base text-body-base" data-path="environment-studio" href="#"><span class="material-symbols-outlined text-[18px]">landscape</span><span>Environment Studio</span></a><a class="flex items-center gap-space-sm px-space-sm py-space-xs rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all font-body-base text-body-base" data-path="motion-studio" href="#"><span class="material-symbols-outlined text-[18px]">animation</span><span>Motion Studio</span></a><a class="flex items-center gap-space-sm px-space-sm py-space-xs rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all font-body-base text-body-base" data-path="visualizer-studio" href="#"><span class="material-symbols-outlined text-[18px]">graphic_eq</span><span>Visualizer Studio</span></a><a class="flex items-center gap-space-sm px-space-sm py-space-xs rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all font-body-base text-body-base" data-path="montage-studio" href="#"><span class="material-symbols-outlined text-[18px]">burst_mode</span><span>Montage Studio</span></a><a class="flex items-center gap-space-sm px-space-sm py-space-xs rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all font-body-base text-body-base" data-path="timeline-editor" href="#"><span class="material-symbols-outlined text-[18px]">view_timeline</span><span>Timeline Editor</span></a><a class="flex items-center gap-space-sm px-space-sm py-space-xs rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all font-body-base text-body-base" data-path="export-studio" href="#"><span class="material-symbols-outlined text-[18px]">ios_share</span><span>Export Studio</span></a></nav></div><div class="p-space-sm bg-surface-container-low flex flex-col gap-space-sm"><div class="flex flex-col gap-space-2xs"><div class="flex items-center justify-between font-label-code-sm text-label-code-sm text-on-surface-variant"><span>NVMe Scratch</span><span>1.4 / 2.0 TB</span></div><div class="w-full h-1 rounded-full bg-surface-container-high overflow-hidden"><div class="h-full bg-secondary rounded-full" style="width: 70%"></div></div></div><div class="flex items-center justify-between px-space-xs py-space-2xs bg-surface-container rounded font-label-code-sm text-label-code-sm"><div class="flex items-center gap-space-xs text-on-surface-variant"><span class="material-symbols-outlined text-[14px] text-tertiary">memory</span><span>GPU RT</span></div><span class="text-tertiary font-medium">38% • 44°C</span></div><nav class="flex flex-col gap-space-2xs" data-active-classes="bg-surface-container-high text-primary font-body-medium"><a class="flex items-center gap-space-sm px-space-sm py-space-xs rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all font-body-base text-body-base" data-path="system-settings" href="#"><span class="material-symbols-outlined text-[18px]">settings</span><span>Preferences</span></a></nav></div></aside><div class="pl-64"><main class="w-full min-h-screen pt-16 bg-surface px-space-lg"><div class="flex flex-col w-full pb-space-2xl">
+<!-- Top Command & Filter Bar -->
+<div class="flex flex-col gap-space-md mb-space-xl">
+<div class="flex flex-col xl:flex-row xl:items-center justify-between gap-space-md">
+<!-- Search Input Container -->
+<div class="relative flex-1 max-w-2xl">
+<div class="absolute inset-y-0 left-0 pl-space-md flex items-center pointer-events-none text-on-surface-variant">
+<span class="material-symbols-outlined text-[18px]">search</span>
+</div>
+<input class="w-full h-10 bg-surface-container-low text-on-surface placeholder:text-on-surface-variant/60 font-body-base text-body-base pl-10 pr-20 rounded-lg outline-none transition-all shadow-sm focus:bg-surface-container" id="project-search" placeholder="Search 48 studio projects, tags, or audio stems... (Press '/' to search)" type="text"/>
+<div class="absolute inset-y-0 right-0 pr-space-md flex items-center pointer-events-none">
+<kbd class="px-space-xs py-0.5 rounded bg-surface-container-high text-on-surface-variant font-label-code-sm text-label-code-sm tracking-widest">/</kbd>
+</div>
+</div>
+<!-- Action Cluster -->
+<div class="flex items-center gap-space-sm flex-wrap self-end xl:self-auto">
+<!-- View Toggle Switcher -->
+<div class="flex items-center p-0.5 bg-surface-container-low rounded-lg shadow-inner">
+<button class="flex items-center justify-center w-8 h-8 rounded bg-surface-container-high text-primary shadow-sm transition-all" id="view-grid-btn" title="Grid View">
+<span class="material-symbols-outlined text-[18px]" style="font-variation-settings: 'FILL' 1;">grid_view</span>
+</button>
+<button class="flex items-center justify-center w-8 h-8 rounded text-on-surface-variant hover:text-on-surface transition-all" id="view-list-btn" title="List View">
+<span class="material-symbols-outlined text-[18px]">format_list_bulleted</span>
+</button>
+</div>
+<!-- Sort Control Dropdown Menu -->
+<div class="relative" id="sort-menu-container">
+<button class="flex items-center gap-space-xs px-space-md h-9 bg-surface-container-low hover:bg-surface-container rounded-lg text-on-surface font-body-medium text-body-medium transition-colors shadow-sm" id="sort-trigger">
+<span class="material-symbols-outlined text-on-surface-variant text-[16px]">swap_vert</span>
+<span id="sort-label">Last Modified (Newest)</span>
+<span class="material-symbols-outlined text-on-surface-variant text-[16px]">expand_more</span>
+</button>
+<div class="hidden absolute right-0 mt-space-xs w-56 p-space-xs bg-surface-container-high rounded-lg shadow-2xl z-30 flex flex-col gap-0.5" id="sort-popover">
+<button class="flex items-center justify-between px-space-sm py-space-xs rounded hover:bg-surface-variant text-primary font-body-base text-body-base text-left">
+<span>Last Modified (Newest)</span>
+<span class="material-symbols-outlined text-[16px]">check</span>
+</button>
+<button class="flex items-center justify-between px-space-sm py-space-xs rounded hover:bg-surface-variant text-on-surface-variant hover:text-on-surface font-body-base text-body-base text-left">
+<span>Project Name (A–Z)</span>
+</button>
+<button class="flex items-center justify-between px-space-sm py-space-xs rounded hover:bg-surface-variant text-on-surface-variant hover:text-on-surface font-body-base text-body-base text-left">
+<span>Duration (Longest first)</span>
+</button>
+<button class="flex items-center justify-between px-space-sm py-space-xs rounded hover:bg-surface-variant text-on-surface-variant hover:text-on-surface font-body-base text-body-base text-left">
+<span>Render Footprint (Size)</span>
+</button>
+</div>
+</div>
+<!-- New Project Button with Neural Gradient Glow -->
+<button class="flex items-center gap-space-xs px-space-md h-9 rounded-lg bg-gradient-to-r from-primary-container via-primary to-secondary text-surface-container-lowest font-headline-sm text-headline-sm shadow-[0_0_16px_rgba(120,169,255,0.3)] hover:opacity-95 active:scale-95 transition-all cursor-pointer" data-screen-target="new-project-wizard">
+<span class="material-symbols-outlined text-[18px]">add</span>
+<span>New Project</span>
+</button>
+</div>
+</div>
+<!-- Filters Strip & Telemetry Counter -->
+<div class="flex items-center justify-between gap-space-md overflow-x-auto pb-1 scrollbar-none">
+<div class="flex items-center gap-space-xs">
+<button class="px-space-md py-1.5 rounded-full bg-surface-container-highest text-primary font-body-medium text-body-medium shadow-sm">
+          All Projects <span class="font-label-code-sm ml-1 text-primary-fixed">48</span>
+</button>
+<button class="px-space-md py-1.5 rounded-full bg-surface-container-low hover:bg-surface-container text-on-surface-variant hover:text-on-surface font-body-medium text-body-medium transition-colors">
+          In Production <span class="font-label-code-sm ml-1 text-tertiary">14</span>
+</button>
+<button class="px-space-md py-1.5 rounded-full bg-surface-container-low hover:bg-surface-container text-on-surface-variant hover:text-on-surface font-body-medium text-body-medium transition-colors">
+          Completed Masters <span class="font-label-code-sm ml-1 text-primary">26</span>
+</button>
+<button class="px-space-md py-1.5 rounded-full bg-surface-container-low hover:bg-surface-container text-on-surface-variant hover:text-on-surface font-body-medium text-body-medium transition-colors">
+          Archived <span class="font-label-code-sm ml-1 text-outline">8</span>
+</button>
+<div class="w-px h-4 bg-surface-container-highest mx-space-xs"></div>
+<button class="px-space-sm py-1.5 rounded-full bg-surface-container-low hover:bg-surface-container text-on-surface-variant hover:text-on-surface font-body-base text-body-base transition-colors flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">hdr_on</span>
+<span>4K HDR</span>
+</button>
+<button class="px-space-sm py-1.5 rounded-full bg-surface-container-low hover:bg-surface-container text-on-surface-variant hover:text-on-surface font-body-base text-body-base transition-colors flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">stay_current_portrait</span>
+<span>Social Formats</span>
+</button>
+</div>
+<!-- Quick Metrics Indicator -->
+<div class="hidden lg:flex items-center gap-space-md font-label-code-sm text-label-code-sm text-on-surface-variant">
+<span class="flex items-center gap-1.5">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary animate-pulse"></span>
+          2 Renders Processing
+        </span>
+<span class="text-surface-container-highest">/</span>
+<span class="text-tertiary">8.4 TB Cloud Stems</span>
+</div>
+</div>
+</div>
+<!-- Projects Bento Grid View -->
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-space-lg mb-space-2xl" id="projects-grid">
+<!-- CARD 1: Neon Horizon (Rendering State) -->
+<div class="group relative bg-surface-container-low rounded-xl overflow-hidden shadow-md hover:shadow-[0_12px_28px_rgba(0,0,0,0.5)] transition-all flex flex-col" data-project-title="Neon Horizon - Director's Cut">
+<!-- Thumbnail Canvas & Progress Bar -->
+<div class="relative aspect-video w-full overflow-hidden bg-surface-container-lowest">
+<div class="w-full h-full bg-cover bg-center group-hover:scale-105 transition-transform duration-500 ease-out" data-alt="A sprawling futuristic cyberpunk megalopolis at nocturnal twilight, illuminated by vibrant cyan and neon magenta volumetric holograms, damp rain-slick asphalt reflecting high-tech skyscrapers, cinematic wide angle anamorphic lens flare with subtle atmospheric haze in ultra photorealistic 8K render" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuDhpYvqn5kSXCBMHhmpZMvAVl-QEmSyt5Est_9yVld99BVAdzLERxhIcWl94_i2wvbuT29y4yIP4kTHI8wxWeW2Apxv49cYJfCoXApGDzjyfDO7xO_fSsW3ew34zSbyxlToNrl2HZw6qiCq60EyAOz0GgNVScR9-IuQn3TRUYkQ7MoUfNzoDqxz2pbRR6a-fOcfd02JuVNCl9JPWz186U6t2fhOxluiwRqgEQ9TZM0')"></div>
+<!-- Live Scrim & Overlay Info -->
+<div class="absolute inset-0 bg-gradient-to-t from-surface-container-low via-surface-container-low/20 to-transparent"></div>
+<!-- Status Badge Top Left -->
+<div class="absolute top-space-sm left-space-sm flex items-center gap-1.5 px-space-xs py-1 rounded bg-secondary-container/90 backdrop-blur-md text-secondary font-label-code-sm text-label-code-sm shadow-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary animate-ping"></span>
+<span>RENDERING • 68%</span>
+</div>
+<!-- Master Aspect Tag Top Right -->
+<div class="absolute top-space-sm right-space-sm px-space-xs py-0.5 rounded bg-surface-container-lowest/80 backdrop-blur-md text-on-surface-variant font-label-code-sm text-label-code-sm">
+          4K ProRes 4444 XQ
+        </div>
+<!-- Duration & Timecode Overlay -->
+<div class="absolute bottom-space-xs right-space-sm font-label-code-base text-label-code-base text-on-surface bg-surface-container-lowest/90 px-space-xs py-0.5 rounded backdrop-blur">
+          03:45:12
+        </div>
+<!-- Active Shimmer Render Progress Line -->
+<div class="absolute bottom-0 left-0 right-0 h-1 bg-surface-container-highest">
+<div class="h-full bg-gradient-to-r from-primary via-secondary to-tertiary rounded-r" style="width: 68%;"></div>
+</div>
+</div>
+<!-- Card Metadata Content -->
+<div class="p-space-md flex-1 flex flex-col justify-between gap-space-sm">
+<div>
+<div class="flex items-start justify-between gap-space-xs mb-space-2xs">
+<h3 class="font-headline-sm text-headline-sm text-on-surface group-hover:text-primary transition-colors truncate">
+              Neon Horizon - Director's Cut
+            </h3>
+<button class="card-menu-trigger p-1 rounded hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface transition-colors" title="Project Actions">
+<span class="material-symbols-outlined text-[18px]">more_vert</span>
+</button>
+</div>
+<div class="flex items-center gap-space-xs text-on-surface-variant font-label-code-sm text-label-code-sm mb-space-xs">
+<span class="text-primary font-medium">Modified 5m ago</span>
+<span>•</span>
+<span>34 Neural Stems</span>
+<span>•</span>
+<span>12.4 GB</span>
+</div>
+</div>
+<!-- Tags & Quick Node Pills -->
+<div class="flex items-center justify-between pt-space-xs">
+<div class="flex items-center gap-1.5 flex-wrap">
+<span class="px-space-xs py-0.5 rounded bg-surface-container-high text-on-surface-variant font-label-code-sm text-label-code-sm">Sci-Fi</span>
+<span class="px-space-xs py-0.5 rounded bg-surface-container-high text-on-surface-variant font-label-code-sm text-label-code-sm">Cyberpunk</span>
+<span class="px-space-xs py-0.5 rounded bg-primary-container/20 text-primary font-label-code-sm text-label-code-sm">Dolby 5.1</span>
+</div>
+<div class="flex items-center -space-x-1">
+<div class="w-5 h-5 rounded-full bg-primary flex items-center justify-center text-[10px] font-bold text-on-primary" title="Lead Editor">AX</div>
+<div class="w-5 h-5 rounded-full bg-secondary flex items-center justify-center text-[10px] font-bold text-on-secondary" title="Copilot Neural Engine">AI</div>
+</div>
+</div>
+</div>
+</div>
+<!-- CARD 2: Midnight Mirage (Active Context Menu Open Example) -->
+<div class="group relative bg-surface-container-low rounded-xl overflow-hidden shadow-md hover:shadow-[0_12px_28px_rgba(0,0,0,0.5)] transition-all flex flex-col" data-project-title="Midnight Mirage">
+<div class="relative aspect-video w-full overflow-hidden bg-surface-container-lowest">
+<div class="w-full h-full bg-cover bg-center group-hover:scale-105 transition-transform duration-500 ease-out" data-alt="Retro 1980s neon synthwave aesthetic landscape with a chrome sports vehicle parked on a wet neon reflective highway, purple gradient grid horizon, giant glowing wireframe sun setting behind low polygon mountains, moody dark purple and azure lighting cinematic film grain" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuANrwACtfd0bztCO1cVvJt0rSQ4LUc0kUhTNYIhtorBlJSoxqiAe5oi1smE8Ir3G1SwSC5YiuOiqElHR2S7hoktEjdC0MeCLyGJE4eisGH8s5LpzFzgkYuXFtE4sJg7niR2Xk_HCHv9buRtwUgQW01AMXA_YsgLOkueSvDwAfFzPO7GU485INSoZOGxtQqI1pKFPYP2CH9yNW2sTid6-jdYi6Au9lyh2ZBnXGAoMjs')"></div>
+<div class="absolute inset-0 bg-gradient-to-t from-surface-container-low via-surface-container-low/20 to-transparent"></div>
+<div class="absolute top-space-sm left-space-sm flex items-center gap-1 px-space-xs py-1 rounded bg-surface-container-high/90 backdrop-blur-md text-on-surface-variant font-label-code-sm text-label-code-sm shadow-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-outline"></span>
+<span>DRAFT</span>
+</div>
+<div class="absolute top-space-sm right-space-sm px-space-xs py-0.5 rounded bg-surface-container-lowest/80 backdrop-blur-md text-on-surface-variant font-label-code-sm text-label-code-sm">
+          2.39:1 Anamorphic
+        </div>
+<div class="absolute bottom-space-xs right-space-sm font-label-code-base text-label-code-base text-on-surface bg-surface-container-lowest/90 px-space-xs py-0.5 rounded backdrop-blur">
+          04:12:00
+        </div>
+</div>
+<div class="p-space-md flex-1 flex flex-col justify-between gap-space-sm">
+<div>
+<div class="flex items-start justify-between gap-space-xs mb-space-2xs">
+<h3 class="font-headline-sm text-headline-sm text-on-surface group-hover:text-primary transition-colors truncate">
+              Midnight Mirage
+            </h3>
+<button class="card-menu-trigger p-1 rounded bg-surface-container-high text-primary hover:text-on-surface transition-colors" title="Project Actions">
+<span class="material-symbols-outlined text-[18px]">more_vert</span>
+</button>
+</div>
+<div class="flex items-center gap-space-xs text-on-surface-variant font-label-code-sm text-label-code-sm mb-space-xs">
+<span>Modified 2h ago</span>
+<span>•</span>
+<span>18 Audio Tracks</span>
+<span>•</span>
+<span>6.1 GB</span>
+</div>
+</div>
+<div class="flex items-center justify-between pt-space-xs">
+<div class="flex items-center gap-1.5 flex-wrap">
+<span class="px-space-xs py-0.5 rounded bg-surface-container-high text-on-surface-variant font-label-code-sm text-label-code-sm">Synthwave</span>
+<span class="px-space-xs py-0.5 rounded bg-surface-container-high text-on-surface-variant font-label-code-sm text-label-code-sm">Retro</span>
+</div>
+<div class="flex items-center gap-1 text-on-surface-variant font-label-code-sm text-label-code-sm">
+<span class="material-symbols-outlined text-[14px]">graphic_eq</span>
+<span>120 BPM</span>
+</div>
+</div>
+</div>
+<!-- CONTEXT POP-OVER MENU (Showcased on Card 2 as requested) -->
+<div class="card-context-menu absolute right-3 top-48 w-56 p-1.5 bg-surface-container-highest rounded-lg shadow-[0_16px_36px_rgba(0,0,0,0.8)] z-40 flex flex-col gap-0.5 animate-in fade-in zoom-in-95 duration-150 border border-surface-container-high/60">
+<button class="flex items-center justify-between px-space-sm py-1.5 rounded hover:bg-surface-container text-on-surface font-body-base text-body-base transition-colors group/item cursor-pointer" data-screen-target="timeline-editor">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-primary text-[16px]">play_circle</span>
+<span>Open in Editor</span>
+</div>
+<span class="font-label-code-sm text-on-surface-variant group-hover/item:text-primary">↵ Enter</span>
+</button>
+<button class="flex items-center justify-between px-space-sm py-1.5 rounded hover:bg-surface-container text-on-surface font-body-base text-body-base transition-colors group/item">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-on-surface-variant text-[16px]">edit</span>
+<span>Rename</span>
+</div>
+<span class="font-label-code-sm text-on-surface-variant">F2</span>
+</button>
+<button class="flex items-center justify-between px-space-sm py-1.5 rounded hover:bg-surface-container text-on-surface font-body-base text-body-base transition-colors group/item">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-on-surface-variant text-[16px]">content_copy</span>
+<span>Duplicate</span>
+</div>
+<span class="font-label-code-sm text-on-surface-variant">⌘D</span>
+</button>
+<button class="flex items-center justify-between px-space-sm py-1.5 rounded hover:bg-surface-container text-on-surface font-body-base text-body-base transition-colors group/item">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-on-surface-variant text-[16px]">auto_stories</span>
+<span>Create Template</span>
+</div>
+</button>
+<div class="h-px bg-surface-container my-1"></div>
+<button class="menu-action-archive flex items-center justify-between px-space-sm py-1.5 rounded hover:bg-surface-container text-on-surface font-body-base text-body-base transition-colors group/item cursor-pointer" data-project="Midnight Mirage">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-amber-400 text-[16px]">archive</span>
+<span class="group-hover/item:text-amber-200">Archive Project</span>
+</div>
+<span class="font-label-code-sm text-on-surface-variant">⌥A</span>
+</button>
+<button class="menu-action-delete flex items-center justify-between px-space-sm py-1.5 rounded hover:bg-error-container/40 text-error font-body-base text-body-base transition-colors group/item cursor-pointer" data-project="Midnight Mirage">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-error text-[16px]">delete</span>
+<span>Delete Project</span>
+</div>
+<span class="font-label-code-sm text-error/80">⌫</span>
+</button>
+</div>
+</div>
+<!-- CARD 3: Acoustic Reverie -->
+<div class="group relative bg-surface-container-low rounded-xl overflow-hidden shadow-md hover:shadow-[0_12px_28px_rgba(0,0,0,0.5)] transition-all flex flex-col" data-project-title="Acoustic Reverie">
+<div class="relative aspect-video w-full overflow-hidden bg-surface-container-lowest">
+<div class="w-full h-full bg-cover bg-center group-hover:scale-105 transition-transform duration-500 ease-out" data-alt="Minimalist architectural brutalist concrete temple surrounded by calm mirror-like reflective water at dawn, mist rolling through geometric openings, golden sunrise light slicing through morning shadows, calm serene ambient atmosphere cinematic composition 8K photography" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuA36yzZQtUdpFTrVsOw_m_66zZmn8PgRLz6uQ4TPvix_6B8GF4QLwmBwh4L5ecDVq8ETrZM5Pw84NnZ2u1oSnD-MMkoWvN2Y-uQ5Lva5DrT6rLGFVc8qDoPl5wn4P_8sBOaSSG_MN5MGsrvLw7w3LFT77pGVeD_SqYgY-Fcu6R1oxOxh-dv-IGSZ8HuzE6pMv8XKp5Mul20B7b7TvBzhRIM8lTWW-EUWkaEJAiFa1c')"></div>
+<div class="absolute inset-0 bg-gradient-to-t from-surface-container-low via-surface-container-low/20 to-transparent"></div>
+<div class="absolute top-space-sm left-space-sm flex items-center gap-1.5 px-space-xs py-1 rounded bg-tertiary-container/80 backdrop-blur-md text-on-tertiary-container font-label-code-sm text-label-code-sm font-semibold shadow-sm">
+<span class="material-symbols-outlined text-[13px]">bolt</span>
+<span>READY TO RENDER</span>
+</div>
+<div class="absolute top-space-sm right-space-sm px-space-xs py-0.5 rounded bg-surface-container-lowest/80 backdrop-blur-md text-on-surface-variant font-label-code-sm text-label-code-sm">
+          16:9 UHD
+        </div>
+<div class="absolute bottom-space-xs right-space-sm font-label-code-base text-label-code-base text-on-surface bg-surface-container-lowest/90 px-space-xs py-0.5 rounded backdrop-blur">
+          02:50:00
+        </div>
+</div>
+<div class="p-space-md flex-1 flex flex-col justify-between gap-space-sm">
+<div>
+<div class="flex items-start justify-between gap-space-xs mb-space-2xs">
+<h3 class="font-headline-sm text-headline-sm text-on-surface group-hover:text-primary transition-colors truncate">
+              Acoustic Reverie
+            </h3>
+<button class="card-menu-trigger p-1 rounded hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface transition-colors" title="Project Actions">
+<span class="material-symbols-outlined text-[18px]">more_vert</span>
+</button>
+</div>
+<div class="flex items-center gap-space-xs text-on-surface-variant font-label-code-sm text-label-code-sm mb-space-xs">
+<span>Modified yesterday</span>
+<span>•</span>
+<span>8 Acoustic Stems</span>
+<span>•</span>
+<span>3.8 GB</span>
+</div>
+</div>
+<div class="flex items-center justify-between pt-space-xs">
+<div class="flex items-center gap-1.5 flex-wrap">
+<span class="px-space-xs py-0.5 rounded bg-surface-container-high text-on-surface-variant font-label-code-sm text-label-code-sm">Cinematic</span>
+<span class="px-space-xs py-0.5 rounded bg-surface-container-high text-on-surface-variant font-label-code-sm text-label-code-sm">Ambient</span>
+</div>
+<div class="flex items-center gap-1 text-tertiary font-label-code-sm text-label-code-sm">
+<span class="material-symbols-outlined text-[14px]">tune</span>
+<span>Synced 96kHz</span>
+</div>
+</div>
+</div>
+</div>
+<!-- CARD 4: Solaris Eclipse -->
+<div class="group relative bg-surface-container-low rounded-xl overflow-hidden shadow-md hover:shadow-[0_12px_28px_rgba(0,0,0,0.5)] transition-all flex flex-col" data-project-title="Solaris Eclipse">
+<div class="relative aspect-video w-full overflow-hidden bg-surface-container-lowest">
+<div class="w-full h-full bg-cover bg-center group-hover:scale-105 transition-transform duration-500 ease-out" data-alt="Epic deep space solar eclipse over a burning red gas giant planet, corona light flaring intensely into deep black void, shimmering stardust ring systems and distant nebulae, interstellar voyage film quality 8k master cinematography" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuCAscThXdg6pDAhP1zcWWnkFrJuewluN451EJ9FBx5hRZ0Lhd2cCKIx1NO5UC_d_LhDuEjKU1AjsK_g7Csp9fG9gTYB47Lry4ewEENcYmCeOhurLFq1viiPhKhbY-ZMK7fthjb28BRWHrkow9zfuTZK51bPCIPXmplBTZL-gXTuqW6KFmhe4VD8iaDiB75Hh62wAOpg00BFGojfSUEHfejcnYBgMumabGLVrsXYT2o')"></div>
+<div class="absolute inset-0 bg-gradient-to-t from-surface-container-low via-surface-container-low/20 to-transparent"></div>
+<div class="absolute top-space-sm left-space-sm flex items-center gap-1 px-space-xs py-1 rounded bg-surface-container-high/90 backdrop-blur-md text-tertiary font-label-code-sm text-label-code-sm shadow-sm">
+<span class="material-symbols-outlined text-[14px]">check_circle</span>
+<span>COMPLETED MASTER</span>
+</div>
+<div class="absolute top-space-sm right-space-sm px-space-xs py-0.5 rounded bg-surface-container-lowest/80 backdrop-blur-md text-on-surface-variant font-label-code-sm text-label-code-sm">
+          Dolby Vision Rec.2020
+        </div>
+<div class="absolute bottom-space-xs right-space-sm font-label-code-base text-label-code-base text-on-surface bg-surface-container-lowest/90 px-space-xs py-0.5 rounded backdrop-blur">
+          05:18:24
+        </div>
+</div>
+<div class="p-space-md flex-1 flex flex-col justify-between gap-space-sm">
+<div>
+<div class="flex items-start justify-between gap-space-xs mb-space-2xs">
+<h3 class="font-headline-sm text-headline-sm text-on-surface group-hover:text-primary transition-colors truncate">
+              Solaris Eclipse
+            </h3>
+<button class="card-menu-trigger p-1 rounded hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface transition-colors" title="Project Actions">
+<span class="material-symbols-outlined text-[18px]">more_vert</span>
+</button>
+</div>
+<div class="flex items-center gap-space-xs text-on-surface-variant font-label-code-sm text-label-code-sm mb-space-xs">
+<span>Modified 3d ago</span>
+<span>•</span>
+<span>42 Scene Takes</span>
+<span>•</span>
+<span>28.9 GB</span>
+</div>
+</div>
+<div class="flex items-center justify-between pt-space-xs">
+<div class="flex items-center gap-1.5 flex-wrap">
+<span class="px-space-xs py-0.5 rounded bg-surface-container-high text-on-surface-variant font-label-code-sm text-label-code-sm">Space Sci-Fi</span>
+<span class="px-space-xs py-0.5 rounded bg-surface-container-high text-on-surface-variant font-label-code-sm text-label-code-sm">Orchestral</span>
+</div>
+<span class="material-symbols-outlined text-primary text-[18px]" title="Exported to Apple Vision Pro Master">smart_display</span>
+</div>
+</div>
+</div>
+<!-- CARD 5: Echo Chamber Stems (Vertical Social Format) -->
+<div class="group relative bg-surface-container-low rounded-xl overflow-hidden shadow-md hover:shadow-[0_12px_28px_rgba(0,0,0,0.5)] transition-all flex flex-col" data-project-title="Echo Chamber Stems">
+<div class="relative aspect-video w-full overflow-hidden bg-surface-container-lowest flex items-center justify-center">
+<!-- Vertical crop mock representation inside aspect video -->
+<div class="w-48 h-full bg-cover bg-center group-hover:scale-105 transition-transform duration-500 ease-out shadow-2xl" data-alt="Abstract fluid kinetic particle waveforms undulating rhythmically, emerald green and electric turquoise phosphorescent filaments swirling in a dark subterranean studio, high speed macro shutter capture with pristine optical clarity" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuBhARE_EnRl0h4AKXOUBDDeg3KIs_uCcusLVtnVcGWn8_NYghh8-3JaR-xDYggW3RVD4LPMx9hJZmja9_4U_BPNGQrpk4zPAlp8W3-hCykwcX1e9HP4GJYtuIM2SNzYHws4vkskcC_rKPzvGYuQC2nQIebTMHJa0YwOeJrRPXV_cH0fB10rJlBeApCbP93aCgiDLPtsYlxc1g8Udga2Oa5kohQAbPz129-Od6O5d1Q')"></div>
+<div class="absolute inset-0 bg-gradient-to-t from-surface-container-low via-surface-container-low/20 to-transparent"></div>
+<div class="absolute top-space-sm left-space-sm flex items-center gap-1 px-space-xs py-1 rounded bg-surface-container-high/90 backdrop-blur-md text-tertiary font-label-code-sm text-label-code-sm shadow-sm">
+<span class="material-symbols-outlined text-[14px]">check_circle</span>
+<span>COMPLETED</span>
+</div>
+<div class="absolute top-space-sm right-space-sm px-space-xs py-0.5 rounded bg-secondary-container/80 text-secondary font-label-code-sm text-label-code-sm">
+          9:16 Vertical Reel
+        </div>
+<div class="absolute bottom-space-xs right-space-sm font-label-code-base text-label-code-base text-on-surface bg-surface-container-lowest/90 px-space-xs py-0.5 rounded backdrop-blur">
+          01:00:00
+        </div>
+</div>
+<div class="p-space-md flex-1 flex flex-col justify-between gap-space-sm">
+<div>
+<div class="flex items-start justify-between gap-space-xs mb-space-2xs">
+<h3 class="font-headline-sm text-headline-sm text-on-surface group-hover:text-primary transition-colors truncate">
+              Echo Chamber Stems
+            </h3>
+<button class="card-menu-trigger p-1 rounded hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface transition-colors" title="Project Actions">
+<span class="material-symbols-outlined text-[18px]">more_vert</span>
+</button>
+</div>
+<div class="flex items-center gap-space-xs text-on-surface-variant font-label-code-sm text-label-code-sm mb-space-xs">
+<span>Modified 5d ago</span>
+<span>•</span>
+<span>TikTok / IG Preset</span>
+<span>•</span>
+<span>1.2 GB</span>
+</div>
+</div>
+<div class="flex items-center justify-between pt-space-xs">
+<div class="flex items-center gap-1.5 flex-wrap">
+<span class="px-space-xs py-0.5 rounded bg-surface-container-high text-on-surface-variant font-label-code-sm text-label-code-sm">Visualizer</span>
+<span class="px-space-xs py-0.5 rounded bg-surface-container-high text-on-surface-variant font-label-code-sm text-label-code-sm">Bassline</span>
+</div>
+<div class="flex items-center gap-1 text-on-surface-variant font-label-code-sm text-label-code-sm">
+<span class="material-symbols-outlined text-[14px]">bolt</span>
+<span>BPM Sync</span>
+</div>
+</div>
+</div>
+</div>
+<!-- CARD 6: Subterfuge Teaser -->
+<div class="group relative bg-surface-container-low rounded-xl overflow-hidden shadow-md hover:shadow-[0_12px_28px_rgba(0,0,0,0.5)] transition-all flex flex-col" data-project-title="Subterfuge Teaser">
+<div class="relative aspect-video w-full overflow-hidden bg-surface-container-lowest">
+<div class="w-full h-full bg-cover bg-center group-hover:scale-105 transition-transform duration-500 ease-out" data-alt="Dark espionage surveillance scene through a rain streaked tinted window, silhouette of a protagonist looking over neon lit metropolitan harbor with industrial cranes, moody desaturated teal and charcoal color grading cinematic thriller master" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuAM8iBcsxkmpMJtm6pNhHRuRVn92zHH0UhmxLy8gNBymjKGiz77fEqe7aH0utioOiO4chJNg0Xzs4Zrd3k_M7D8xBSG8bR7pc0p4xyaKhgtrrlII8hp7kWnC4KW_Vb5O9_k5UbtlqKVk6B5xG-ZQwtK8aneKncQo15-Tg1pOHalVQLr-1c9X1vQ8eqPvkz2quWHtvULrahSClbQmDdwOoCnqihre6vQCV4emYA-bp4')"></div>
+<div class="absolute inset-0 bg-gradient-to-t from-surface-container-low via-surface-container-low/20 to-transparent"></div>
+<div class="absolute top-space-sm left-space-sm flex items-center gap-1 px-space-xs py-1 rounded bg-surface-container-high/90 backdrop-blur-md text-tertiary font-label-code-sm text-label-code-sm shadow-sm">
+<span class="material-symbols-outlined text-[14px]">check_circle</span>
+<span>COMPLETED</span>
+</div>
+<div class="absolute top-space-sm right-space-sm px-space-xs py-0.5 rounded bg-surface-container-lowest/80 backdrop-blur-md text-on-surface-variant font-label-code-sm text-label-code-sm">
+          16:9 4K
+        </div>
+<div class="absolute bottom-space-xs right-space-sm font-label-code-base text-label-code-base text-on-surface bg-surface-container-lowest/90 px-space-xs py-0.5 rounded backdrop-blur">
+          00:45:15
+        </div>
+</div>
+<div class="p-space-md flex-1 flex flex-col justify-between gap-space-sm">
+<div>
+<div class="flex items-start justify-between gap-space-xs mb-space-2xs">
+<h3 class="font-headline-sm text-headline-sm text-on-surface group-hover:text-primary transition-colors truncate">
+              Subterfuge Teaser
+            </h3>
+<button class="card-menu-trigger p-1 rounded hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface transition-colors" title="Project Actions">
+<span class="material-symbols-outlined text-[18px]">more_vert</span>
+</button>
+</div>
+<div class="flex items-center gap-space-xs text-on-surface-variant font-label-code-sm text-label-code-sm mb-space-xs">
+<span>Modified 1w ago</span>
+<span>•</span>
+<span>Trailer Edit</span>
+<span>•</span>
+<span>2.4 GB</span>
+</div>
+</div>
+<div class="flex items-center justify-between pt-space-xs">
+<div class="flex items-center gap-1.5 flex-wrap">
+<span class="px-space-xs py-0.5 rounded bg-surface-container-high text-on-surface-variant font-label-code-sm text-label-code-sm">Teaser</span>
+<span class="px-space-xs py-0.5 rounded bg-surface-container-high text-on-surface-variant font-label-code-sm text-label-code-sm">Sound FX</span>
+</div>
+<span class="px-space-xs py-0.5 rounded bg-surface-container text-on-surface-variant font-label-code-sm text-label-code-sm">Final Lock</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Batch Action & Pagination Footer Dock -->
+<div class="sticky bottom-4 z-30 p-space-sm bg-surface-container-low/95 backdrop-blur-xl rounded-xl shadow-[0_8px_32px_rgba(0,0,0,0.7)] flex flex-col sm:flex-row items-center justify-between gap-space-md">
+<!-- Batch Action Controls -->
+<div class="flex items-center gap-space-md">
+<label class="flex items-center gap-space-xs cursor-pointer select-none text-on-surface font-body-base text-body-base">
+<input class="w-4 h-4 rounded bg-surface-container-high text-primary accent-primary cursor-pointer" id="select-all-checkbox" type="checkbox"/>
+<span class="font-body-medium text-body-medium">Select All (6 on page)</span>
+</label>
+<div class="h-4 w-px bg-surface-container-high hidden sm:block"></div>
+<div class="flex items-center gap-space-xs">
+<button class="batch-archive-btn px-space-sm py-1 rounded bg-surface-container hover:bg-surface-container-high text-on-surface-variant hover:text-amber-300 font-body-sm text-body-sm transition-colors flex items-center gap-1 cursor-pointer">
+<span class="material-symbols-outlined text-[14px] text-amber-400">archive</span>
+<span>Archive Selected</span>
+</button>
+<button class="batch-delete-btn px-space-sm py-1 rounded bg-surface-container hover:bg-error-container/30 text-on-surface-variant hover:text-error font-body-sm text-body-sm transition-colors flex items-center gap-1 cursor-pointer">
+<span class="material-symbols-outlined text-[14px] text-error">delete</span>
+<span>Delete Selected</span>
+</button>
+<button class="px-space-sm py-1 rounded bg-surface-container hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface font-body-sm text-body-sm transition-colors flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">label</span>
+<span>Batch Tag</span>
+</button>
+</div>
+</div>
+<!-- Pagination & Stats Info -->
+<div class="flex items-center gap-space-lg">
+<span class="font-label-code-sm text-label-code-sm text-on-surface-variant">
+        Showing <span class="text-on-surface font-semibold">1–6</span> of 48 projects
+      </span>
+<div class="flex items-center gap-1">
+<button class="w-7 h-7 rounded flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container disabled:opacity-30 disabled:pointer-events-none transition-colors" disabled="" title="Previous Page">
+<span class="material-symbols-outlined text-[18px]">chevron_left</span>
+</button>
+<button class="w-7 h-7 rounded bg-primary text-on-primary font-label-code-sm text-label-code-sm font-semibold flex items-center justify-center shadow-sm">1</button>
+<button class="w-7 h-7 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container font-label-code-sm text-label-code-sm flex items-center justify-center transition-colors">2</button>
+<button class="w-7 h-7 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container font-label-code-sm text-label-code-sm flex items-center justify-center transition-colors">3</button>
+<span class="text-on-surface-variant px-1 font-label-code-sm">...</span>
+<button class="w-7 h-7 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container font-label-code-sm text-label-code-sm flex items-center justify-center transition-colors">8</button>
+<button class="w-7 h-7 rounded flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors" title="Next Page">
+<span class="material-symbols-outlined text-[18px]">chevron_right</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+</main></div>
+<!-- MODAL 1: Archive Project Modal -->
+<div aria-labelledby="archiveModalTitle" aria-modal="true" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-md opacity-0 pointer-events-none transition-opacity duration-200" id="archiveModal" role="dialog">
+<div class="relative w-full max-w-lg bg-surface-container-low border border-surface-container-high rounded-xl shadow-[0_24px_50px_rgba(0,0,0,0.85)] overflow-hidden scale-95 transition-transform duration-200" id="archiveModalContent">
+<!-- Header with Accent Strip -->
+<div class="h-1 w-full bg-gradient-to-r from-amber-500 via-amber-400 to-tertiary"></div>
+<div class="p-space-xl flex flex-col gap-space-lg">
+<div class="flex items-start justify-between gap-space-md">
+<div class="flex items-center gap-space-sm">
+<div class="w-10 h-10 rounded-lg bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400">
+<span class="material-symbols-outlined text-[24px]">archive</span>
+</div>
+<div>
+<h2 class="font-headline-md text-headline-md text-on-surface" id="archiveModalTitle">Archive Project</h2>
+<p class="font-label-code-sm text-label-code-sm text-on-surface-variant">OBSIDIAN VAULT PROTOCOL</p>
+</div>
+</div>
+<button class="close-archive-modal p-1.5 rounded-lg hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface transition-colors" title="Close dialog">
+<span class="material-symbols-outlined text-[20px]">close</span>
+</button>
+</div>
+<!-- Body Notice -->
+<div class="space-y-space-sm text-on-surface-variant font-body-base text-body-base leading-relaxed">
+<p>
+          Project <span class="font-semibold text-on-surface" id="archiveProjectTargetName">"Midnight Mirage"</span> will be safely moved to the cold <strong class="text-primary font-medium">Archived Vault</strong>.
+        </p>
+<p class="text-[12px] text-on-surface-variant/80">
+          Active neural render cache and real-time GPU previews will be frozen, but all original multi-track stems, timeline cuts, lyrics, and 4K masters are preserved in immutable studio storage.
+        </p>
+</div>
+<!-- Storage Reclamation Banner -->
+<div class="flex items-center gap-space-sm p-space-sm rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-200">
+<span class="material-symbols-outlined text-amber-400 text-[20px]">speed</span>
+<div class="text-body-sm font-body-sm">
+<span class="font-medium text-amber-300">Storage Reclamation:</span> Frees 4.2 GB of local high-speed NVMe scratch cache immediately.
+        </div>
+</div>
+<!-- Dialog Footer Actions -->
+<div class="flex items-center justify-end gap-space-sm pt-space-xs border-t border-surface-container-high/60">
+<button class="close-archive-modal px-space-md py-2 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface font-body-medium text-body-medium transition-colors">
+          Cancel
+        </button>
+<button class="confirm-archive-btn px-space-md py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-surface-container-lowest font-headline-sm text-headline-sm shadow-[0_0_16px_rgba(245,158,11,0.35)] transition-all flex items-center gap-1.5 cursor-pointer">
+<span class="material-symbols-outlined text-[18px]">inventory_2</span>
+<span>Confirm Archive</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+<!-- MODAL 2: Delete Project Modal -->
+<div aria-labelledby="deleteModalTitle" aria-modal="true" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-md opacity-0 pointer-events-none transition-opacity duration-200" id="deleteModal" role="dialog">
+<div class="relative w-full max-w-lg bg-surface-container-low border border-red-500/30 rounded-xl shadow-[0_24px_50px_rgba(0,0,0,0.85)] overflow-hidden scale-95 transition-transform duration-200" id="deleteModalContent">
+<!-- Header with Accent Strip -->
+<div class="h-1 w-full bg-gradient-to-r from-red-600 via-error to-red-400"></div>
+<div class="p-space-xl flex flex-col gap-space-lg">
+<div class="flex items-start justify-between gap-space-md">
+<div class="flex items-center gap-space-sm">
+<div class="w-10 h-10 rounded-lg bg-red-500/20 border border-red-500/30 flex items-center justify-center text-red-400">
+<span class="material-symbols-outlined text-[24px]">warning</span>
+</div>
+<div>
+<h2 class="font-headline-md text-headline-md text-error" id="deleteModalTitle">Delete Project Permanently</h2>
+<p class="font-label-code-sm text-label-code-sm text-red-300/80">IRREVERSIBLE ACTION</p>
+</div>
+</div>
+<button class="close-delete-modal p-1.5 rounded-lg hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface transition-colors" title="Close dialog">
+<span class="material-symbols-outlined text-[20px]">close</span>
+</button>
+</div>
+<!-- Warning Description -->
+<div class="space-y-space-sm text-on-surface-variant font-body-base text-body-base leading-relaxed">
+<p>
+          You are preparing to permanently destroy <span class="font-semibold text-on-surface" id="deleteProjectTargetName">"Midnight Mirage"</span>.
+        </p>
+<p class="text-body-sm text-error/90 bg-red-950/30 border border-red-900/40 p-space-sm rounded-lg">
+          This operation cannot be undone. All master 4K ProRes renders, neural stems, frame cache, timeline cuts, and AI prompts associated with this project will be wiped from cloud and local disks.
+        </p>
+</div>
+<!-- Security Confirmation Challenge -->
+<div class="flex flex-col gap-space-xs">
+<label class="font-label-code-sm text-label-code-sm text-on-surface-variant" for="deleteChallengeInput">
+          To proceed, type <span class="text-error font-semibold font-label-code-base">DELETE</span> below:
+        </label>
+<input autocomplete="off" class="w-full h-10 bg-surface-container-lowest border border-outline-variant focus:border-error focus:ring-1 focus:ring-error text-on-surface font-label-code-base px-space-md rounded-lg outline-none transition-all placeholder:text-on-surface-variant/40" id="deleteChallengeInput" placeholder="Type DELETE to confirm" type="text"/>
+<span class="text-[11px] text-on-surface-variant hidden" id="deleteValidationHint">Match required to unlock permanent deletion.</span>
+</div>
+<!-- Footer Buttons -->
+<div class="flex items-center justify-end gap-space-sm pt-space-xs border-t border-surface-container-high/60">
+<button class="close-delete-modal px-space-md py-2 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface font-body-medium text-body-medium transition-colors">
+          Cancel
+        </button>
+<button class="confirm-delete-btn px-space-md py-2 rounded-lg bg-red-600 hover:bg-red-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-headline-sm text-headline-sm shadow-[0_0_16px_rgba(239,68,68,0.4)] transition-all flex items-center gap-1.5 cursor-pointer" disabled="" id="confirmDeleteActionBtn">
+<span class="material-symbols-outlined text-[18px]">delete_forever</span>
+<span>Permanently Delete</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+<!-- Feedback Toast Notification -->
+<div class="fixed bottom-20 right-6 z-50 flex items-center gap-space-sm px-space-md py-space-sm rounded-lg bg-surface-container-high border border-surface-variant shadow-2xl text-on-surface opacity-0 translate-y-3 pointer-events-none transition-all duration-200" id="actionToast">
+<span class="material-symbols-outlined text-[20px] text-primary" id="toastIcon">check_circle</span>
+<span class="font-body-medium text-body-medium" id="toastMessage">Operation completed</span>
+</div>
+<script>
+  // Simple interactive bindings for the desktop browser view
+  const sortTrigger = document.getElementById('sort-trigger');
+  const sortPopover = document.getElementById('sort-popover');
+  const searchInput = document.getElementById('project-search');
+
+  if (sortTrigger && sortPopover) {
+    sortTrigger.addEventListener('click', (e) => {
+      e.stopPropagation();
+      sortPopover.classList.toggle('hidden');
+    });
+    document.addEventListener('click', () => {
+      sortPopover.classList.add('hidden');
+    });
+  }
+
+  // Hotkey '/' to focus search field
+  window.addEventListener('keydown', (e) => {
+    if (e.key === '/' && document.activeElement !== searchInput) {
+      e.preventDefault();
+      if (searchInput) searchInput.focus();
+    }
+  });
+
+  // Toggle button state representation for View switcher
+  const gridBtn = document.getElementById('view-grid-btn');
+  const listBtn = document.getElementById('view-list-btn');
+  if (gridBtn && listBtn) {
+    gridBtn.addEventListener('click', () => {
+      gridBtn.classList.add('bg-surface-container-high', 'text-primary');
+      gridBtn.classList.remove('text-on-surface-variant');
+      listBtn.classList.remove('bg-surface-container-high', 'text-primary');
+      listBtn.classList.add('text-on-surface-variant');
+    });
+    listBtn.addEventListener('click', () => {
+      listBtn.classList.add('bg-surface-container-high', 'text-primary');
+      listBtn.classList.remove('text-on-surface-variant');
+      gridBtn.classList.remove('bg-surface-container-high', 'text-primary');
+      gridBtn.classList.add('text-on-surface-variant');
+    });
+  }
+
+  // Toast helper
+  const toast = document.getElementById('actionToast');
+  const toastMessage = document.getElementById('toastMessage');
+  const toastIcon = document.getElementById('toastIcon');
+  let toastTimer;
+
+  function showToast(message, isDestructive = false) {
+    if (!toast) return;
+    clearTimeout(toastTimer);
+    toastMessage.textContent = message;
+    if (isDestructive) {
+      toastIcon.textContent = 'delete';
+      toastIcon.className = 'material-symbols-outlined text-[20px] text-error';
+    } else {
+      toastIcon.textContent = 'check_circle';
+      toastIcon.className = 'material-symbols-outlined text-[20px] text-tertiary';
+    }
+    toast.classList.remove('opacity-0', 'translate-y-3', 'pointer-events-none');
+    toast.classList.add('opacity-100', 'translate-y-0');
+    toastTimer = setTimeout(() => {
+      toast.classList.add('opacity-0', 'translate-y-3', 'pointer-events-none');
+      toast.classList.remove('opacity-100', 'translate-y-0');
+    }, 3200);
+  }
+
+  // Modal Dialog Elements
+  const archiveModal = document.getElementById('archiveModal');
+  const archiveModalContent = document.getElementById('archiveModalContent');
+  const deleteModal = document.getElementById('deleteModal');
+  const deleteModalContent = document.getElementById('deleteModalContent');
+  const archiveTargetLabel = document.getElementById('archiveProjectTargetName');
+  const deleteTargetLabel = document.getElementById('deleteProjectTargetName');
+  const deleteInput = document.getElementById('deleteChallengeInput');
+  const confirmDeleteBtn = document.getElementById('confirmDeleteActionBtn');
+
+  function openArchiveModal(projectName) {
+    if (archiveTargetLabel) archiveTargetLabel.textContent = `"${projectName || 'Midnight Mirage'}"`;
+    archiveModal.classList.remove('opacity-0', 'pointer-events-none');
+    archiveModal.classList.add('opacity-100');
+    archiveModalContent.classList.remove('scale-95');
+    archiveModalContent.classList.add('scale-100');
+  }
+
+  function closeArchiveModal() {
+    archiveModal.classList.add('opacity-0', 'pointer-events-none');
+    archiveModal.classList.remove('opacity-100');
+    archiveModalContent.classList.add('scale-95');
+    archiveModalContent.classList.remove('scale-100');
+  }
+
+  function openDeleteModal(projectName) {
+    if (deleteTargetLabel) deleteTargetLabel.textContent = `"${projectName || 'Midnight Mirage'}"`;
+    if (deleteInput) {
+      deleteInput.value = '';
+      validateDeleteInput();
+    }
+    deleteModal.classList.remove('opacity-0', 'pointer-events-none');
+    deleteModal.classList.add('opacity-100');
+    deleteModalContent.classList.remove('scale-95');
+    deleteModalContent.classList.add('scale-100');
+    setTimeout(() => { if (deleteInput) deleteInput.focus(); }, 100);
+  }
+
+  function closeDeleteModal() {
+    deleteModal.classList.add('opacity-0', 'pointer-events-none');
+    deleteModal.classList.remove('opacity-100');
+    deleteModalContent.classList.add('scale-95');
+    deleteModalContent.classList.remove('scale-100');
+  }
+
+  function validateDeleteInput() {
+    if (!deleteInput || !confirmDeleteBtn) return;
+    const value = deleteInput.value.trim();
+    if (value === 'DELETE') {
+      confirmDeleteBtn.disabled = false;
+      confirmDeleteBtn.classList.remove('opacity-40', 'cursor-not-allowed');
+    } else {
+      confirmDeleteBtn.disabled = true;
+      confirmDeleteBtn.classList.add('opacity-40', 'cursor-not-allowed');
+    }
+  }
+
+  if (deleteInput) {
+    deleteInput.addEventListener('input', validateDeleteInput);
+  }
+
+  // Close handlers
+  document.querySelectorAll('.close-archive-modal').forEach(btn => btn.addEventListener('click', closeArchiveModal));
+  document.querySelectorAll('.close-delete-modal').forEach(btn => btn.addEventListener('click', closeDeleteModal));
+
+  archiveModal.addEventListener('click', (e) => {
+    if (e.target === archiveModal) closeArchiveModal();
+  });
+  deleteModal.addEventListener('click', (e) => {
+    if (e.target === deleteModal) closeDeleteModal();
+  });
+
+  // ESC key dismisses modals
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      closeArchiveModal();
+      closeDeleteModal();
+    }
+  });
+
+  // Confirm Action Handlers
+  document.querySelector('.confirm-archive-btn')?.addEventListener('click', () => {
+    const title = archiveTargetLabel ? archiveTargetLabel.textContent : 'Project';
+    closeArchiveModal();
+    showToast(`${title} archived successfully. 4.2 GB scratch cache cleared.`, false);
+  });
+
+  confirmDeleteBtn?.addEventListener('click', () => {
+    const title = deleteTargetLabel ? deleteTargetLabel.textContent : 'Project';
+    closeDeleteModal();
+    showToast(`${title} permanently deleted.`, true);
+  });
+
+  // Menu action buttons
+  document.querySelectorAll('.menu-action-archive').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const projName = btn.getAttribute('data-project') || 'Midnight Mirage';
+      openArchiveModal(projName);
+    });
+  });
+
+  document.querySelectorAll('.menu-action-delete').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const projName = btn.getAttribute('data-project') || 'Midnight Mirage';
+      openDeleteModal(projName);
+    });
+  });
+
+  // Batch action buttons
+  document.querySelector('.batch-archive-btn')?.addEventListener('click', () => {
+    openArchiveModal('6 Selected Projects');
+  });
+
+  document.querySelector('.batch-delete-btn')?.addEventListener('click', () => {
+    openDeleteModal('6 Selected Projects');
+  });
+
+  // Additional card menu triggers toggle context menu or open directly
+  document.querySelectorAll('.card-menu-trigger').forEach(trigger => {
+    trigger.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const parentCard = trigger.closest('[data-project-title]');
+      const title = parentCard ? parentCard.getAttribute('data-project-title') : 'Project';
+      const existingMenu = document.querySelector('.card-context-menu');
+      if (existingMenu && !parentCard.contains(existingMenu)) {
+        // Toggle or move menu context
+        openArchiveModal(title);
+      }
+    });
+  });
+</script></body></html>

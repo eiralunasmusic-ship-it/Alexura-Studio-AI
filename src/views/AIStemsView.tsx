@@ -1,0 +1,703 @@
+import { useEffect, useState } from 'react';
+import { StudioImage } from '../components/StudioImage';
+import { WorkstationTabBar } from '../components/WorkstationTabBar';
+import { useStudio } from '../context/StudioContext';
+import { STUDIO_IMAGES } from '../data/studioMockData';
+
+interface StemDef {
+  id: string;
+  name: string;
+  isoBadge: string;
+  subText: string;
+  icon: string;
+  accent: 'secondary' | 'primary' | 'primary-fixed' | 'tertiary' | 'secondary-fixed';
+  defaultVol: number;
+  dbLabel: string;
+  motionLink: string;
+  svgPath: string;
+  stroke: string;
+  dashed?: boolean;
+}
+
+const INITIAL_STEMS: StemDef[] = [
+  {
+    id: 'vocals',
+    name: 'Lead Vocals',
+    isoBadge: '99.4% ISO',
+    subText: 'Center Pan • High-pass 95Hz',
+    icon: 'record_voice_over',
+    accent: 'secondary',
+    defaultVol: 82,
+    dbLabel: '-1.4 dB',
+    motionLink: 'Lip-Sync & Blend',
+    svgPath:
+      'M0 12 L5 12 L10 7 L15 17 L20 12 L25 12 L30 5 L35 19 L40 9 L45 15 L50 4 L55 20 L60 8 L65 16 L70 3 L75 21 L80 12 L85 12 L90 6 L95 18 L100 8 L105 16 L110 5 L115 19 L120 7 L125 17 L130 12 L135 12 L140 3 L145 21 L150 7 L155 17 L160 5 L165 19 L170 12 L175 12 L180 8 L185 16 L190 4 L195 20 L200 9 L205 15 L210 12 L215 12 L220 5 L225 19 L230 7 L235 17 L240 12 L245 12 L250 4 L255 20 L260 9 L265 15 L270 12 L275 12 L280 6 L285 18 L290 12 L295 12 L300 12',
+    stroke: '#cdbdff',
+  },
+  {
+    id: 'drums',
+    name: 'Drums & Percussion',
+    isoBadge: '98.9% ISO',
+    subText: 'Transient Punch +3.5dB • Tight Transient',
+    icon: 'album',
+    accent: 'primary',
+    defaultVol: 88,
+    dbLabel: '+0.2 dB',
+    motionLink: 'Camera Shake Pulse',
+    svgPath:
+      'M0 12 L10 12 L12 2 L14 22 L16 8 L18 16 L20 12 L40 12 L42 2 L44 22 L46 9 L48 15 L50 12 L70 12 L72 3 L74 21 L76 7 L78 17 L80 12 L100 12 L102 2 L104 22 L106 8 L108 16 L110 12 L130 12 L132 2 L134 22 L136 7 L138 17 L140 12 L160 12 L162 3 L164 21 L166 9 L168 15 L170 12 L190 12 L192 2 L194 22 L196 8 L198 16 L200 12 L220 12 L222 2 L224 22 L226 7 L228 17 L230 12 L250 12 L252 2 L254 22 L256 8 L258 16 L260 12 L280 12 L282 3 L284 21 L286 9 L288 15 L290 12 L300 12',
+    stroke: '#78A9FF',
+  },
+  {
+    id: 'bass',
+    name: 'Sub-Bass & Reese',
+    isoBadge: '97.8% ISO',
+    subText: 'Mono Summed below 110Hz',
+    icon: 'graphic_eq',
+    accent: 'primary-fixed',
+    defaultVol: 76,
+    dbLabel: '-2.0 dB',
+    motionLink: 'Depth of Field Blur',
+    svgPath:
+      'M0 12 Q 15 2 30 12 T 60 12 T 90 12 T 120 12 T 150 12 T 180 12 T 210 12 T 240 12 T 270 12 T 300 12',
+    stroke: '#abc7ff',
+  },
+  {
+    id: 'synths',
+    name: 'Synths & Harmony',
+    isoBadge: '98.1% ISO',
+    subText: 'Stereo Spread 140% • Sidechain Active',
+    icon: 'piano',
+    accent: 'tertiary',
+    defaultVol: 70,
+    dbLabel: '-3.1 dB',
+    motionLink: 'Volumetric Glow Intensity',
+    svgPath:
+      'M0 12 C 10 7, 20 17, 30 12 C 40 5, 50 19, 60 12 C 70 8, 80 16, 90 12 C 100 4, 110 20, 120 12 C 130 9, 140 15, 150 12 C 160 5, 170 19, 180 12 C 190 7, 200 17, 210 12 C 220 3, 230 21, 240 12 C 250 8, 260 16, 270 12 C 280 6, 290 18, 300 12',
+    stroke: '#64dcab',
+  },
+  {
+    id: 'fx',
+    name: 'Cinematic FX & Ambience',
+    isoBadge: '96.5% ISO',
+    subText: 'Reverb Tail Isolation • Spectral Riser',
+    icon: 'auto_fix_high',
+    accent: 'secondary-fixed',
+    defaultVol: 64,
+    dbLabel: '-4.8 dB',
+    motionLink: 'Glitch Shutter Rate',
+    svgPath:
+      'M0 12 L20 12 L40 11 L60 13 L80 10 L100 14 L120 9 L140 15 L160 8 L180 16 L200 6 L220 18 L240 4 L260 20 L270 3 L280 22 L290 2 L300 12',
+    stroke: '#e7deff',
+    dashed: true,
+  },
+];
+
+export function AIStemsView() {
+  const { activeProject, setScreen, pushToast } = useStudio();
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [playheadPct, setPlayheadPct] = useState(38);
+  const [bleedSuppress, setBleedSuppress] = useState(true);
+  const [phaseInvert, setPhaseInvert] = useState(true);
+  const [reanalyzing, setReanalyzing] = useState(false);
+
+  const [volumes, setVolumes] = useState<Record<string, number>>(() =>
+    Object.fromEntries(INITIAL_STEMS.map((s) => [s.id, s.defaultVol]))
+  );
+  const [solos, setSolos] = useState<Set<string>>(() => new Set());
+  const [mutes, setMutes] = useState<Set<string>>(() => new Set());
+
+  useEffect(() => {
+    if (!isPlaying) return;
+    const timer = window.setInterval(() => {
+      setPlayheadPct((p) => (p >= 100 ? 0 : p + 0.5));
+    }, 100);
+    return () => window.clearInterval(timer);
+  }, [isPlaying]);
+
+  const hasSolos = solos.size > 0;
+
+  const toggleSolo = (id: string) => {
+    setSolos((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const toggleMute = (id: string) => {
+    setMutes((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const handleReanalyze = () => {
+    setReanalyzing(true);
+    window.setTimeout(() => {
+      setReanalyzing(false);
+      pushToast(
+        'Demucs v4.2 Stem Pass Complete',
+        '99.2% isolation purity locked with -38 dB spectral bleed suppress',
+        'success'
+      );
+    }, 750);
+  };
+
+  return (
+    <div className="p-4 sm:p-6 lg:p-8 max-w-[1440px] mx-auto space-y-5">
+      <WorkstationTabBar />
+
+      {/* Telemetry Bar */}
+      <div className="px-4 py-3 bg-surface-container-lowest rounded-2xl border border-outline-variant/20 flex flex-col sm:flex-row sm:items-center justify-between gap-2 shadow-md">
+        <div className="flex items-center gap-2 overflow-hidden flex-wrap">
+          <span className="w-2 h-2 rounded-full bg-tertiary-fixed animate-ping" />
+          <span className="font-label-code-base text-on-surface font-semibold">
+            {activeProject.bpm}.0 BPM
+          </span>
+          <span className="text-outline-variant font-label-code-sm">•</span>
+          <span className="font-label-code-base text-tertiary-fixed">F# MIN</span>
+          <span className="text-outline-variant font-label-code-sm">•</span>
+          <span className="font-label-code-sm text-on-surface-variant">
+            44.1kHz / 24-bit • {activeProject.audioTrack}
+          </span>
+        </div>
+
+        <div className="flex items-center gap-3 shrink-0">
+          <div className="flex items-center gap-1.5 text-on-surface-variant font-label-code-sm">
+            <span className="material-symbols-outlined text-[14px] text-tertiary">
+              check_circle
+            </span>
+            <span>Neural Stem Rig: Active</span>
+          </div>
+          <span className="text-primary font-label-code-sm font-semibold">
+            Iso Conf: 98.4%
+          </span>
+          <div className="flex items-center gap-1 bg-surface-container-high px-2 py-0.5 rounded">
+            <span className="material-symbols-outlined text-[12px] text-secondary">
+              memory
+            </span>
+            <span className="font-label-code-sm text-secondary-fixed">DEMUCS v4.2</span>
+          </div>
+        </div>
+      </div>
+
+      {/* Top Row: Master Mini Transport + Separation Pipeline */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        {/* Master Mini Transport & Audio Waveform */}
+        <div className="lg:col-span-7 p-4 bg-surface-container-low rounded-2xl border border-outline-variant/20 shadow-lg flex flex-col gap-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => setIsPlaying((p) => !p)}
+                className="w-9 h-9 rounded-full bg-primary text-on-primary flex items-center justify-center active:scale-90 transition-transform shadow-[0_0_12px_rgba(120,169,255,0.4)] cursor-pointer"
+              >
+                <span
+                  className="material-symbols-outlined text-[20px]"
+                  style={{ fontVariationSettings: "'FILL' 1" }}
+                >
+                  {isPlaying ? 'pause' : 'play_arrow'}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setIsPlaying(false);
+                  setPlayheadPct(0);
+                }}
+                className="w-8 h-8 rounded-lg bg-surface-container-high text-on-surface-variant hover:text-on-surface flex items-center justify-center active:scale-95 cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-[16px]">stop</span>
+              </button>
+              <div className="flex flex-col">
+                <span className="font-label-code-base text-primary font-semibold tracking-wider tabular-nums">
+                  00:0{Math.floor((playheadPct / 100) * 3)}:
+                  {Math.floor(((playheadPct / 100) * 225) % 60)
+                    .toString()
+                    .padStart(2, '0')}
+                  :18
+                </span>
+                <span className="font-label-code-sm text-outline">00:03:45:00</span>
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="px-2 py-0.5 rounded bg-surface-container-highest font-label-caps text-on-surface-variant tracking-wider">
+                MASTER BUS
+              </span>
+              <span className="font-label-code-sm text-tertiary-fixed font-medium">
+                -0.2 dB
+              </span>
+            </div>
+          </div>
+
+          <div
+            onClick={(e) => {
+              const rect = e.currentTarget.getBoundingClientRect();
+              const pct = Math.max(
+                0,
+                Math.min(100, ((e.clientX - rect.left) / rect.width) * 100)
+              );
+              setPlayheadPct(pct);
+            }}
+            className="relative w-full h-12 bg-surface-container-lowest rounded-lg overflow-hidden flex items-center px-1 cursor-ew-resize"
+          >
+            <svg
+              className="w-full h-9 opacity-85"
+              fill="none"
+              preserveAspectRatio="none"
+              viewBox="0 0 320 28"
+            >
+              <defs>
+                <linearGradient
+                  gradientUnits="userSpaceOnUse"
+                  id="stemsMasterGrad"
+                  x1="0"
+                  x2="0"
+                  y1="0"
+                  y2="28"
+                >
+                  <stop stopColor="#78A9FF" />
+                  <stop offset="1" stopColor="#78A9FF" stopOpacity="0" />
+                </linearGradient>
+              </defs>
+              <path
+                d="M0 14 L6 10 L12 18 L18 8 L24 20 L30 12 L36 16 L42 4 L48 24 L54 11 L60 17 L66 6 L72 22 L78 13 L84 15 L90 5 L96 23 L102 12 L108 16 L114 8 L120 20 L126 10 L132 18 L138 2 L144 26 L150 14 L156 14 L162 7 L168 21 L174 9 L180 19 L186 11 L192 17 L198 4 L204 24 L210 13 L216 15 L222 7 L228 21 L234 10 L240 18 L246 8 L252 20 L258 11 L264 17 L270 3 L276 25 L282 12 L288 16 L294 6 L300 22 L306 10 L312 18 L320 14"
+                stroke="#78A9FF"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth="1.8"
+              />
+              <path
+                d="M0 14 L6 10 L12 18 L18 8 L24 20 L30 12 L36 16 L42 4 L48 24 L54 11 L60 17 L66 6 L72 22 L78 13 L84 15 L90 5 L96 23 L102 12 L108 16 L114 8 L120 20 L126 10 L132 18 L138 2 L144 26 L150 14 L156 14 L162 7 L168 21 L174 9 L180 19 L186 11 L192 17 L198 4 L204 24 L210 13 L216 15 L222 7 L228 21 L234 10 L240 18 L246 8 L252 20 L258 11 L264 17 L270 3 L276 25 L282 12 L288 16 L294 6 L300 22 L306 10 L312 18 L320 14 L320 28 L0 28 Z"
+                fill="url(#stemsMasterGrad)"
+                opacity="0.25"
+              />
+            </svg>
+            <div
+              className="absolute top-0 bottom-0 w-[2px] bg-primary-container shadow-[0_0_8px_#78A9FF] flex flex-col items-center pointer-events-none"
+              style={{ left: `${playheadPct}%` }}
+            >
+              <div className="w-2 h-2 -mt-0.5 rotate-45 bg-primary" />
+            </div>
+          </div>
+        </div>
+
+        {/* Neural Separation Pipeline */}
+        <div className="lg:col-span-5 p-4 bg-surface-container rounded-2xl border border-outline-variant/20 shadow-sm flex flex-col justify-between gap-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <span className="material-symbols-outlined text-[18px] text-secondary">
+                tune
+              </span>
+              <span className="font-headline-sm text-on-surface">
+                Separation Pipeline
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={handleReanalyze}
+              className="px-2.5 py-1 rounded bg-surface-container-highest text-secondary-fixed font-label-code-sm flex items-center gap-1 active:scale-95 transition-all cursor-pointer"
+            >
+              <span
+                className={`material-symbols-outlined text-[13px] text-secondary-fixed ${
+                  reanalyzing ? 'animate-spin' : ''
+                }`}
+              >
+                refresh
+              </span>
+              <span>{reanalyzing ? 'Analyzing...' : 'Re-Analyze'}</span>
+            </button>
+          </div>
+
+          <div className="flex items-center justify-between bg-surface-container-lowest px-3 py-2 rounded-lg">
+            <div className="flex flex-col">
+              <span className="font-label-caps text-on-surface-variant">
+                MODEL PROFILE
+              </span>
+              <span className="font-body-medium text-on-surface">
+                5-Stem Ultra Neural Clarity
+              </span>
+            </div>
+            <span className="font-label-code-sm text-tertiary-fixed bg-tertiary/10 px-2 py-0.5 rounded font-semibold">
+              24-BIT STEMS
+            </span>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => setBleedSuppress((b) => !b)}
+              className="p-2.5 bg-surface-container-low rounded-lg flex items-center justify-between text-left cursor-pointer"
+            >
+              <div className="flex flex-col">
+                <span className="font-label-code-sm text-on-surface font-medium">
+                  Bleed Suppress
+                </span>
+                <span className="font-label-code-sm text-outline">
+                  {bleedSuppress ? '-38 dB Spectral' : 'Bypassed'}
+                </span>
+              </div>
+              <div
+                className={`w-8 h-4 rounded-full flex items-center px-0.5 transition-colors ${
+                  bleedSuppress ? 'bg-secondary-container justify-end' : 'bg-surface-container-highest justify-start'
+                }`}
+              >
+                <div
+                  className={`w-3 h-3 rounded-full shadow-sm ${
+                    bleedSuppress ? 'bg-secondary' : 'bg-outline'
+                  }`}
+                />
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setPhaseInvert((p) => !p)}
+              className="p-2.5 bg-surface-container-low rounded-lg flex items-center justify-between text-left cursor-pointer"
+            >
+              <div className="flex flex-col">
+                <span className="font-label-code-sm text-on-surface font-medium">
+                  Phase Invert Clean
+                </span>
+                <span className="font-label-code-sm text-tertiary">
+                  {phaseInvert ? 'Zero Artifact' : 'Standard'}
+                </span>
+              </div>
+              <div
+                className={`w-8 h-4 rounded-full flex items-center px-0.5 transition-colors ${
+                  phaseInvert ? 'bg-tertiary-container justify-end' : 'bg-surface-container-highest justify-start'
+                }`}
+              >
+                <div
+                  className={`w-3 h-3 rounded-full shadow-sm ${
+                    phaseInvert ? 'bg-surface-container-lowest' : 'bg-outline'
+                  }`}
+                />
+              </div>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Main Split: 5 Isolated Stems Left, Vocal Trajectory & Audio-Visual Motion Link Right */}
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+        {/* 5 Isolated Audio Stem Cards */}
+        <div className="xl:col-span-7 space-y-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <span className="font-headline-sm text-on-surface tracking-tight">
+                Isolated Audio Stems
+              </span>
+              <span className="w-5 h-5 rounded-full bg-surface-container-high text-on-surface-variant font-label-code-sm flex items-center justify-center font-bold">
+                5
+              </span>
+            </div>
+            <span className="font-label-code-sm text-on-surface-variant">
+              Tap S/M or drag volume fader
+            </span>
+          </div>
+
+          <div className="space-y-2.5">
+            {INITIAL_STEMS.map((stem) => {
+              const isSolo = solos.has(stem.id);
+              const isMute = mutes.has(stem.id);
+              const isAudible = (!hasSolos || isSolo) && !isMute;
+              const vol = volumes[stem.id] ?? stem.defaultVol;
+              const computedDb = ((vol - 85) * 0.16).toFixed(1);
+
+              return (
+                <div
+                  key={stem.id}
+                  className={`p-3 bg-surface-container-low rounded-xl border border-outline-variant/20 flex flex-col gap-2 shadow-md transition-opacity ${
+                    isAudible ? 'opacity-100' : 'opacity-45'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="w-7 h-7 rounded bg-surface-container-high flex items-center justify-center text-primary shrink-0">
+                        <span className="material-symbols-outlined text-[17px]">
+                          {stem.icon}
+                        </span>
+                      </div>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className="font-body-medium text-on-surface font-semibold truncate">
+                            {stem.name}
+                          </span>
+                          <span className="font-label-code-sm text-secondary-fixed bg-secondary-container/30 px-1.5 rounded shrink-0">
+                            {stem.isoBadge}
+                          </span>
+                        </div>
+                        <span className="font-label-code-sm text-on-surface-variant truncate block">
+                          {stem.subText}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => toggleSolo(stem.id)}
+                        className={`w-7 h-7 rounded font-label-code-sm font-bold flex items-center justify-center active:scale-90 transition-all cursor-pointer ${
+                          isSolo
+                            ? 'bg-primary text-on-primary shadow-[0_0_8px_#78A9FF]'
+                            : 'bg-surface-container-high text-outline hover:text-on-surface'
+                        }`}
+                      >
+                        S
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => toggleMute(stem.id)}
+                        className={`w-7 h-7 rounded font-label-code-sm font-bold flex items-center justify-center active:scale-90 transition-all cursor-pointer ${
+                          isMute
+                            ? 'bg-error text-on-error shadow-[0_0_8px_#ffb4ab]'
+                            : 'bg-surface-container-high text-outline hover:text-on-surface'
+                        }`}
+                      >
+                        M
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Waveform Strip */}
+                  <div className="w-full h-8 bg-surface-container-lowest rounded-md overflow-hidden relative flex items-center px-1">
+                    <svg
+                      className="w-full h-6"
+                      fill="none"
+                      preserveAspectRatio="none"
+                      viewBox="0 0 300 24"
+                    >
+                      <path
+                        d={stem.svgPath}
+                        stroke={stem.stroke}
+                        strokeDasharray={stem.dashed ? '3 2' : undefined}
+                        strokeLinecap="round"
+                        strokeWidth="1.9"
+                      />
+                    </svg>
+                    <div
+                      className="absolute top-0 bottom-0 w-[1.5px] bg-primary shadow-[0_0_6px_#78A9FF]"
+                      style={{ left: `${playheadPct}%` }}
+                    />
+                  </div>
+
+                  {/* Volume Fader & Motion Link Badge */}
+                  <div className="flex items-center justify-between gap-3 pt-0.5">
+                    <div className="flex items-center gap-2 flex-1">
+                      <span className="font-label-code-sm text-outline">VOL</span>
+                      <input
+                        type="range"
+                        min={0}
+                        max={100}
+                        value={vol}
+                        onChange={(e) =>
+                          setVolumes((prev) => ({
+                            ...prev,
+                            [stem.id]: Number(e.target.value),
+                          }))
+                        }
+                        className="flex-1 h-1.5 bg-surface-container-high rounded-full appearance-none cursor-pointer accent-primary"
+                      />
+                      <span className="font-label-code-sm text-on-surface font-medium min-w-[44px] text-right tabular-nums">
+                        {Number(computedDb) >= 0 ? `+${computedDb}` : computedDb} dB
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setScreen('fx-beats')}
+                      className="flex items-center gap-1 bg-surface-container px-2 py-0.5 rounded shadow-sm hover:bg-surface-container-high cursor-pointer shrink-0"
+                    >
+                      <span className="material-symbols-outlined text-[13px] text-secondary">
+                        movie_creation
+                      </span>
+                      <span className="font-label-code-sm text-secondary-fixed">
+                        {stem.motionLink}
+                      </span>
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Right Column: Neural Vocal Trajectory + Motion Link + Actions */}
+        <div className="xl:col-span-5 space-y-4">
+          <div className="p-4 bg-surface-container-low rounded-2xl border border-outline-variant/20 shadow-lg flex flex-col gap-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <div className="w-2 h-2 rounded-full bg-tertiary-fixed" />
+                <span className="font-headline-sm text-on-surface">
+                  Neural Vocal Trajectory &amp; Pitch
+                </span>
+              </div>
+              <span className="font-label-code-sm text-tertiary-fixed bg-tertiary/10 px-2 py-0.5 rounded font-mono">
+                PHONEMES: 847 DETECTED
+              </span>
+            </div>
+
+            <div className="relative w-full h-28 bg-surface-container-lowest rounded-xl p-2.5 flex flex-col justify-between overflow-hidden">
+              <div className="flex justify-between font-label-code-sm text-outline z-10">
+                <span>G4 [392 Hz]</span>
+                <span className="text-tertiary font-semibold">Tuned (432Hz Mode)</span>
+                <span>C3 [130 Hz]</span>
+              </div>
+
+              <svg
+                className="w-full h-14 z-10"
+                fill="none"
+                preserveAspectRatio="none"
+                viewBox="0 0 300 48"
+              >
+                <path
+                  d="M0 38 Q 25 38 40 28 T 80 18 T 120 30 T 160 14 T 200 22 T 240 8 T 270 26 T 300 32"
+                  stroke="#64dcab"
+                  strokeLinecap="round"
+                  strokeWidth="2.5"
+                />
+                <circle cx="80" cy="18" fill="#82f9c6" r="3" />
+                <circle cx="160" cy="14" fill="#82f9c6" r="3" />
+                <circle cx="240" cy="8" fill="#82f9c6" r="3" />
+              </svg>
+
+              <div className="flex items-center justify-between text-on-surface-variant font-label-code-sm z-10">
+                <div className="flex gap-1.5">
+                  <span className="text-secondary-fixed bg-secondary-container/30 px-1.5 rounded">
+                    /naɪt/
+                  </span>
+                  <span className="text-secondary-fixed bg-secondary-container/30 px-1.5 rounded">
+                    /skwaɪ/
+                  </span>
+                  <span className="text-secondary-fixed bg-secondary-container/30 px-1.5 rounded">
+                    /gloʊ/
+                  </span>
+                </div>
+                <span className="text-primary font-mono">Autotune: 0ms Retune Speed</span>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between bg-surface-container px-3 py-2 rounded-lg">
+              <div className="flex flex-col">
+                <span className="font-body-medium text-on-surface font-semibold">
+                  Overall Separation Purity
+                </span>
+                <span className="font-label-code-sm text-outline">
+                  Bleed: &lt; 0.08% • Phase coherence 99.8%
+                </span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span className="font-headline-sm text-tertiary-fixed font-bold font-mono">
+                  99.2%
+                </span>
+                <span className="material-symbols-outlined text-[18px] text-tertiary-fixed">
+                  verified
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Audio-Visual Motion Link Card */}
+          <div className="p-3.5 bg-surface-container rounded-2xl border border-outline-variant/20 flex items-center gap-3 shadow-md">
+            <div className="w-16 h-16 rounded-xl bg-surface-container-highest overflow-hidden relative shrink-0">
+              <StudioImage
+                src={STUDIO_IMAGES.stemsMotionLink}
+                alt="Audio-Visual Motion Link"
+                className="w-full h-full object-cover"
+                fallbackLabel="Motion Link"
+              />
+              <span className="absolute bottom-1 right-1 material-symbols-outlined text-[13px] text-primary">
+                play_circle
+              </span>
+            </div>
+            <div className="flex flex-col min-w-0 flex-1">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-headline-sm text-on-surface truncate">
+                  Audio-Visual Motion Link
+                </span>
+                <span className="font-label-caps text-primary bg-primary/10 px-1.5 py-0.5 rounded shrink-0">
+                  SYNC ON
+                </span>
+              </div>
+              <span className="font-body-sm text-on-surface-variant">
+                5 Stem parameters driving 12 cinema camera &amp; shader tracks in real time.
+              </span>
+              <div className="flex items-center gap-1.5 mt-1">
+                <span className="w-1.5 h-1.5 rounded-full bg-tertiary-fixed" />
+                <span className="font-label-code-sm text-tertiary-fixed font-medium">
+                  Ready to Render (Timeline Sync)
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Action Shelf */}
+          <div className="grid grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              onClick={() => {
+                pushToast(
+                  '5 Isolated Stems Synced to Timeline',
+                  'Camera shake & bloom modifiers mapped to A2 waveform transients',
+                  'success'
+                );
+                setScreen('timeline');
+              }}
+              className="h-11 px-3 rounded-xl bg-primary text-on-primary font-headline-sm flex items-center justify-center gap-1.5 active:scale-95 transition-all shadow-[0_0_16px_rgba(120,169,255,0.3)] cursor-pointer"
+            >
+              <span className="material-symbols-outlined text-[18px]">sync_alt</span>
+              <span>Sync to Timeline</span>
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                pushToast(
+                  'Stems Master Archive (.WAV) Queued',
+                  '32-bit float 5-stem discrete package exported',
+                  'success'
+                )
+              }
+              className="h-11 px-3 rounded-xl bg-surface-container-high hover:bg-surface-container-highest text-on-surface font-headline-sm flex items-center justify-center gap-1.5 active:scale-95 transition-all border border-outline-variant/25 cursor-pointer"
+            >
+              <span className="material-symbols-outlined text-[18px] text-secondary">
+                file_download
+              </span>
+              <span>Export Stems (.WAV)</span>
+            </button>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() =>
+                pushToast('Batch Spatial Reverb Applied', 'Dolby Atmos height bed convolution active', 'info')
+              }
+              className="flex-1 py-2 rounded-xl bg-surface-container hover:bg-surface-container-high text-on-surface-variant font-label-code-sm flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+            >
+              <span className="material-symbols-outlined text-[14px] text-tertiary">
+                spatial_audio
+              </span>
+              <span>Batch Spatial Reverb</span>
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                pushToast('AI Vocal De-Harsh Active', 'Dynamic 4.8 kHz – 7.2 kHz sibilance tamed', 'success')
+              }
+              className="flex-1 py-2 rounded-xl bg-surface-container hover:bg-surface-container-high text-on-surface-variant font-label-code-sm flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+            >
+              <span className="material-symbols-outlined text-[14px] text-secondary">
+                auto_fix
+              </span>
+              <span>AI Vocal De-Harsh</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

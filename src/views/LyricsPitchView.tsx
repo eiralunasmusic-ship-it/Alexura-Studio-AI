@@ -1,0 +1,697 @@
+import { useEffect, useState } from 'react';
+import { WorkstationTabBar } from '../components/WorkstationTabBar';
+import { useStudio } from '../context/StudioContext';
+
+interface PitchNote {
+  id: string;
+  syllable: string;
+  noteIdx: number; // 0 = G4, 1 = F#4, 2 = E4, 3 = D4, 4 = C#4, 5 = B3, 6 = A3
+  leftPct: number;
+  widthPct: number;
+  tone: 'secondary' | 'primary-container' | 'primary';
+}
+
+const NOTES = ['G4', 'F#4', 'E4', 'D4', 'C#4', 'B3', 'A3'];
+
+const INITIAL_NOTES: PitchNote[] = [
+  { id: 'n1', syllable: 'Run-', noteIdx: 4, leftPct: 4, widthPct: 12, tone: 'secondary' },
+  { id: 'n2', syllable: '-ning', noteIdx: 3, leftPct: 17, widthPct: 12, tone: 'secondary' },
+  {
+    id: 'n3',
+    syllable: 'through',
+    noteIdx: 2,
+    leftPct: 31,
+    widthPct: 13,
+    tone: 'primary-container',
+  },
+  { id: 'n4', syllable: 'the', noteIdx: 1, leftPct: 46, widthPct: 10, tone: 'primary' },
+  { id: 'n5', syllable: 'e-', noteIdx: 1, leftPct: 58, widthPct: 9, tone: 'secondary' },
+  { id: 'n6', syllable: '-lec-', noteIdx: 2, leftPct: 69, widthPct: 10, tone: 'secondary' },
+  {
+    id: 'n7',
+    syllable: '-tric',
+    noteIdx: 2,
+    leftPct: 81,
+    widthPct: 9,
+    tone: 'primary-container',
+  },
+  {
+    id: 'n8',
+    syllable: 'night',
+    noteIdx: 3,
+    leftPct: 91,
+    widthPct: 8,
+    tone: 'primary-container',
+  },
+];
+
+const VOCAL_BARS = [
+  6, 14, 20, 10, 24, 16, 8, 22, 28, 18, 12, 24, 20, 10, 26, 22, 16, 8, 24, 28, 18,
+  12, 22, 16, 6, 20, 26, 18, 10, 24, 14, 22, 8, 18, 26, 16, 10, 20, 24, 14, 6, 18,
+  22, 12, 20, 8, 16, 24, 10, 18, 6, 12,
+];
+
+interface LyricCueItem {
+  id: string;
+  timecode: string;
+  status: 'PLAYED' | 'ACTIVE' | 'UPCOMING';
+  text: string;
+  syllables?: string[];
+}
+
+const INITIAL_LYRICS: LyricCueItem[] = [
+  {
+    id: 'l1',
+    timecode: '00:01:18:12',
+    status: 'PLAYED',
+    text: 'Shadows fading in the neon glow',
+  },
+  {
+    id: 'l2',
+    timecode: '00:01:24:18',
+    status: 'ACTIVE',
+    text: 'Running through the electric night',
+    syllables: ['Run-ning', 'through', 'the', 'e-lec-tric', 'night'],
+  },
+  {
+    id: 'l3',
+    timecode: '00:01:29:10',
+    status: 'UPCOMING',
+    text: 'Chasing echoes at the speed of light',
+  },
+];
+
+export function LyricsPitchView() {
+  const { activeProject, setScreen, pushToast } = useStudio();
+
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [loopActive, setLoopActive] = useState(true);
+  const [playheadPct, setPlayheadPct] = useState(48);
+  const [notes, setNotes] = useState<PitchNote[]>(INITIAL_NOTES);
+  const [selectedNoteId, setSelectedNoteId] = useState('n4');
+
+  const [retuneMs, setRetuneMs] = useState(0);
+  const [humanizePct, setHumanizePct] = useState(18);
+  const [formantSt, setFormantSt] = useState(0.5);
+
+  const [scaleLock, setScaleLock] = useState(true);
+  const [vibratoSmooth, setVibratoSmooth] = useState(true);
+  const [lipSyncBind, setLipSyncBind] = useState(true);
+
+  const [lyrics, setLyrics] = useState<LyricCueItem[]>(INITIAL_LYRICS);
+  const [activeSyllableIdx, setActiveSyllableIdx] = useState(2);
+  const [editingLineId, setEditingLineId] = useState<string | null>(null);
+  const [editingDraft, setEditingDraft] = useState('');
+
+  useEffect(() => {
+    if (!isPlaying) return;
+    const timer = window.setInterval(() => {
+      setPlayheadPct((p) => {
+        const next = p + 0.6;
+        if (next >= 100) return loopActive ? 0 : 100;
+        return next;
+      });
+    }, 100);
+    return () => window.clearInterval(timer);
+  }, [isPlaying, loopActive]);
+
+  const shiftSelectedNote = (delta: number) => {
+    setNotes((prev) =>
+      prev.map((n) =>
+        n.id === selectedNoteId
+          ? { ...n, noteIdx: Math.max(0, Math.min(NOTES.length - 1, n.noteIdx + delta)) }
+          : n
+      )
+    );
+  };
+
+  const handleExportSrt = () => {
+    const srtContent = lyrics
+      .map(
+        (l, idx) =>
+          `${idx + 1}\n${l.timecode.replace(/:(\d{2})$/, ',$10')} --> 00:01:${22 + idx * 5},000\n${l.text}\n`
+      )
+      .join('\n');
+    const blob = new Blob([srtContent], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${activeProject.slug || 'neon-horizon'}-lyrics.srt`;
+    a.click();
+    URL.revokeObjectURL(url);
+    pushToast(
+      'Subtitles Exported (.SRT)',
+      `${lyrics.length} SMPTE-aligned lyric cues saved cleanly`,
+      'success'
+    );
+  };
+
+  const handleAddCue = () => {
+    const nextCue: LyricCueItem = {
+      id: `l-${Date.now()}`,
+      timecode: '00:01:34:04',
+      status: 'UPCOMING',
+      text: 'Synthwave horizon burning bright',
+    };
+    setLyrics((prev) => [...prev, nextCue]);
+    pushToast('Lyric Cue Staged', 'Whisper v3 timestamp locked at 00:01:34:04', 'info');
+  };
+
+  return (
+    <div className="p-4 sm:p-6 lg:p-8 max-w-[1440px] mx-auto space-y-5">
+      <WorkstationTabBar />
+
+      {/* 1. Vocal Telemetry & Transport Header */}
+      <section className="flex flex-col gap-3 bg-surface-container rounded-2xl p-4 border border-outline-variant/20 shadow-md">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="w-2 h-2 rounded-full bg-tertiary shrink-0 animate-pulse" />
+            <span className="font-label-code-sm text-on-surface-variant truncate">
+              F# MIN • 432Hz Tuned • 99.4% Vocal Iso • {activeProject.title}
+            </span>
+          </div>
+          <span className="font-label-caps text-tertiary bg-tertiary/15 px-2.5 py-0.5 rounded shrink-0">
+            WHISPER v3 SYNC
+          </span>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-3 bg-surface-container-lowest rounded-xl p-3">
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setIsPlaying((p) => !p)}
+              className="w-9 h-9 rounded-lg bg-primary-container text-on-primary-container flex items-center justify-center active:scale-95 transition-transform shadow-sm cursor-pointer"
+              aria-label={isPlaying ? 'Pause vocal audition' : 'Play vocal audition'}
+            >
+              <span
+                className="material-symbols-outlined text-[20px]"
+                style={{ fontVariationSettings: "'FILL' 1" }}
+              >
+                {isPlaying ? 'pause' : 'play_arrow'}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setIsPlaying(false);
+                setPlayheadPct(0);
+              }}
+              className="w-9 h-9 rounded-lg bg-surface-container-high text-on-surface-variant hover:text-on-surface flex items-center justify-center active:scale-95 transition-transform cursor-pointer"
+              aria-label="Stop"
+            >
+              <span
+                className="material-symbols-outlined text-[18px]"
+                style={{ fontVariationSettings: "'FILL' 1" }}
+              >
+                stop
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setLoopActive((l) => !l)}
+              className={`w-9 h-9 rounded-lg flex items-center justify-center active:scale-95 transition-transform cursor-pointer ${
+                loopActive
+                  ? 'bg-secondary-container text-on-secondary-container'
+                  : 'bg-surface-container-high text-on-surface-variant'
+              }`}
+              aria-label="Loop phrase"
+            >
+              <span className="material-symbols-outlined text-[18px]">repeat</span>
+            </button>
+          </div>
+
+          <div className="flex flex-col items-end min-w-0">
+            <span className="font-label-code-lg text-primary tracking-wider tabular-nums">
+              00:01:{(18 + Math.round((playheadPct / 100) * 14)).toString().padStart(2, '0')}:18
+            </span>
+            <span className="font-label-code-sm text-outline">
+              / 00:03:45:00 • {activeProject.bpm}.0 BPM
+            </span>
+          </div>
+        </div>
+
+        {/* Scrubbable Vocal-Only Waveform Strip */}
+        <div
+          onClick={(e) => {
+            const rect = e.currentTarget.getBoundingClientRect();
+            const pct = Math.max(
+              0,
+              Math.min(100, ((e.clientX - rect.left) / rect.width) * 100)
+            );
+            setPlayheadPct(pct);
+          }}
+          className="relative w-full h-12 bg-surface-container-lowest rounded-lg overflow-hidden flex items-center px-1 cursor-ew-resize"
+        >
+          <svg
+            aria-hidden="true"
+            className="w-full h-9 text-tertiary"
+            preserveAspectRatio="none"
+            viewBox="0 0 320 32"
+          >
+            {VOCAL_BARS.map((h, i) => {
+              const x = 4 + i * 6;
+              const isMid = i >= 25 && i <= 29;
+              const fill = isMid
+                ? i <= 26
+                  ? '#78a9ff'
+                  : '#a58bff'
+                : 'currentColor';
+              return (
+                <rect
+                  key={i}
+                  fill={fill}
+                  height={h}
+                  opacity={i >= 14 && i <= 29 ? 0.9 : 0.45}
+                  rx="1"
+                  width="3"
+                  x={x}
+                  y={(32 - h) / 2}
+                />
+              );
+            })}
+          </svg>
+          <div
+            className="absolute top-0 bottom-0 w-0.5 bg-primary-container shadow-[0_0_8px_rgba(120,169,255,0.8)] pointer-events-none"
+            style={{ left: `${playheadPct}%` }}
+          />
+        </div>
+      </section>
+
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+        {/* Left: Piano-Roll Pitch & Phoneme Editor + Autotune Controls */}
+        <div className="xl:col-span-7 space-y-4">
+          <section className="flex flex-col bg-surface-container rounded-2xl p-4 gap-3 border border-outline-variant/20 shadow-md">
+            <div className="flex items-center justify-between flex-wrap gap-2">
+              <div className="flex items-center gap-2">
+                <span className="material-symbols-outlined text-[17px] text-secondary">
+                  piano
+                </span>
+                <span className="font-label-caps text-on-surface">
+                  PITCH &amp; PHONEME ROLL
+                </span>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => shiftSelectedNote(-1)}
+                  className="px-2 py-0.5 rounded bg-surface-container-high hover:bg-surface-container-highest text-on-surface font-label-code-sm cursor-pointer"
+                  title="Shift selected syllable up +1 semitone"
+                >
+                  +1 ST
+                </button>
+                <button
+                  type="button"
+                  onClick={() => shiftSelectedNote(1)}
+                  className="px-2 py-0.5 rounded bg-surface-container-high hover:bg-surface-container-highest text-on-surface font-label-code-sm cursor-pointer"
+                  title="Shift selected syllable down -1 semitone"
+                >
+                  -1 ST
+                </button>
+                <span className="font-label-code-sm text-secondary bg-secondary/15 px-2 py-0.5 rounded">
+                  NEURAL PITCH: {scaleLock ? 'ON' : 'FREE'}
+                </span>
+              </div>
+            </div>
+
+            <div className="relative w-full bg-surface-container-lowest rounded-xl overflow-hidden border border-white/5">
+              {/* Beat Markers Top Bar */}
+              <div className="flex items-center pl-11 pr-3 h-6 bg-surface-container-low">
+                <div className="flex-1 flex justify-between font-label-code-sm text-outline">
+                  <span>01:20</span>
+                  <span className="text-primary font-medium">01:24</span>
+                  <span>01:28</span>
+                </div>
+              </div>
+
+              <div className="relative flex">
+                {/* Left Note Labels */}
+                <div className="w-11 shrink-0 flex flex-col bg-surface-container-low z-10">
+                  {NOTES.map((note) => (
+                    <div
+                      key={note}
+                      className={`h-6 flex items-center justify-center font-label-code-sm ${
+                        note.includes('#')
+                          ? 'text-primary bg-surface-container/60'
+                          : 'text-on-surface-variant'
+                      }`}
+                    >
+                      {note}
+                    </div>
+                  ))}
+                </div>
+
+                {/* Note Lanes & Pitch Blocks */}
+                <div className="relative flex-1 flex flex-col">
+                  {NOTES.map((note, idx) => (
+                    <div
+                      key={note}
+                      className={`h-6 w-full ${
+                        idx % 2 === 1
+                          ? 'bg-surface-container-low/50'
+                          : 'bg-surface-container-lowest'
+                      }`}
+                    />
+                  ))}
+
+                  <svg
+                    aria-hidden="true"
+                    className="absolute inset-0 w-full h-full pointer-events-none"
+                    preserveAspectRatio="none"
+                    viewBox="0 0 280 168"
+                  >
+                    <path
+                      d="M 10 108 C 28 108, 30 84, 42 84 L 66 84 C 76 84, 80 60, 92 60 L 116 60 C 124 60, 128 36, 138 36 L 164 36 C 174 36, 178 60, 188 60 L 212 60 C 220 60, 224 84, 234 84 L 266 84"
+                      fill="none"
+                      opacity="0.65"
+                      stroke="#78a9ff"
+                      strokeDasharray="3 2"
+                      strokeWidth="1.5"
+                    />
+                    {vibratoSmooth && (
+                      <path
+                        d="M 138 36 Q 144 33, 150 36 T 162 36"
+                        fill="none"
+                        opacity="0.9"
+                        stroke="#e3e2e6"
+                        strokeWidth="1.2"
+                      />
+                    )}
+                  </svg>
+
+                  {notes.map((n) => {
+                    const isSelected = n.id === selectedNoteId;
+                    const topPx = n.noteIdx * 24 + 2;
+                    return (
+                      <button
+                        key={n.id}
+                        type="button"
+                        onClick={() => setSelectedNoteId(n.id)}
+                        className={`absolute h-5 rounded flex items-center justify-center cursor-pointer transition-all ${
+                          n.tone === 'primary'
+                            ? 'bg-primary text-on-primary shadow-[0_0_14px_rgba(171,199,255,0.55)]'
+                            : n.tone === 'primary-container'
+                              ? 'bg-primary-container text-on-primary-container shadow-[0_0_12px_rgba(120,169,255,0.4)]'
+                              : 'bg-secondary text-on-secondary shadow-[0_0_10px_rgba(205,189,255,0.3)]'
+                        } ${isSelected ? 'ring-2 ring-tertiary z-10 scale-105' : ''}`}
+                        style={{
+                          top: `${topPx}px`,
+                          left: `${n.leftPct}%`,
+                          width: `${n.widthPct}%`,
+                        }}
+                      >
+                        <span className="font-label-code-sm font-semibold truncate px-0.5">
+                          {n.syllable}
+                        </span>
+                      </button>
+                    );
+                  })}
+
+                  <div
+                    className="absolute top-0 bottom-0 w-0.5 bg-primary shadow-[0_0_10px_rgba(120,169,255,0.85)] z-20 pointer-events-none"
+                    style={{ left: `${playheadPct}%` }}
+                  >
+                    <div className="w-2.5 h-2.5 -ml-[4px] -mt-1 bg-primary rounded-full" />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* Autotune & Formant Control Strip */}
+          <section className="flex flex-col gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="bg-surface-container rounded-xl p-3 border border-outline-variant/20 flex flex-col gap-1.5">
+                <span className="font-label-caps text-on-surface-variant">RETUNE</span>
+                <div className="flex items-baseline justify-between">
+                  <span className="font-label-code-lg text-primary">{retuneMs} ms</span>
+                  <span className="font-label-code-sm text-outline">
+                    {retuneMs < 8 ? 'Hard' : 'Smooth'}
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min={0}
+                  max={50}
+                  value={retuneMs}
+                  onChange={(e) => setRetuneMs(Number(e.target.value))}
+                  className="w-full h-1.5 bg-surface-container-lowest rounded-full appearance-none cursor-pointer accent-primary"
+                />
+              </div>
+
+              <div className="bg-surface-container rounded-xl p-3 border border-outline-variant/20 flex flex-col gap-1.5">
+                <span className="font-label-caps text-on-surface-variant">HUMANIZE</span>
+                <div className="flex items-baseline justify-between">
+                  <span className="font-label-code-lg text-secondary">{humanizePct}%</span>
+                  <span className="font-label-code-sm text-outline">Natural</span>
+                </div>
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  value={humanizePct}
+                  onChange={(e) => setHumanizePct(Number(e.target.value))}
+                  className="w-full h-1.5 bg-surface-container-lowest rounded-full appearance-none cursor-pointer accent-secondary"
+                />
+              </div>
+
+              <div className="bg-surface-container rounded-xl p-3 border border-outline-variant/20 flex flex-col gap-1.5">
+                <span className="font-label-caps text-on-surface-variant">FORMANT</span>
+                <div className="flex items-baseline justify-between">
+                  <span className="font-label-code-lg text-tertiary">
+                    {formantSt >= 0 ? `+${formantSt.toFixed(1)}` : formantSt.toFixed(1)} st
+                  </span>
+                  <span className="font-label-code-sm text-outline">
+                    {formantSt >= 0 ? 'Bright' : 'Warm'}
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min={-3}
+                  max={3}
+                  step={0.1}
+                  value={formantSt}
+                  onChange={(e) => setFormantSt(Number(e.target.value))}
+                  className="w-full h-1.5 bg-surface-container-lowest rounded-full appearance-none cursor-pointer accent-tertiary"
+                />
+              </div>
+            </div>
+
+            {/* Quick Toggle Pills */}
+            <div className="flex items-center gap-2 flex-wrap">
+              <button
+                type="button"
+                onClick={() => setScaleLock((s) => !s)}
+                className={`px-3 py-1.5 rounded-full font-label-code-sm font-medium flex items-center gap-1.5 transition-all cursor-pointer ${
+                  scaleLock
+                    ? 'bg-primary-container text-on-primary-container'
+                    : 'bg-surface-container text-on-surface-variant opacity-60'
+                }`}
+              >
+                <span className="material-symbols-outlined text-[14px]">lock</span>
+                <span>Scale Lock: F#m</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setVibratoSmooth((v) => !v)}
+                className={`px-3 py-1.5 rounded-full font-label-code-sm font-medium flex items-center gap-1.5 transition-all cursor-pointer ${
+                  vibratoSmooth
+                    ? 'bg-secondary-container text-on-secondary-container'
+                    : 'bg-surface-container text-on-surface-variant opacity-60'
+                }`}
+              >
+                <span className="material-symbols-outlined text-[14px]">waves</span>
+                <span>Vibrato Smooth</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setLipSyncBind((b) => !b)}
+                className={`px-3 py-1.5 rounded-full font-label-code-sm font-medium flex items-center gap-1.5 transition-all cursor-pointer ${
+                  lipSyncBind
+                    ? 'bg-tertiary/20 text-tertiary'
+                    : 'bg-surface-container text-on-surface-variant opacity-60'
+                }`}
+              >
+                <span className="material-symbols-outlined text-[14px]">
+                  face_retouching_natural
+                </span>
+                <span>Lip-Sync Bind</span>
+              </button>
+            </div>
+          </section>
+        </div>
+
+        {/* Right: Time-Synced Lyrics & Bottom Actions */}
+        <div className="xl:col-span-5 space-y-4">
+          <section className="flex flex-col gap-3">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <span className="font-label-caps text-on-surface-variant">
+                TIME-SYNCED LYRICS
+              </span>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() =>
+                    pushToast(
+                      'Whisper v3 Forced Alignment Complete',
+                      '±4 ms syllable onset accuracy verified',
+                      'success'
+                    )
+                  }
+                  className="px-2.5 py-1 rounded bg-surface-container-high hover:bg-surface-container-highest text-on-surface-variant font-label-code-sm cursor-pointer"
+                >
+                  Re-Align Lyrics
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const activeLine = lyrics.find((l) => l.status === 'ACTIVE') || lyrics[0];
+                    setEditingLineId(activeLine.id);
+                    setEditingDraft(activeLine.text);
+                  }}
+                  className="px-2.5 py-1 rounded bg-surface-container-high hover:bg-surface-container-highest text-on-surface-variant font-label-code-sm cursor-pointer"
+                >
+                  Edit Text
+                </button>
+                <button
+                  type="button"
+                  onClick={handleAddCue}
+                  className="px-2.5 py-1 rounded bg-surface-container-high hover:bg-surface-container-highest text-primary font-label-code-sm cursor-pointer"
+                >
+                  + Add Cue
+                </button>
+              </div>
+            </div>
+
+            <div className="space-y-2.5">
+              {lyrics.map((line) => (
+                <div
+                  key={line.id}
+                  className={`rounded-xl p-3.5 flex flex-col gap-2 transition-all ${
+                    line.status === 'ACTIVE'
+                      ? 'bg-surface-container-high shadow-[0_0_20px_rgba(120,169,255,0.2)] border border-primary/30'
+                      : line.status === 'PLAYED'
+                        ? 'bg-surface-container-low opacity-70 border border-outline-variant/15'
+                        : 'bg-surface-container border border-outline-variant/20'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span
+                      className={`font-label-code-sm font-semibold ${
+                        line.status === 'ACTIVE'
+                          ? 'text-primary'
+                          : 'text-outline'
+                      }`}
+                    >
+                      [{line.timecode}]
+                    </span>
+                    {line.status === 'ACTIVE' ? (
+                      <div className="flex items-center gap-1 bg-tertiary/15 text-tertiary px-2 py-0.5 rounded-full">
+                        <span className="w-1.5 h-1.5 rounded-full bg-tertiary animate-pulse" />
+                        <span className="font-label-caps">
+                          Lip-Sync: {lipSyncBind ? 'Active' : 'Paused'}
+                        </span>
+                      </div>
+                    ) : (
+                      <span
+                        className={`font-label-code-sm ${
+                          line.status === 'UPCOMING' ? 'text-secondary' : 'text-outline'
+                        }`}
+                      >
+                        {line.status}
+                      </span>
+                    )}
+                  </div>
+
+                  {editingLineId === line.id ? (
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="text"
+                        value={editingDraft}
+                        onChange={(e) => setEditingDraft(e.target.value)}
+                        className="flex-1 px-2.5 py-1.5 rounded-lg bg-surface-container-lowest border border-primary/40 text-on-surface text-[13px] focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setLyrics((prev) =>
+                            prev.map((item) =>
+                              item.id === line.id ? { ...item, text: editingDraft } : item
+                            )
+                          );
+                          setEditingLineId(null);
+                        }}
+                        className="px-2.5 py-1.5 rounded-lg bg-primary text-on-primary text-[11px] font-semibold cursor-pointer"
+                      >
+                        Save
+                      </button>
+                    </div>
+                  ) : (
+                    <p
+                      className={
+                        line.status === 'ACTIVE'
+                          ? 'font-headline-sm text-on-surface'
+                          : 'font-body-base text-on-surface-variant'
+                      }
+                    >
+                      {line.text}
+                    </p>
+                  )}
+
+                  {line.syllables && (
+                    <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                      {line.syllables.map((syl, idx) => (
+                        <button
+                          key={syl}
+                          type="button"
+                          onClick={() => setActiveSyllableIdx(idx)}
+                          className={`px-2 py-0.5 rounded font-label-code-sm cursor-pointer transition-all ${
+                            idx === activeSyllableIdx
+                              ? 'bg-primary text-on-primary font-semibold shadow-sm'
+                              : idx === 1
+                                ? 'bg-primary-container text-on-primary-container font-semibold'
+                                : idx === 0
+                                  ? 'bg-secondary-container text-on-secondary-container'
+                                  : 'bg-surface-container text-on-surface-variant'
+                          }`}
+                        >
+                          {syl}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </section>
+
+          <section className="flex items-center gap-2.5 pt-1">
+            <button
+              type="button"
+              onClick={() => {
+                pushToast(
+                  'Lyrics & Vocal Pitch Synced to Timeline',
+                  'Track A1 kinetic typography locked to SMPTE cues',
+                  'success'
+                );
+                setScreen('timeline');
+              }}
+              className="flex-1 h-11 rounded-xl bg-primary-container text-on-primary-container font-headline-sm flex items-center justify-center gap-1.5 active:scale-[0.98] transition-transform shadow-[0_0_16px_rgba(120,169,255,0.3)] cursor-pointer"
+            >
+              <span className="material-symbols-outlined text-[18px]">sync</span>
+              <span>Sync Lyrics to Timeline</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleExportSrt}
+              className="h-11 px-4 rounded-xl bg-surface-container-high hover:bg-surface-container-highest text-on-surface font-body-medium flex items-center justify-center gap-1.5 active:scale-[0.98] transition-transform shrink-0 border border-outline-variant/25 cursor-pointer"
+            >
+              <span className="material-symbols-outlined text-[18px]">subtitles</span>
+              <span>Export .SRT / .LRC</span>
+            </button>
+          </section>
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,1092 @@
+<!DOCTYPE html><html class="dark" lang="en"><head><meta charset="utf-8"><meta content="width=device-width, initial-scale=1.0" name="viewport"><meta content="web_dashboard" name="shell-type"><link href="https://fonts.googleapis.com" rel="preconnect"><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet"><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={"darkMode":"class","theme":{"extend":{"colors":{"on-primary-container":"#003c7e","surface-container":"#1f1f23","tertiary":"#64dcab","secondary-fixed":"#e7deff","surface-container-low":"#1b1b1f","surface-tint":"#abc7ff","on-tertiary-container":"#004731","on-surface-variant":"#c2c6d3","tertiary-container":"#42bd8f","secondary-container":"#4d30a1","inverse-primary":"#235dae","primary-fixed-dim":"#abc7ff","on-tertiary-fixed":"#002115","secondary-fixed-dim":"#cdbdff","outline":"#8c909d","on-primary":"#002f66","on-secondary-container":"#bca9ff","on-tertiary":"#003826","surface-container-high":"#292a2d","on-background":"#e3e2e6","inverse-on-surface":"#303034","outline-variant":"#424751","surface-container-lowest":"#0d0e11","primary":"#abc7ff","surface-variant":"#343538","on-secondary":"#36108a","surface-container-highest":"#343538","surface":"#121316","on-tertiary-fixed-variant":"#005139","on-secondary-fixed-variant":"#4d30a1","error":"#ffb4ab","surface-bright":"#38393c","secondary":"#cdbdff","on-primary-fixed":"#001b3f","inverse-surface":"#e3e2e6","primary-container":"#78a9ff","on-secondary-fixed":"#1f005f","surface-dim":"#121316","tertiary-fixed-dim":"#64dcab","tertiary-fixed":"#82f9c6","on-error-container":"#ffdad6","background":"#121316","on-error":"#690005","on-surface":"#e3e2e6","error-container":"#93000a","primary-fixed":"#d7e3ff","on-primary-fixed-variant":"#00458f"},"borderRadius":{"DEFAULT":"0.125rem","lg":"0.25rem","xl":"0.5rem","full":"0.75rem"},"spacing":{"space-md":"0.75rem","margin-mobile":"1rem","gutter-dense":"0.5rem","space-2xs":"0.125rem","space-xl":"1.5rem","margin":"2rem","space-sm":"0.5rem","space-lg":"1rem","space-2xl":"2rem","gutter":"1rem","space-xs":"0.25rem"},"fontFamily":{"label-caps":["Inter"],"body-sm":["Inter"],"label-code-base":["JetBrains Mono"],"display-lg-mobile":["Inter"],"body-base":["Inter"],"headline-sm":["Inter"],"body-medium":["Inter"],"label-code-lg":["JetBrains Mono"],"label-code-sm":["JetBrains Mono"],"display-lg":["Inter"],"headline-md":["Inter"]},"fontSize":{"label-caps":["10px",{"lineHeight":"14px","letterSpacing":"0.06em","fontWeight":"700"}],"body-sm":["11px",{"lineHeight":"16px","letterSpacing":"0em","fontWeight":"400"}],"label-code-base":["12px",{"lineHeight":"16px","letterSpacing":"-0.01em","fontWeight":"500"}],"display-lg-mobile":["26px",{"lineHeight":"34px","letterSpacing":"-0.02em","fontWeight":"600"}],"body-base":["13px",{"lineHeight":"20px","letterSpacing":"-0.005em","fontWeight":"400"}],"headline-sm":["15px",{"lineHeight":"22px","letterSpacing":"-0.01em","fontWeight":"600"}],"body-medium":["13px",{"lineHeight":"20px","letterSpacing":"-0.005em","fontWeight":"500"}],"label-code-lg":["14px",{"lineHeight":"20px","letterSpacing":"-0.02em","fontWeight":"500"}],"label-code-sm":["10px",{"lineHeight":"14px","letterSpacing":"0.02em","fontWeight":"400"}],"display-lg":["32px",{"lineHeight":"40px","letterSpacing":"-0.025em","fontWeight":"600"}],"headline-md":["20px",{"lineHeight":"28px","letterSpacing":"-0.015em","fontWeight":"600"}]}}}};</script></head><body class="bg-background font-body-base text-on-surface antialiased select-none"><header class="fixed top-0 left-0 right-0 h-16 z-50 bg-surface-container-lowest/95 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.6)] flex items-center justify-between px-space-lg"><div class="flex items-center gap-space-lg"><a href="#dashboard" data-screen-target="dashboard" class="flex items-center gap-space-sm cursor-pointer group"><div class="w-8 h-8 rounded-lg bg-surface-container-high group-hover:bg-surface-container flex items-center justify-center text-primary shadow-[0_0_12px_rgba(120,169,255,0.35)] transition-colors"><span class="material-symbols-outlined text-[20px]">slow_motion_video</span></div><div class="flex items-center gap-space-xs"><span class="font-headline-sm text-headline-sm text-on-surface tracking-tight uppercase group-hover:text-primary transition-colors">Alexura</span><span class="px-space-xs py-space-2xs rounded bg-surface-container-high text-primary font-label-caps text-label-caps tracking-widest shadow-[0_0_8px_rgba(120,169,255,0.25)]">STUDIO AI</span></div></a><div class="h-4 w-px bg-surface-container-high"></div><div class="flex items-center gap-space-xs px-space-sm py-space-xs rounded-lg bg-surface-container-low hover:bg-surface-container cursor-pointer transition-colors"><span class="material-symbols-outlined text-primary text-[18px]">movie</span><span class="font-body-medium text-body-medium text-on-surface">Neon Horizon [4K Master]</span><span class="material-symbols-outlined text-on-surface-variant text-[16px]">unfold_more</span></div><div class="hidden xl:flex items-center gap-space-xs text-on-surface-variant font-label-code-sm text-label-code-sm"><span class="hover:text-on-surface cursor-pointer">Reel 04</span><span class="material-symbols-outlined text-[12px]">chevron_right</span><span class="text-primary font-label-code-base text-label-code-base">Sequence A_v09</span></div></div><div class="flex items-center gap-space-lg"><div class="hidden md:flex items-center gap-space-sm px-space-md py-space-xs rounded bg-surface-container-low"><div class="flex flex-col gap-space-2xs"><div class="flex items-center justify-between gap-space-md font-label-code-sm text-label-code-sm"><span class="text-on-surface-variant">NEURAL CREDITS</span><span class="text-primary font-medium">8,450 / 10,000</span></div><div class="w-36 h-1 rounded-full bg-surface-container-high overflow-hidden"><div class="h-full bg-primary rounded-full" style="width: 84.5%"></div></div></div><button class="p-space-xs rounded hover:bg-surface-container text-on-surface-variant hover:text-on-surface transition-colors" title="Top up credits"><span class="material-symbols-outlined text-[16px]">bolt</span></button></div><div class="hidden lg:flex items-center gap-space-xs px-space-sm py-space-xs rounded bg-surface-container-low text-tertiary font-label-code-sm text-label-code-sm"><span class="w-2 h-2 rounded-full bg-tertiary animate-pulse"></span><span>Metal 3 Neural Pipeline</span></div><button class="relative p-space-sm rounded-lg hover:bg-surface-container text-on-surface-variant hover:text-on-surface transition-colors"><span class="material-symbols-outlined text-[20px]">notifications</span><span class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-primary ring-2 ring-surface-container-lowest"></span></button><div class="flex items-center gap-space-xs"><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center cursor-pointer shadow-[0_0_10px_rgba(171,199,255,0.3)]"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><aside class="fixed left-0 top-16 bottom-0 w-64 bg-surface-container-lowest z-40 flex flex-col justify-between shadow-[1px_0_12px_rgba(0,0,0,0.5)]"><div class="flex-1 overflow-y-auto px-space-sm py-space-md flex flex-col gap-space-md"><div class="flex items-center justify-between px-space-xs"><span class="font-label-caps text-label-caps text-on-surface-variant tracking-wider uppercase">Core Navigation</span><button class="p-space-2xs rounded hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface transition-colors" title="Collapse Sidebar"><span class="material-symbols-outlined text-[16px]">first_page</span></button></div><nav class="flex flex-col gap-space-2xs" data-active-classes="bg-surface-container-high text-primary font-body-medium shadow-[0_0_8px_rgba(120,169,255,0.15)]"><a class="flex items-center gap-space-sm px-space-sm py-space-xs rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all font-body-base text-body-base cursor-pointer" data-path="dashboard" data-screen-target="dashboard" href="#dashboard"><span class="material-symbols-outlined text-[18px]">dashboard</span><span>Dashboard</span></a><a class="flex items-center gap-space-sm px-space-sm py-space-xs rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all font-body-base text-body-base cursor-pointer" data-path="project-library" data-screen-target="project-library" href="#project-library"><span class="material-symbols-outlined text-[18px]">folder</span><span>Project Library</span></a><a class="flex items-center gap-space-sm px-space-sm py-space-xs rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all font-body-base text-body-base cursor-pointer" data-path="new-project-wizard" data-screen-target="new-project-wizard" href="#new-project-wizard"><span class="material-symbols-outlined text-[18px]">add_circle</span><span>New Project Wizard</span></a><a class="flex items-center gap-space-sm px-space-sm py-space-xs rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all font-body-base text-body-base cursor-pointer" data-path="media-import" data-screen-target="media-import" href="#media-import"><span class="material-symbols-outlined text-[18px]">cloud_upload</span><span>Media Import</span></a><a aria-current="page" class="flex items-center gap-space-sm px-space-sm py-space-xs rounded transition-all bg-surface-container-high text-primary font-body-medium shadow-[0_0_8px_rgba(120,169,255,0.15)] cursor-pointer" data-path="project-settings" data-screen-target="project-settings" href="#project-settings"><span class="material-symbols-outlined text-[18px]">tune</span><span>Project Settings</span></a><a class="flex items-center justify-between px-space-sm py-space-xs rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all font-body-base text-body-base cursor-pointer" data-path="ai-copilot" data-screen-target="ai-copilot" href="#ai-copilot"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-[18px] text-secondary">auto_awesome</span><span>AI Copilot</span></div><span class="px-space-2xs py-0.5 rounded bg-secondary-container text-secondary font-label-code-sm text-label-code-sm">PRO</span></a></nav><div class="h-px bg-surface-container-high/60 my-space-xs"></div><div class="flex items-center px-space-xs"><span class="font-label-caps text-label-caps text-on-surface-variant tracking-wider uppercase">Studio Engines</span></div><nav class="flex flex-col gap-space-2xs" data-active-classes="bg-surface-container-high text-primary font-body-medium shadow-[0_0_8px_rgba(120,169,255,0.15)]"><a class="flex items-center gap-space-sm px-space-sm py-space-xs rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all font-body-base text-body-base" data-path="music-analyzer" href="#"><span class="material-symbols-outlined text-[18px]">equalizer</span><span>Music Analyzer</span></a><a class="flex items-center gap-space-sm px-space-sm py-space-xs rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all font-body-base text-body-base" data-path="lyrics-studio" href="#"><span class="material-symbols-outlined text-[18px]">subtitles</span><span>Lyrics Studio</span></a><a class="flex items-center gap-space-sm px-space-sm py-space-xs rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all font-body-base text-body-base" data-path="ai-director" href="#"><span class="material-symbols-outlined text-[18px]">psychology</span><span>AI Director</span></a><a class="flex items-center gap-space-sm px-space-sm py-space-xs rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all font-body-base text-body-base" data-path="character-studio" href="#"><span class="material-symbols-outlined text-[18px]">face</span><span>Character Studio</span></a><a class="flex items-center gap-space-sm px-space-sm py-space-xs rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all font-body-base text-body-base" data-path="environment-studio" href="#"><span class="material-symbols-outlined text-[18px]">landscape</span><span>Environment Studio</span></a><a class="flex items-center gap-space-sm px-space-sm py-space-xs rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all font-body-base text-body-base" data-path="motion-studio" href="#"><span class="material-symbols-outlined text-[18px]">animation</span><span>Motion Studio</span></a><a class="flex items-center gap-space-sm px-space-sm py-space-xs rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all font-body-base text-body-base" data-path="visualizer-studio" href="#"><span class="material-symbols-outlined text-[18px]">graphic_eq</span><span>Visualizer Studio</span></a><a class="flex items-center gap-space-sm px-space-sm py-space-xs rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all font-body-base text-body-base" data-path="montage-studio" href="#"><span class="material-symbols-outlined text-[18px]">burst_mode</span><span>Montage Studio</span></a><a class="flex items-center gap-space-sm px-space-sm py-space-xs rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all font-body-base text-body-base" data-path="timeline-editor" href="#"><span class="material-symbols-outlined text-[18px]">view_timeline</span><span>Timeline Editor</span></a><a class="flex items-center gap-space-sm px-space-sm py-space-xs rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all font-body-base text-body-base" data-path="export-studio" href="#"><span class="material-symbols-outlined text-[18px]">ios_share</span><span>Export Studio</span></a></nav></div><div class="p-space-sm bg-surface-container-low flex flex-col gap-space-sm"><div class="flex flex-col gap-space-2xs"><div class="flex items-center justify-between font-label-code-sm text-label-code-sm text-on-surface-variant"><span>NVMe Scratch</span><span>1.4 / 2.0 TB</span></div><div class="w-full h-1 rounded-full bg-surface-container-high overflow-hidden"><div class="h-full bg-secondary rounded-full" style="width: 70%"></div></div></div><div class="flex items-center justify-between px-space-xs py-space-2xs bg-surface-container rounded font-label-code-sm text-label-code-sm"><div class="flex items-center gap-space-xs text-on-surface-variant"><span class="material-symbols-outlined text-[14px] text-tertiary">memory</span><span>GPU RT</span></div><span class="text-tertiary font-medium">38% • 44°C</span></div><nav class="flex flex-col gap-space-2xs" data-active-classes="bg-surface-container-high text-primary font-body-medium"><a class="flex items-center gap-space-sm px-space-sm py-space-xs rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all font-body-base text-body-base cursor-pointer" data-path="dashboard" data-screen-target="dashboard" href="#dashboard"><span class="material-symbols-outlined text-[18px]">dashboard</span><span>Dashboard</span></a><a class="flex items-center gap-space-sm px-space-sm py-space-xs rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all font-body-base text-body-base cursor-pointer" data-path="project-library" data-screen-target="project-library" href="#project-library"><span class="material-symbols-outlined text-[18px]">folder</span><span>Project Library</span></a><a class="flex items-center gap-space-sm px-space-sm py-space-xs rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all font-body-base text-body-base cursor-pointer" data-path="new-project-wizard" data-screen-target="new-project-wizard" href="#new-project-wizard"><span class="material-symbols-outlined text-[18px]">add_circle</span><span>New Project Wizard</span></a><a class="flex items-center gap-space-sm px-space-sm py-space-xs rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all font-body-base text-body-base cursor-pointer" data-path="media-import" data-screen-target="media-import" href="#media-import"><span class="material-symbols-outlined text-[18px]">cloud_upload</span><span>Media Import</span></a><a aria-current="page" class="flex items-center gap-space-sm px-space-sm py-space-xs rounded transition-all bg-surface-container-high text-primary font-body-medium shadow-[0_0_8px_rgba(120,169,255,0.15)] cursor-pointer" data-path="project-settings" data-screen-target="project-settings" href="#project-settings"><span class="material-symbols-outlined text-[18px]">tune</span><span>Project Settings</span></a><a class="flex items-center justify-between px-space-sm py-space-xs rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all font-body-base text-body-base cursor-pointer" data-path="ai-copilot" data-screen-target="ai-copilot" href="#ai-copilot"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-[18px] text-secondary">auto_awesome</span><span>AI Copilot</span></div><span class="px-space-2xs py-0.5 rounded bg-secondary-container text-secondary font-label-code-sm text-label-code-sm">PRO</span></a></nav></div></aside><div class="pl-64"><main class="w-full min-h-screen pt-16 bg-surface px-space-lg"><div class="flex flex-col w-full pb-space-2xl">
+<!-- Top Settings Header Bar -->
+<div class="flex flex-col md:flex-row md:items-center justify-between gap-space-md py-space-lg mb-space-lg">
+<div class="flex flex-col gap-space-2xs">
+<div class="flex items-center gap-space-xs font-label-code-sm text-label-code-sm text-on-surface-variant">
+<span>PROJECTS</span>
+<span class="material-symbols-outlined text-[12px]">chevron_right</span>
+<span class="text-on-surface">NEON HORIZON</span>
+<span class="material-symbols-outlined text-[12px]">chevron_right</span>
+<span class="text-primary font-medium">MASTER CONFIGURATION</span>
+</div>
+<div class="flex items-center gap-space-sm">
+<h1 class="font-headline-md text-headline-md text-on-surface tracking-tight">Project Settings</h1>
+<span class="px-space-xs py-space-2xs rounded bg-surface-container-high text-primary font-label-code-sm text-label-code-sm">v4.2 PRO</span>
+<span class="inline-flex items-center gap-1.5 px-space-xs py-space-2xs rounded bg-tertiary-container/20 text-tertiary font-label-code-sm text-label-code-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary animate-pulse"></span>
+          REALTIME SYNCED
+        </span>
+</div>
+</div>
+<div class="flex items-center gap-space-sm self-start md:self-auto"><button class="px-space-md py-space-xs rounded bg-surface-container hover:bg-surface-container-high active:scale-95 text-on-surface-variant hover:text-on-surface font-body-medium text-body-medium transition-all shadow-sm flex items-center gap-space-xs cursor-pointer"><span class="material-symbols-outlined text-[16px]">history</span><span>Revert</span></button><button class="px-space-lg py-space-xs rounded bg-primary text-on-primary hover:bg-primary-container font-headline-sm text-headline-sm transition-all shadow-[0_0_16px_rgba(171,199,255,0.25)] flex items-center gap-space-xs active:scale-95 cursor-pointer"><span class="material-symbols-outlined text-[18px]">check_circle</span><span>Save Changes</span><kbd class="ml-space-xs px-1.5 py-0.5 rounded bg-on-primary/20 text-on-primary font-label-code-sm text-[10px]">⌘S</kbd></button></div>
+</div>
+<!-- Main Settings Workspace (Horizontal Split Tabs / Panes) -->
+<div class="grid grid-cols-1 xl:grid-cols-12 gap-space-lg">
+<!-- Tab Rail / Categories Left Column -->
+<div class="xl:col-span-3 flex flex-col gap-space-xs">
+<div class="p-space-xs rounded-lg bg-surface-container-lowest shadow-sm flex flex-col gap-space-2xs">
+<button class="w-full text-left px-space-md py-space-sm rounded bg-surface-container-high text-primary flex items-center justify-between font-body-medium text-body-medium transition-colors shadow-[0_0_8px_rgba(120,169,255,0.12)]">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-[18px]">badge</span>
+<span>General &amp; Metadata</span>
+</div>
+<span class="material-symbols-outlined text-[16px]">chevron_right</span>
+</button>
+<button class="w-full text-left px-space-md py-space-sm rounded hover:bg-surface-container text-on-surface-variant hover:text-on-surface flex items-center justify-between font-body-medium text-body-medium transition-colors">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-[18px]">videocam</span>
+<span>Video &amp; Timeline</span>
+</div>
+<span class="font-label-code-sm text-label-code-sm text-on-surface-variant">4K 24p</span>
+</button>
+<button class="w-full text-left px-space-md py-space-sm rounded hover:bg-surface-container text-on-surface-variant hover:text-on-surface flex items-center justify-between font-body-medium text-body-medium transition-colors">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-[18px]">palette</span>
+<span>Color &amp; Grading</span>
+</div>
+<span class="font-label-code-sm text-label-code-sm text-tertiary">Rec.2020</span>
+</button>
+<button class="w-full text-left px-space-md py-space-sm rounded hover:bg-surface-container text-on-surface-variant hover:text-on-surface flex items-center justify-between font-body-medium text-body-medium transition-colors">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-[18px]">spatial_audio_off</span>
+<span>Audio &amp; Stems</span>
+</div>
+<span class="font-label-code-sm text-label-code-sm text-secondary">7.1.4</span>
+</button>
+<button class="w-full text-left px-space-md py-space-sm rounded hover:bg-surface-container text-on-surface-variant hover:text-on-surface flex items-center justify-between font-body-medium text-body-medium transition-colors">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-[18px]">hard_drive</span>
+<span>Autosave &amp; Cache</span>
+</div>
+<span class="font-label-code-sm text-label-code-sm text-on-surface-variant">1.4TB</span>
+</button>
+<button class="w-full text-left px-space-md py-space-sm rounded hover:bg-surface-container text-on-surface-variant hover:text-on-surface flex items-center justify-between font-body-medium text-body-medium transition-colors">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-[18px]">group</span>
+<span>Collaborators &amp; Roles</span>
+</div>
+<span class="px-1.5 py-0.5 rounded bg-surface-container-high text-on-surface font-label-code-sm text-label-code-sm">3</span>
+</button>
+</div>
+<!-- Live Master Telemetry Card -->
+<div class="p-space-md rounded-lg bg-surface-container-lowest shadow-sm flex flex-col gap-space-sm">
+<div class="flex items-center justify-between font-label-caps text-label-caps text-on-surface-variant tracking-wider uppercase">
+<span>Engine Pipeline</span>
+<span class="text-tertiary">HEALTHY</span>
+</div>
+<div class="flex flex-col gap-space-xs font-label-code-sm text-label-code-sm">
+<div class="flex justify-between py-1 bg-surface-container-low px-space-xs rounded">
+<span class="text-on-surface-variant">Canvas Target</span>
+<span class="text-on-surface">3840×2160 (16:9)</span>
+</div>
+<div class="flex justify-between py-1 bg-surface-container-low px-space-xs rounded">
+<span class="text-on-surface-variant">Frame Rate</span>
+<span class="text-on-surface">24.00 fps Timecode</span>
+</div>
+<div class="flex justify-between py-1 bg-surface-container-low px-space-xs rounded">
+<span class="text-on-surface-variant">Color Space</span>
+<span class="text-primary">Apple Log PQ</span>
+</div>
+<div class="flex justify-between py-1 bg-surface-container-low px-space-xs rounded">
+<span class="text-on-surface-variant">Bit Depth</span>
+<span class="text-on-surface">12-bit Floating Pt</span>
+</div>
+</div>
+<div class="mt-space-xs p-space-xs rounded bg-surface-container flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-secondary text-[16px]">auto_awesome</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Neural Director Copilot tuned to cyberpunk style prompts.</span>
+</div>
+</div>
+<!-- Project Snapshot Preview Card -->
+<div class="rounded-lg bg-surface-container-lowest overflow-hidden shadow-sm flex flex-col">
+<div class="relative w-full h-36 bg-surface-container-high overflow-hidden">
+<img class="w-full h-full object-cover opacity-80" data-alt="Cinematic cyberpunk megacity skyline illuminated by dense neon rain, holographic teal and amber light strips, moody anamorphic cinematic composition, film grain texture." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAB1CYm-578FafcJcVPyWYTSCviuW1rtiQ1s32PJj27_gwdbA8y1dd2jIXfkY2oW_8zwN6m1TBQWhbXdBk7-IoywMeKe_Juara0SSoisEqDM8V1Wf9Qi9Qaz6JFp3TLHWJWSwYwx-As8OK5fbNXPpweKmhlXBmOwcvGJ7sy6e85JJCADtYWLP9lxUQnKo859P9GGPpHVaDY6DqpZQ-raXhzTRHaBCA5-beF4fP2uYw">
+<div class="absolute inset-0 bg-gradient-to-t from-surface-container-lowest via-transparent to-transparent"></div>
+<span class="absolute top-2 left-2 px-space-xs py-space-2xs rounded bg-surface-container-lowest/80 backdrop-blur-md text-primary font-label-code-sm text-label-code-sm uppercase">Reel 04 Keyframe</span>
+<span class="absolute bottom-2 right-2 px-space-xs py-space-2xs rounded bg-surface-container-lowest/90 font-label-code-sm text-label-code-sm text-on-surface">00:04:18:12</span>
+</div>
+<div class="p-space-sm flex items-center justify-between font-label-code-sm text-label-code-sm text-on-surface-variant">
+<span>Project GUID</span>
+<span class="text-on-surface font-mono">NX-9082-ALPHA</span>
+</div>
+</div>
+</div>
+<!-- Main Settings Form Canvas Right Column -->
+<div class="xl:col-span-9 flex flex-col gap-space-lg">
+<!-- SECTION 1: Project Identity & General -->
+<div class="p-space-xl rounded-lg bg-surface-container-lowest shadow-sm flex flex-col gap-space-lg">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-space-sm">
+<div class="w-7 h-7 rounded bg-surface-container-high flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[18px]">badge</span>
+</div>
+<div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface tracking-tight">1. Project Identity &amp; Metadata</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Global attributes, internal studio identifiers, and generative prompt controls.</p>
+</div>
+</div>
+<span class="font-label-code-sm text-label-code-sm text-primary px-space-xs py-space-2xs rounded bg-surface-container">SYSTEM READY</span>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-space-lg">
+<!-- Project Title Input -->
+<div class="flex flex-col gap-space-xs">
+<label class="font-label-caps text-label-caps text-on-surface-variant tracking-wider uppercase">Project Master Name</label>
+<div class="flex items-center rounded bg-surface-container-low px-space-md py-space-xs focus-within:bg-surface-container focus-within:shadow-[0_0_0_1px_rgba(120,169,255,0.4)] transition-all">
+<input class="w-full bg-transparent font-body-base text-body-base text-on-surface focus:outline-none" type="text" value="Neon Horizon - Director's Cut">
+<span class="font-label-code-sm text-label-code-sm text-on-surface-variant ml-space-xs">MASTER</span>
+</div>
+</div>
+<!-- Prompt / AI Engine Language -->
+<div class="flex flex-col gap-space-xs">
+<label class="font-label-caps text-label-caps text-on-surface-variant tracking-wider uppercase">Interface &amp; AI Prompt Syntax</label>
+<div class="relative">
+<select class="w-full appearance-none rounded bg-surface-container-low px-space-md py-space-xs font-body-base text-body-base text-on-surface focus:bg-surface-container focus:outline-none cursor-pointer">
+<option selected="">English (US) — SMPTE Standard</option>
+<option>English (UK) — BBC Production</option>
+<option>Japanese (JP) — Neo-Tokyo Localization</option>
+<option>German (DE) — DIN Spec</option>
+</select>
+<span class="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant pointer-events-none text-[18px]">expand_more</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-space-2xs">Controls AI Copilot generation prompts, speech-to-text diarization, and subtitle synthesis.</p>
+</div>
+</div>
+<!-- Narrative Synopsis / Director's Notes -->
+<div class="flex flex-col gap-space-xs">
+<div class="flex items-center justify-between">
+<label class="font-label-caps text-label-caps text-on-surface-variant tracking-wider uppercase">Director's Production Notes &amp; Creative Synopsis</label>
+<span class="font-label-code-sm text-label-code-sm text-on-surface-variant">Parsed by Neural Engine</span>
+</div>
+<textarea class="w-full rounded bg-surface-container-low p-space-md font-body-base text-body-base text-on-surface focus:bg-surface-container focus:outline-none resize-none" rows="3">A high-velocity nocturnal sequence through Lower Sector 7. Dense rain, holographic corporate monoliths, reflection-rich puddles, and deep chromatic aberration. Audio bed is low-frequency synthetic sub-bass intertwined with multi-stem industrial transients.</textarea>
+</div>
+</div>
+<!-- SECTION 2: Canvas & Rendering Standard -->
+<div class="p-space-xl rounded-lg bg-surface-container-lowest shadow-sm flex flex-col gap-space-lg">
+<div class="flex items-center gap-space-sm">
+<div class="w-7 h-7 rounded bg-surface-container-high flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[18px]">aspect_ratio</span>
+</div>
+<div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface tracking-tight">2. Canvas Geometry &amp; Timeline Raster</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Defines master monitor resolution, frame pacing, and non-destructive pixel aspect ratio.</p>
+</div>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-3 gap-space-lg">
+<!-- Resolution Select -->
+<div class="flex flex-col gap-space-xs">
+<label class="font-label-caps text-label-caps text-on-surface-variant tracking-wider uppercase">Master Resolution</label>
+<div class="relative">
+<select class="w-full appearance-none rounded bg-surface-container-low px-space-md py-space-xs font-body-base text-body-base text-on-surface focus:bg-surface-container focus:outline-none cursor-pointer">
+<option selected="">4K UHD (3840 × 2160)</option>
+<option>DCI 4K Flat (3996 × 2160)</option>
+<option>DCI 4K Scope (4096 × 1716)</option>
+<option>Full HD 1080p (1920 × 1080)</option>
+<option>Custom Neural Canvas...</option>
+</select>
+<span class="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant pointer-events-none text-[18px]">expand_more</span>
+</div>
+<span class="font-label-code-sm text-label-code-sm text-tertiary">Native 1:1 Pixel Mapping</span>
+</div>
+<!-- Frame Rate Select -->
+<div class="flex flex-col gap-space-xs">
+<label class="font-label-caps text-label-caps text-on-surface-variant tracking-wider uppercase">Timebase / FPS</label>
+<div class="relative">
+<select class="w-full appearance-none rounded bg-surface-container-low px-space-md py-space-xs font-body-base text-body-base text-on-surface focus:bg-surface-container focus:outline-none cursor-pointer">
+<option selected="">24.000 FPS (SMPTE Film)</option>
+<option>23.976 FPS (NTSC Film)</option>
+<option>25.000 FPS (PAL Broadcast)</option>
+<option>29.970 FPS (NTSC Broadcast)</option>
+<option>60.000 FPS (High Frame Rate)</option>
+</select>
+<span class="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant pointer-events-none text-[18px]">expand_more</span>
+</div>
+<span class="font-label-code-sm text-label-code-sm text-on-surface-variant">Drop-frame: Disabled</span>
+</div>
+<!-- Aspect Ratio Segmented Preset -->
+<div class="flex flex-col gap-space-xs">
+<label class="font-label-caps text-label-caps text-on-surface-variant tracking-wider uppercase">Aspect Ratio Ratio</label>
+<div class="grid grid-cols-3 gap-1 rounded bg-surface-container-low p-1">
+<button class="py-1 px-2 rounded bg-surface-container-high text-primary font-label-code-sm text-label-code-sm text-center">16:9 Wide</button>
+<button class="py-1 px-2 rounded text-on-surface-variant hover:text-on-surface font-label-code-sm text-label-code-sm text-center">2.39:1 Scope</button>
+<button class="py-1 px-2 rounded text-on-surface-variant hover:text-on-surface font-label-code-sm text-label-code-sm text-center">9:16 Reel</button>
+</div>
+<div class="flex items-center justify-between font-label-code-sm text-label-code-sm text-on-surface-variant">
+<span>Pixel Aspect Ratio</span>
+<span class="text-on-surface font-mono">1.0 (Square)</span>
+</div>
+</div>
+</div>
+</div>
+<!-- SECTION 3: Color Science & Dynamic Range -->
+<div class="p-space-xl rounded-lg bg-surface-container-lowest shadow-sm flex flex-col gap-space-lg">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-space-sm">
+<div class="w-7 h-7 rounded bg-surface-container-high flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[18px]">gradient</span>
+</div>
+<div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface tracking-tight">3. Color Science &amp; Dynamic Range</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Hardware-accelerated color grading pipeline, OCIO configuration, and calibrated preview.</p>
+</div>
+</div>
+<span class="px-space-xs py-space-2xs rounded bg-surface-container text-tertiary font-label-code-sm text-label-code-sm">ACES 1.3 / EDR</span>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-3 gap-space-lg">
+<!-- Working Color Space -->
+<div class="flex flex-col gap-space-xs">
+<label class="font-label-caps text-label-caps text-on-surface-variant tracking-wider uppercase">Working Color Space</label>
+<div class="rounded bg-surface-container-low p-space-sm flex flex-col gap-space-2xs">
+<span class="font-body-medium text-body-medium text-on-surface">Apple Log / Rec.2020 PQ</span>
+<span class="font-label-code-sm text-label-code-sm text-on-surface-variant">Dolby Vision Ready • 1000 Nits Target</span>
+</div>
+</div>
+<!-- Active Master LUT -->
+<div class="flex flex-col gap-space-xs">
+<label class="font-label-caps text-label-caps text-on-surface-variant tracking-wider uppercase">Timeline Master 3D LUT</label>
+<div class="rounded bg-surface-container-low p-space-sm flex items-center justify-between">
+<div class="flex flex-col">
+<span class="font-body-medium text-body-medium text-on-surface">Cinematic Teal &amp; Orange</span>
+<span class="font-label-code-sm text-label-code-sm text-secondary">Alexura Studio V4 .cube</span>
+</div>
+<button class="p-space-xs rounded bg-surface-container hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface transition-colors" title="Change LUT">
+<span class="material-symbols-outlined text-[16px]">folder_open</span>
+</button>
+</div>
+</div>
+<!-- Display Color Management -->
+<div class="flex flex-col gap-space-xs">
+<label class="font-label-caps text-label-caps text-on-surface-variant tracking-wider uppercase">Display Color Management</label>
+<div class="rounded bg-surface-container-low p-space-sm flex flex-col gap-space-2xs">
+<span class="font-body-medium text-body-medium text-on-surface">Metal 3 EDR / True Tone</span>
+<div class="flex items-center gap-space-xs font-label-code-sm text-label-code-sm text-tertiary">
+<span class="material-symbols-outlined text-[14px]">done_all</span>
+<span>Compensated for Apple XDR</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Color Gamut Preview Graphic Bar -->
+<div class="p-space-md rounded bg-surface-container-low flex flex-col gap-space-xs">
+<div class="flex items-center justify-between font-label-code-sm text-label-code-sm text-on-surface-variant">
+<span>Spectral Color Coverage Analysis</span>
+<span class="text-tertiary font-mono">Rec.2020: 98.4% | DCI-P3: 100%</span>
+</div>
+<div class="w-full h-2 rounded bg-surface-container-high overflow-hidden flex">
+<div class="h-full bg-gradient-to-r from-primary via-secondary to-tertiary" style="width: 98.4%"></div>
+<div class="h-full bg-surface-container" style="width: 1.6%"></div>
+</div>
+</div>
+</div>
+<!-- SECTION 4: Default Export & Delivery Targets -->
+<div class="p-space-xl rounded-lg bg-surface-container-lowest shadow-sm flex flex-col gap-space-lg">
+<div class="flex items-center gap-space-sm">
+<div class="w-7 h-7 rounded bg-surface-container-high flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[18px]">output</span>
+</div>
+<div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface tracking-tight">4. Default Export &amp; Delivery Targets</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Configure standard intermediate codecs and spatial audio packaging presets.</p>
+</div>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-space-lg">
+<!-- Master Video Codec -->
+<div class="flex flex-col gap-space-xs">
+<label class="font-label-caps text-label-caps text-on-surface-variant tracking-wider uppercase">Default Master Codec</label>
+<div class="rounded bg-surface-container-low p-space-md flex flex-col gap-space-xs">
+<div class="flex items-center justify-between">
+<span class="font-body-medium text-body-medium text-on-surface">Apple ProRes 4444 XQ</span>
+<span class="px-space-xs py-space-2xs rounded bg-surface-container-high text-primary font-label-code-sm text-label-code-sm">LOSSLESS</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Alpha channel enabled, 12-bit RGB color channels, optimized for Apple Silicon hardware encoders.</p>
+</div>
+</div>
+<!-- Audio Master Stems -->
+<div class="flex flex-col gap-space-xs">
+<label class="font-label-caps text-label-caps text-on-surface-variant tracking-wider uppercase">Default Audio Master</label>
+<div class="rounded bg-surface-container-low p-space-md flex flex-col gap-space-xs">
+<div class="flex items-center justify-between">
+<span class="font-body-medium text-body-medium text-on-surface">Dolby Atmos 7.1.4 Spatial Bed</span>
+<span class="px-space-xs py-space-2xs rounded bg-surface-container-high text-secondary font-label-code-sm text-label-code-sm">SPATIAL</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">24-bit / 48 kHz uncompressed PCM master mix with binaural metadata for multi-channel theatrical output.</p>
+</div>
+</div>
+</div>
+</div>
+<!-- SECTION 5: Autosave & Local Scratch Disk -->
+<div class="p-space-xl rounded-lg bg-surface-container-lowest shadow-sm flex flex-col gap-space-lg">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-space-sm">
+<div class="w-7 h-7 rounded bg-surface-container-high flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[18px]">save</span>
+</div>
+<div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface tracking-tight">5. Autosave &amp; Local Scratch Disk</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant">High-throughput NVMe temp cache management and state snapshot intervals.</p>
+</div>
+</div>
+<!-- Toggle Switch for Autosave -->
+<div class="flex items-center gap-space-sm bg-surface-container-low px-space-sm py-space-xs rounded">
+<span class="font-label-code-sm text-label-code-sm text-on-surface">AUTOSAVE ENGINE</span>
+<div class="relative inline-block w-9 h-5 cursor-pointer">
+<input checked="" class="sr-only peer" id="autosaveToggle" type="checkbox">
+<div class="w-9 h-5 bg-surface-container-high rounded-full peer peer-checked:bg-primary transition-colors"></div>
+<div class="absolute left-0.5 top-0.5 bg-on-primary w-4 h-4 rounded-full transition-transform peer-checked:translate-x-4"></div>
+</div>
+</div>
+</div>
+<!-- Slider Row: Autosave Interval -->
+<div class="flex flex-col gap-space-xs bg-surface-container-low p-space-md rounded">
+<div class="flex items-center justify-between">
+<label class="font-label-caps text-label-caps text-on-surface-variant tracking-wider uppercase">Snapshot Cadence</label>
+<span class="font-label-code-base text-label-code-base text-primary">Every 2 minutes (Incremental Diff)</span>
+</div>
+<div class="relative flex items-center my-space-xs">
+<input class="w-full h-1 bg-surface-container-high rounded appearance-none cursor-pointer accent-primary" max="15" min="1" type="range" value="2">
+</div>
+<div class="flex justify-between font-label-code-sm text-label-code-sm text-on-surface-variant">
+<span>30 sec (Aggressive)</span>
+<span>2 min (Optimal)</span>
+<span>15 min (Extended)</span>
+</div>
+</div>
+<!-- Scratch Storage Status & Cache Cleaner -->
+<div class="grid grid-cols-1 md:grid-cols-12 gap-space-md items-center bg-surface-container-low p-space-md rounded">
+<div class="md:col-span-8 flex flex-col gap-space-xs">
+<div class="flex items-center gap-space-xs text-on-surface">
+<span class="material-symbols-outlined text-primary text-[18px]">storage</span>
+<span class="font-body-medium text-body-medium">Scratch Cache Directory:</span>
+<code class="px-space-xs py-0.5 rounded bg-surface-container-high text-primary font-label-code-sm text-label-code-sm">/Volumes/StudioNVMe_01/AlexuraCache</code>
+</div>
+<div class="flex items-center gap-space-md font-label-code-sm text-label-code-sm text-on-surface-variant">
+<span>Drive: Samsung 990 PRO 2TB</span>
+<span>Available: <strong class="text-tertiary">1.4 TB Free</strong></span>
+<span>Temp AI Latents: 42.1 GB</span>
+</div>
+<!-- Mini Scratch Usage Bar -->
+<div class="w-full h-1.5 rounded-full bg-surface-container-high overflow-hidden mt-space-2xs">
+<div class="h-full bg-secondary rounded-full" style="width: 29%"></div>
+</div>
+</div>
+<div class="md:col-span-4 flex justify-end">
+<button class="w-full md:w-auto px-space-md py-space-xs rounded bg-surface-container hover:bg-surface-container-high text-error font-body-medium text-body-medium transition-colors flex items-center justify-center gap-space-xs shadow-sm">
+<span class="material-symbols-outlined text-[16px]">delete_sweep</span>
+<span>Clear Inactive Cache (42 GB)</span>
+</button>
+</div>
+</div>
+<div class="h-px bg-surface-container-high/60 my-space-2xs"></div><div class="flex flex-col gap-space-md pt-space-xs"><div class="flex items-center justify-between"><div class="flex items-center gap-space-sm"><div class="w-7 h-7 rounded bg-surface-container-high flex items-center justify-center text-primary"><span class="material-symbols-outlined text-[18px]">archive</span></div><div><div class="flex items-center gap-space-xs"><h3 class="font-headline-sm text-headline-sm text-on-surface tracking-tight">Auto-Archive &amp; Lifecycle Management</h3><span class="px-space-xs py-space-2xs rounded bg-surface-container text-secondary font-label-code-sm text-label-code-sm uppercase">Vault Policy</span></div><p class="font-body-sm text-body-sm text-on-surface-variant">Automatically offload inactive project caches and stems to cold storage after a period of dormancy.</p></div></div><div class="flex items-center gap-space-sm bg-surface-container-low px-space-sm py-space-xs rounded"><span class="font-label-code-sm text-label-code-sm text-on-surface">AUTO-ARCHIVE</span><div class="relative inline-block w-9 h-5 cursor-pointer"><input checked="" class="sr-only peer" id="autoArchiveToggle" type="checkbox"><div class="w-9 h-5 bg-surface-container-high rounded-full peer peer-checked:bg-primary transition-colors"></div><div class="absolute left-0.5 top-0.5 bg-on-primary w-4 h-4 rounded-full transition-transform peer-checked:translate-x-4"></div></div></div></div><div class="grid grid-cols-1 md:grid-cols-12 gap-space-md"><div class="md:col-span-8 flex flex-col gap-space-xs bg-surface-container-low p-space-md rounded"><div class="flex items-center justify-between"><label class="font-label-caps text-label-caps text-on-surface-variant tracking-wider uppercase">Inactivity Threshold</label><span class="font-label-code-base text-label-code-base text-primary">30 Days (Recommended)</span></div><div class="grid grid-cols-5 gap-1 rounded bg-surface-container p-1 mt-space-2xs"><button class="py-1 px-1 rounded text-on-surface-variant hover:text-on-surface font-label-code-sm text-label-code-sm text-center transition-colors">14 Days</button><button class="py-1 px-1 rounded bg-surface-container-high text-primary font-label-code-sm text-label-code-sm text-center shadow-[0_0_8px_rgba(120,169,255,0.15)]">30 Days</button><button class="py-1 px-1 rounded text-on-surface-variant hover:text-on-surface font-label-code-sm text-label-code-sm text-center transition-colors">60 Days</button><button class="py-1 px-1 rounded text-on-surface-variant hover:text-on-surface font-label-code-sm text-label-code-sm text-center transition-colors">90 Days</button><button class="py-1 px-1 rounded text-on-surface-variant hover:text-on-surface font-label-code-sm text-label-code-sm text-center transition-colors">Never</button></div><div class="mt-space-xs flex items-start gap-space-xs"><span class="material-symbols-outlined text-secondary text-[16px] mt-0.5">info</span><p class="font-body-sm text-body-sm text-on-surface-variant">Cold-stores high-bitrate renders and temporary neural caches to reduce NVMe scratch usage. Timeline metadata and lossless master stems remain indexed and restorable instantly.</p></div></div><div class="md:col-span-4 flex flex-col justify-between gap-space-sm bg-surface-container-low p-space-md rounded"><div class="flex flex-col gap-space-xs"><span class="font-label-caps text-label-caps text-on-surface-variant tracking-wider uppercase">Lifecycle Safeguards</span><label class="flex items-center justify-between gap-space-xs cursor-pointer py-1"><span class="font-body-sm text-body-sm text-on-surface">Exclude Starred / Favorite Projects</span><input checked="" class="accent-primary cursor-pointer" type="checkbox"></label><label class="flex items-center justify-between gap-space-xs cursor-pointer py-1"><span class="font-body-sm text-body-sm text-on-surface">Pre-Archive Notice (7 Days)</span><input checked="" class="accent-primary cursor-pointer" type="checkbox"></label></div><div class="flex items-center justify-between pt-space-xs font-label-code-sm text-label-code-sm text-on-surface-variant"><span class="flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>Est. Savings</span><span class="text-tertiary font-medium">~380 GB / month</span></div></div></div><div class="flex flex-col gap-space-md bg-surface-container-low p-space-md rounded"><div class="flex flex-col sm:flex-row sm:items-center justify-between gap-space-xs border-b border-surface-container-high/60 pb-space-xs"><div class="flex items-center gap-space-xs"><span class="material-symbols-outlined text-primary text-[18px]">notifications_active</span><span class="font-label-caps text-label-caps text-on-surface-variant tracking-wider uppercase">Auto-Archive Alert &amp; Notification Channels</span></div><div class="flex items-center gap-space-xs"><span class="w-1.5 h-1.5 rounded-full bg-tertiary animate-pulse"></span><span class="font-label-code-sm text-label-code-sm text-tertiary">Alert Dispatcher: Active</span></div></div><div class="grid grid-cols-1 md:grid-cols-3 gap-space-md"><div class="flex flex-col gap-space-xs p-space-sm rounded bg-surface-container/60"><div class="flex items-center justify-between"><div class="flex items-center gap-space-xs"><span class="material-symbols-outlined text-[16px] text-primary">mail</span><span class="font-body-medium text-body-medium text-on-surface">Email Alerts</span></div><div class="relative inline-block w-8 h-4 cursor-pointer"><input checked="" class="sr-only peer" id="emailArchiveNotify" type="checkbox"><div class="w-8 h-4 bg-surface-container-high rounded-full peer peer-checked:bg-primary transition-colors"></div><div class="absolute left-0.5 top-0.5 bg-on-primary w-3 h-3 rounded-full transition-transform peer-checked:translate-x-4"></div></div></div><p class="font-body-sm text-body-sm text-on-surface-variant">Send delivery notices to production leads and reel supervisors.</p><div class="flex flex-col gap-1 mt-space-2xs"><label class="font-label-caps text-[9px] text-on-surface-variant uppercase tracking-wider">Recipients</label><div class="relative"><select class="w-full appearance-none rounded bg-surface-container-high px-space-xs py-1 font-label-code-sm text-label-code-sm text-on-surface focus:outline-none cursor-pointer"><option selected="">studio-lead@alexura.cinema</option><option>All Project Collaborators (3)</option><option>VFX Supervisor &amp; Post TD</option><option>Custom Dispatch List...</option></select><span class="material-symbols-outlined absolute right-2 top-1/2 -translate-y-1/2 text-on-surface-variant pointer-events-none text-[14px]">expand_more</span></div></div><div class="flex flex-col gap-1 mt-space-2xs"><label class="font-label-caps text-[9px] text-on-surface-variant uppercase tracking-wider">Cadence &amp; Frequency</label><div class="relative"><select class="w-full appearance-none rounded bg-surface-container-high px-space-xs py-1 font-label-code-sm text-label-code-sm text-on-surface focus:outline-none cursor-pointer"><option selected="">7 Days &amp; 24h Prior to Archiving</option><option>24h Prior Only</option><option>Immediate notice on vault transfer</option></select><span class="material-symbols-outlined absolute right-2 top-1/2 -translate-y-1/2 text-on-surface-variant pointer-events-none text-[14px]">expand_more</span></div></div></div><div class="flex flex-col gap-space-xs p-space-sm rounded bg-surface-container/60"><div class="flex items-center justify-between"><div class="flex items-center gap-space-xs"><span class="material-symbols-outlined text-[16px] text-primary">desktop_windows</span><span class="font-body-medium text-body-medium text-on-surface">Desktop Push</span></div><div class="relative inline-block w-8 h-4 cursor-pointer"><input checked="" class="sr-only peer" id="desktopArchiveNotify" type="checkbox"><div class="w-8 h-4 bg-surface-container-high rounded-full peer peer-checked:bg-primary transition-colors"></div><div class="absolute left-0.5 top-0.5 bg-on-primary w-3 h-3 rounded-full transition-transform peer-checked:translate-x-4"></div></div></div><p class="font-body-sm text-body-sm text-on-surface-variant">Display native macOS banner notification in workstation dock.</p><div class="flex flex-col gap-1 mt-space-2xs"><label class="font-label-caps text-[9px] text-on-surface-variant uppercase tracking-wider">Audio / Banner Cue</label><div class="relative"><select class="w-full appearance-none rounded bg-surface-container-high px-space-xs py-1 font-label-code-sm text-label-code-sm text-on-surface focus:outline-none cursor-pointer"><option selected="">Subtle Chime + Modal Banner</option><option>Silent Dock Badge</option><option>Persistent Actionable Banner</option></select><span class="material-symbols-outlined absolute right-2 top-1/2 -translate-y-1/2 text-on-surface-variant pointer-events-none text-[14px]">expand_more</span></div></div><div class="mt-auto pt-space-xs"><button class="w-full py-1 px-space-xs rounded bg-surface-container-high hover:bg-surface-container active:scale-95 text-on-surface font-label-code-sm text-label-code-sm transition-all flex items-center justify-center gap-space-xs cursor-pointer shadow-sm"><span class="material-symbols-outlined text-[14px] text-primary">campaign</span><span>Send Test Alert</span></button></div></div><div class="flex flex-col gap-space-xs p-space-sm rounded bg-surface-container/60"><div class="flex items-center justify-between"><div class="flex items-center gap-space-xs"><span class="material-symbols-outlined text-[16px] text-secondary">hourglass_top</span><span class="font-body-medium text-body-medium text-on-surface">Warning Lead-Time</span></div><span class="px-1.5 py-0.5 rounded bg-surface-container-high text-secondary font-label-code-sm text-label-code-sm">3-Stage</span></div><p class="font-body-sm text-body-sm text-on-surface-variant">Configured countdown thresholds for pre-archival escalation alerts.</p><div class="grid grid-cols-3 gap-1 rounded bg-surface-container-high p-1 mt-space-2xs"><button class="py-1 px-1 rounded bg-primary text-on-primary font-label-code-sm text-label-code-sm text-center shadow-sm">7 Days</button><button class="py-1 px-1 rounded bg-surface-container text-primary font-label-code-sm text-label-code-sm text-center">3 Days</button><button class="py-1 px-1 rounded bg-surface-container text-primary font-label-code-sm text-label-code-sm text-center">24 Hours</button></div><div class="mt-space-xs p-space-xs rounded bg-surface-container-low flex items-start gap-space-2xs"><span class="material-symbols-outlined text-primary text-[14px] mt-0.5">verified_user</span><span class="font-label-code-sm text-[10px] text-on-surface-variant">Collaborators can postpone archival for 14 days directly from the notification badge.</span></div></div></div></div><div class="flex flex-col gap-space-md bg-surface-container-low p-space-md rounded mt-space-xs"><div class="flex flex-col sm:flex-row sm:items-center justify-between gap-space-xs border-b border-surface-container-high/60 pb-space-xs"><div class="flex items-center gap-space-xs"><span class="material-symbols-outlined text-secondary text-[18px]">admin_panel_settings</span><div><div class="flex items-center gap-space-xs"><h4 class="font-headline-sm text-headline-sm text-on-surface tracking-tight">Role-Based Notification &amp; Lifecycle Permissions</h4><span class="px-space-xs py-space-2xs rounded bg-surface-container-high text-primary font-label-code-sm text-label-code-sm uppercase">Matrix v2.4</span></div><p class="font-body-sm text-body-sm text-on-surface-variant">Define granular authority to postpone, restore, or approve destructive lifecycle events across studio roles.</p></div></div><div class="flex items-center gap-space-xs font-label-code-sm text-label-code-sm bg-surface-container px-space-sm py-1 rounded"><span class="material-symbols-outlined text-tertiary text-[14px]">verified</span><span class="text-on-surface">Dual-Signoff Active</span></div></div><div class="overflow-x-auto"><table class="w-full text-left font-body-sm text-body-sm"><thead class="bg-surface-container text-on-surface-variant font-label-caps text-label-caps uppercase tracking-wider"><tr><th class="p-space-xs rounded-l">Collaborator Role</th><th class="p-space-xs text-center">Pre-Warnings (7d/24h)</th><th class="p-space-xs text-center">Postpone Archival</th><th class="p-space-xs text-center">Manual Archive / Restore</th><th class="p-space-xs text-center">Permanent Deletion</th><th class="p-space-xs rounded-r text-center">Routing Channels</th></tr></thead><tbody class="divide-y divide-surface-container-high/40 text-on-surface"><tr class="hover:bg-surface-container/40 transition-colors"><td class="p-space-xs"><div class="flex items-center gap-space-xs"><div class="w-6 h-6 rounded bg-primary/20 text-primary flex items-center justify-center font-label-code-sm"><span class="material-symbols-outlined text-[14px]">stars</span></div><div><span class="font-body-medium text-body-medium block text-on-surface">Project Owner / Lead Director</span><span class="font-label-code-sm text-label-code-sm text-primary">Primary Authorizer • 2 Members</span></div></div></td><td class="p-space-xs text-center"><span class="inline-flex items-center px-1.5 py-0.5 rounded bg-tertiary-container/20 text-tertiary font-label-code-sm text-label-code-sm font-medium">Instant &amp; Digest</span></td><td class="p-space-xs text-center"><span class="material-symbols-outlined text-tertiary text-[18px]">check_circle</span></td><td class="p-space-xs text-center"><span class="material-symbols-outlined text-tertiary text-[18px]">check_circle</span></td><td class="p-space-xs text-center"><span class="px-1.5 py-0.5 rounded bg-surface-container-high text-primary font-label-code-sm text-label-code-sm">Lead Keyholder</span></td><td class="p-space-xs"><div class="flex items-center justify-center gap-1 font-label-code-sm text-[10px]"><span class="px-1 py-0.5 rounded bg-surface-container text-on-surface">Email</span><span class="px-1 py-0.5 rounded bg-surface-container text-on-surface">Push</span><span class="px-1 py-0.5 rounded bg-surface-container text-secondary">Slack Webhook</span></div></td></tr><tr class="hover:bg-surface-container/40 transition-colors"><td class="p-space-xs"><div class="flex items-center gap-space-xs"><div class="w-6 h-6 rounded bg-secondary/20 text-secondary flex items-center justify-center font-label-code-sm"><span class="material-symbols-outlined text-[14px]">build_circle</span></div><div><span class="font-body-medium text-body-medium block text-on-surface">Post TD / VFX Supervisor</span><span class="font-label-code-sm text-label-code-sm text-on-surface-variant">Technical Custodian</span></div></div></td><td class="p-space-xs text-center"><span class="inline-flex items-center px-1.5 py-0.5 rounded bg-surface-container text-on-surface font-label-code-sm text-label-code-sm">7d &amp; 24h Alerts</span></td><td class="p-space-xs text-center"><span class="material-symbols-outlined text-tertiary text-[18px]">check_circle</span></td><td class="p-space-xs text-center"><span class="material-symbols-outlined text-tertiary text-[18px]">check_circle</span></td><td class="p-space-xs text-center"><span class="px-1.5 py-0.5 rounded bg-surface-container text-secondary font-label-code-sm text-label-code-sm">Dual Signoff Req.</span></td><td class="p-space-xs"><div class="flex items-center justify-center gap-1 font-label-code-sm text-[10px]"><span class="px-1 py-0.5 rounded bg-surface-container text-on-surface">Email</span><span class="px-1 py-0.5 rounded bg-surface-container text-on-surface">Push</span></div></td></tr><tr class="hover:bg-surface-container/40 transition-colors"><td class="p-space-xs"><div class="flex items-center gap-space-xs"><div class="w-6 h-6 rounded bg-surface-container-high text-on-surface-variant flex items-center justify-center font-label-code-sm"><span class="material-symbols-outlined text-[14px]">movie_edit</span></div><div><span class="font-body-medium text-body-medium block text-on-surface">Editor / Sound Designer</span><span class="font-label-code-sm text-label-code-sm text-on-surface-variant">Creative Operator</span></div></div></td><td class="p-space-xs text-center"><span class="inline-flex items-center px-1.5 py-0.5 rounded bg-surface-container text-on-surface font-label-code-sm text-label-code-sm">24h Warning Only</span></td><td class="p-space-xs text-center"><span class="px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant font-label-code-sm text-label-code-sm">Postpone (+14d)</span></td><td class="p-space-xs text-center"><span class="material-symbols-outlined text-on-surface-variant/40 text-[18px]">remove</span></td><td class="p-space-xs text-center"><span class="material-symbols-outlined text-error/60 text-[18px]">block</span></td><td class="p-space-xs"><div class="flex items-center justify-center gap-1 font-label-code-sm text-[10px]"><span class="px-1 py-0.5 rounded bg-surface-container text-on-surface">Push</span></div></td></tr><tr class="hover:bg-surface-container/40 transition-colors"><td class="p-space-xs"><div class="flex items-center gap-space-xs"><div class="w-6 h-6 rounded bg-surface-container-high text-on-surface-variant flex items-center justify-center font-label-code-sm"><span class="material-symbols-outlined text-[14px]">visibility</span></div><div><span class="font-body-medium text-body-medium block text-on-surface">Guest / Reviewer</span><span class="font-label-code-sm text-label-code-sm text-on-surface-variant">Read-Only Stakeholder</span></div></div></td><td class="p-space-xs text-center"><span class="material-symbols-outlined text-on-surface-variant/40 text-[18px]">remove</span></td><td class="p-space-xs text-center"><span class="material-symbols-outlined text-error/60 text-[18px]">block</span></td><td class="p-space-xs text-center"><span class="material-symbols-outlined text-error/60 text-[18px]">block</span></td><td class="p-space-xs text-center"><span class="material-symbols-outlined text-error/60 text-[18px]">block</span></td><td class="p-space-xs"><div class="flex items-center justify-center font-label-code-sm text-[10px] text-on-surface-variant"><span class="px-1 py-0.5 rounded bg-surface-container/50">Muted</span></div></td></tr></tbody></table></div><div class="flex flex-col sm:flex-row sm:items-center justify-between gap-space-sm p-space-sm rounded bg-surface-container/60 border border-surface-container-high/60"><div class="flex items-center gap-space-xs"><span class="material-symbols-outlined text-primary text-[18px]">gavel</span><span class="font-body-sm text-body-sm text-on-surface">Governance Policy: Irreversible actions (Permanent Deletion) require Lead Director dual authorization signature.</span></div><button class="px-space-sm py-1 rounded bg-surface-container hover:bg-surface-container-high active:scale-95 text-on-surface font-label-code-sm text-label-code-sm transition-all flex items-center gap-space-xs cursor-pointer shadow-sm self-start sm:self-auto" onclick="document.getElementById('overrideAuditLogDrawer').classList.remove('hidden'); document.getElementById('overrideAuditLogDrawer').classList.add('flex');"><span class="material-symbols-outlined text-[14px] text-tertiary">history_toggle_off</span><span>View Audit Log</span><span class="px-1 py-0.5 rounded bg-surface-container-high text-tertiary font-label-code-sm text-[10px]">12 Events</span></button><button class="px-space-sm py-1 rounded bg-surface-container-high hover:bg-surface-container active:scale-95 text-primary font-label-code-sm text-label-code-sm transition-all flex items-center gap-space-xs cursor-pointer shadow-sm self-start sm:self-auto" onclick="document.getElementById('collaboratorOverrideModal').classList.remove('hidden'); document.getElementById('collaboratorOverrideModal').classList.add('flex');"><span class="material-symbols-outlined text-[14px]">tune</span><span>Customize Matrix</span></button></div></div></div></div>
+<!-- Action Footer with Secondary Disclaimers -->
+<div class="flex flex-col sm:flex-row items-center justify-between gap-space-md py-space-md">
+<div class="flex items-center gap-space-xs text-on-surface-variant font-label-code-sm text-label-code-sm">
+<span class="material-symbols-outlined text-tertiary text-[16px]">shield</span>
+<span>Changes take effect instantly without restarting neural render workers.</span>
+</div>
+<div class="flex items-center gap-space-sm"><button class="px-space-md py-space-xs rounded bg-surface-container hover:bg-surface-container-high active:scale-95 text-on-surface-variant hover:text-on-surface font-body-medium text-body-medium transition-all cursor-pointer">Discard Unsaved</button><button class="px-space-xl py-space-xs rounded bg-primary text-on-primary font-headline-sm text-headline-sm hover:bg-primary-container active:scale-95 transition-all shadow-[0_0_12px_rgba(171,199,255,0.3)] cursor-pointer">Save Settings</button></div>
+</div>
+</div>
+</div>
+</div></main></div>
+
+
+
+<div id="collaboratorOverrideModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-surface-container-lowest/80 backdrop-blur-md p-space-md">
+  <div class="relative w-full max-w-4xl max-h-[92vh] flex flex-col rounded-lg bg-surface-container-lowest border border-surface-container-high/60 shadow-[0_1px_8px_rgba(0,0,0,0.6)] overflow-hidden font-body-base text-on-surface animate-in fade-in zoom-in-95 duration-200">
+    <!-- Modal Header -->
+    <div class="flex items-center justify-between px-space-xl py-space-md border-b border-surface-container-high/60 bg-surface-container-low/60">
+      <div class="flex items-center gap-space-sm">
+        <div class="w-8 h-8 rounded bg-surface-container-high flex items-center justify-center text-primary shadow-[0_0_8px_rgba(120,169,255,0.25)]">
+          <span class="material-symbols-outlined text-[20px]">tune</span>
+        </div>
+        <div class="flex flex-col">
+          <div class="flex items-center gap-space-xs">
+            <h2 class="font-headline-sm text-headline-sm text-on-surface tracking-tight">Customize Collaborator Permissions &amp; Overrides</h2>
+            <span class="px-space-xs py-0.5 rounded bg-surface-container-high text-primary font-label-code-sm text-label-code-sm">PRO MATRIX</span>
+          </div>
+          <div class="flex items-center gap-space-xs text-on-surface-variant font-label-code-sm text-label-code-sm">
+            <span>Target Project:</span>
+            <span class="text-primary font-medium">Neon Horizon - Director's Cut</span>
+            <span>•</span>
+            <span class="text-tertiary">Policy Version v2.4-Active</span>
+          </div>
+        </div>
+      </div>
+      <div class="flex items-center gap-space-xs"><button onclick="document.getElementById('overrideAuditLogDrawer').classList.remove('hidden'); document.getElementById('overrideAuditLogDrawer').classList.add('flex');" class="px-space-sm py-1 rounded bg-surface-container hover:bg-surface-container-high active:scale-95 text-on-surface font-label-code-sm text-label-code-sm transition-all flex items-center gap-space-xs cursor-pointer shadow-sm"><span class="material-symbols-outlined text-[14px] text-tertiary">history</span><span>Audit Trail</span><span class="px-1 py-0.5 rounded bg-surface-container-high text-tertiary font-label-code-sm text-[10px]">12</span></button></div><button onclick="document.getElementById('collaboratorOverrideModal').classList.add('hidden'); document.getElementById('collaboratorOverrideModal').classList.remove('flex');" class="p-space-xs rounded-lg hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface transition-colors cursor-pointer" title="Close Modal">
+        <span class="material-symbols-outlined text-[20px]">close</span>
+      </button>
+    </div>
+
+    <!-- Modal Body: Split Selector + Granular Overrides -->
+    <div class="flex-1 overflow-y-auto p-space-xl grid grid-cols-1 md:grid-cols-12 gap-space-lg">
+      <!-- Left: Collaborator Member Selector -->
+      <div class="md:col-span-4 flex flex-col gap-space-sm border-b md:border-b-0 md:border-r border-surface-container-high/60 pr-0 md:pr-space-md">
+        <div class="flex items-center justify-between px-space-xs">
+          <span class="font-label-caps text-label-caps text-on-surface-variant tracking-wider uppercase">Project Collaborators</span>
+          <span class="px-1.5 py-0.5 rounded bg-surface-container text-on-surface font-label-code-sm text-label-code-sm">4 Available</span>
+        </div>
+
+        <!-- Member List -->
+        <div class="flex flex-col gap-space-2xs">
+          <!-- Member 1: Selected Elena Rostova -->
+          <button class="w-full text-left p-space-sm rounded-lg bg-surface-container-high border border-primary/40 shadow-[0_0_8px_rgba(120,169,255,0.15)] flex flex-col gap-1 transition-colors cursor-pointer">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-space-xs">
+                <div class="w-7 h-7 rounded-full bg-primary/20 text-primary flex items-center justify-center font-label-code-sm font-semibold">
+                  ER
+                </div>
+                <div>
+                  <span class="font-body-medium text-body-medium text-on-surface block leading-tight">Elena Rostova</span>
+                  <span class="font-label-code-sm text-label-code-sm text-primary">Lead Director</span>
+                </div>
+              </div>
+              <span class="px-1 py-0.5 rounded bg-surface-container text-tertiary font-label-code-sm text-[10px]">CUSTOM</span>
+            </div>
+            <div class="flex items-center gap-1 font-label-code-sm text-[10px] text-on-surface-variant pt-0.5">
+              <span class="material-symbols-outlined text-[12px] text-tertiary">shield_with_heart</span>
+              <span>Lead Keyholder • 3 Active Overrides</span>
+            </div>
+          </button>
+
+          <!-- Member 2: Marcus Vance -->
+          <button class="w-full text-left p-space-sm rounded-lg hover:bg-surface-container text-on-surface-variant hover:text-on-surface flex flex-col gap-1 transition-colors cursor-pointer border border-transparent">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-space-xs">
+                <div class="w-7 h-7 rounded-full bg-secondary/20 text-secondary flex items-center justify-center font-label-code-sm font-semibold">
+                  MV
+                </div>
+                <div>
+                  <span class="font-body-medium text-body-medium text-on-surface block leading-tight">Marcus Vance</span>
+                  <span class="font-label-code-sm text-label-code-sm text-on-surface-variant">Post TD / VFX</span>
+                </div>
+              </div>
+              <span class="px-1 py-0.5 rounded bg-surface-container text-on-surface-variant font-label-code-sm text-[10px]">ROLE DEF</span>
+            </div>
+            <div class="flex items-center gap-1 font-label-code-sm text-[10px] text-on-surface-variant pt-0.5">
+              <span>Dual Signoff Required</span>
+            </div>
+          </button>
+
+          <!-- Member 3: Sarah Lin -->
+          <button class="w-full text-left p-space-sm rounded-lg hover:bg-surface-container text-on-surface-variant hover:text-on-surface flex flex-col gap-1 transition-colors cursor-pointer border border-transparent">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-space-xs">
+                <div class="w-7 h-7 rounded-full bg-surface-container-high text-on-surface-variant flex items-center justify-center font-label-code-sm font-semibold">
+                  SL
+                </div>
+                <div>
+                  <span class="font-body-medium text-body-medium text-on-surface block leading-tight">Sarah Lin</span>
+                  <span class="font-label-code-sm text-label-code-sm text-on-surface-variant">Editor / Sound Designer</span>
+                </div>
+              </div>
+              <span class="px-1 py-0.5 rounded bg-surface-container text-tertiary font-label-code-sm text-[10px]">CUSTOM</span>
+            </div>
+            <div class="flex items-center gap-1 font-label-code-sm text-[10px] text-on-surface-variant pt-0.5">
+              <span>Slack Routing Enabled • +14d Postpone</span>
+            </div>
+          </button>
+
+          <!-- Member 4: Client Group -->
+          <button class="w-full text-left p-space-sm rounded-lg hover:bg-surface-container text-on-surface-variant hover:text-on-surface flex flex-col gap-1 transition-colors cursor-pointer border border-transparent">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-space-xs">
+                <div class="w-7 h-7 rounded-full bg-surface-container-high text-on-surface-variant flex items-center justify-center font-label-code-sm font-semibold">
+                  CR
+                </div>
+                <div>
+                  <span class="font-body-medium text-body-medium text-on-surface block leading-tight">Guest Reviewers</span>
+                  <span class="font-label-code-sm text-label-code-sm text-on-surface-variant">Client Group (4 members)</span>
+                </div>
+              </div>
+              <span class="px-1 py-0.5 rounded bg-surface-container text-on-surface-variant font-label-code-sm text-[10px]">MUTED</span>
+            </div>
+            <div class="flex items-center gap-1 font-label-code-sm text-[10px] text-on-surface-variant pt-0.5">
+              <span>Read-Only • No Destruction Rights</span>
+            </div>
+          </button>
+        </div>
+
+        <!-- Quick Info Box -->
+        <div class="mt-auto p-space-xs rounded bg-surface-container flex items-start gap-space-2xs">
+          <span class="material-symbols-outlined text-secondary text-[16px] mt-0.5">info</span>
+          <p class="font-body-sm text-body-sm text-on-surface-variant">Permission overrides take precedence over studio global defaults for this project only.</p>
+        </div>
+      </div>
+
+      <!-- Right: Granular Override Configuration Form -->
+      <div class="md:col-span-8 flex flex-col gap-space-md">
+        <!-- Selected Profile Header -->
+        <div class="flex items-center justify-between bg-surface-container-low p-space-sm rounded-lg border border-surface-container-high/60">
+          <div class="flex items-center gap-space-sm">
+            <div class="w-9 h-9 rounded-full bg-primary/20 text-primary flex items-center justify-center font-label-code-sm font-bold text-[14px]">
+              ER
+            </div>
+            <div>
+              <div class="flex items-center gap-space-xs">
+                <span class="font-headline-sm text-headline-sm text-on-surface">Elena Rostova</span>
+                <span class="px-1.5 py-0.5 rounded bg-primary text-on-primary font-label-code-sm text-[10px] font-semibold">Lead Director</span>
+              </div>
+              <span class="font-label-code-sm text-label-code-sm text-on-surface-variant">elena.rostova@alexura.cinema • UID: USR-88210</span>
+            </div>
+          </div>
+          <div class="flex items-center gap-1 text-tertiary font-label-code-sm text-label-code-sm">
+            <span class="w-2 h-2 rounded-full bg-tertiary animate-pulse"></span>
+            <span>Active Keyholder</span>
+          </div>
+        </div>
+
+        <!-- Override 1: Notification Channels Override -->
+        <div class="flex flex-col gap-space-xs bg-surface-container-low p-space-md rounded-lg">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-space-xs">
+              <span class="material-symbols-outlined text-[18px] text-primary">alt_route</span>
+              <span class="font-label-caps text-label-caps text-on-surface-variant tracking-wider uppercase">Dedicated Notification Channels Override</span>
+            </div>
+            <span class="text-tertiary font-label-code-sm text-label-code-sm">Custom Routing</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-space-xs pt-space-2xs">
+            <label class="flex items-center gap-space-xs p-space-xs rounded bg-surface-container cursor-pointer">
+              <input checked="" class="accent-primary cursor-pointer" type="checkbox">
+              <span class="font-body-sm text-body-sm text-on-surface">Direct Email</span>
+            </label>
+            <label class="flex items-center gap-space-xs p-space-xs rounded bg-surface-container cursor-pointer">
+              <input checked="" class="accent-primary cursor-pointer" type="checkbox">
+              <span class="font-body-sm text-body-sm text-on-surface">macOS Dock Push</span>
+            </label>
+            <label class="flex items-center gap-space-xs p-space-xs rounded bg-surface-container cursor-pointer">
+              <input checked="" class="accent-primary cursor-pointer" type="checkbox">
+              <span class="font-body-sm text-body-sm text-secondary font-medium">Slack Webhook</span>
+            </label>
+          </div>
+          <div class="mt-space-2xs flex items-center rounded bg-surface-container-high px-space-sm py-1">
+            <span class="font-label-code-sm text-label-code-sm text-on-surface-variant mr-space-xs">Webhook URI:</span>
+            <input class="w-full bg-transparent font-label-code-sm text-label-code-sm text-primary focus:outline-none" type="text" value="https://hooks.slack.com/services/T01/B08/xNeonHorizonDirector">
+          </div>
+        </div>
+
+        <!-- Override 2: Warning Lead-Time & Cadence -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-space-md">
+          <!-- Warning Lead-Time -->
+          <div class="flex flex-col gap-space-xs bg-surface-container-low p-space-md rounded-lg">
+            <div class="flex items-center justify-between">
+              <span class="font-label-caps text-label-caps text-on-surface-variant tracking-wider uppercase">Warning Lead-Time Override</span>
+              <span class="font-label-code-sm text-label-code-sm text-primary">14 Days</span>
+            </div>
+            <div class="relative mt-space-2xs">
+              <select class="w-full appearance-none rounded bg-surface-container px-space-md py-space-xs font-label-code-sm text-label-code-sm text-on-surface focus:outline-none cursor-pointer">
+                <option>Standard (7 Days Pre-Warning)</option>
+                <option selected="">Extended (14 Days Pre-Warning)</option>
+                <option>High Alert (30 Days Pre-Warning)</option>
+                <option>Immediate / Instant Only</option>
+              </select>
+              <span class="material-symbols-outlined absolute right-2 top-1/2 -translate-y-1/2 text-on-surface-variant pointer-events-none text-[16px]">expand_more</span>
+            </div>
+            <span class="font-body-sm text-body-sm text-on-surface-variant">Dispatches early warnings before automated cold-store transfer.</span>
+          </div>
+
+          <!-- Archival Postponement Limit -->
+          <div class="flex flex-col gap-space-xs bg-surface-container-low p-space-md rounded-lg">
+            <div class="flex items-center justify-between">
+              <span class="font-label-caps text-label-caps text-on-surface-variant tracking-wider uppercase">Postponement Limit</span>
+              <span class="font-label-code-sm text-label-code-sm text-secondary">Unrestricted</span>
+            </div>
+            <div class="relative mt-space-2xs">
+              <select class="w-full appearance-none rounded bg-surface-container px-space-md py-space-xs font-label-code-sm text-label-code-sm text-on-surface focus:outline-none cursor-pointer">
+                <option>Standard (+14 Days Max)</option>
+                <option>Extended (+30 Days Max)</option>
+                <option selected="">Unrestricted (Lead Director Privilege)</option>
+                <option>Disabled (No Postponement)</option>
+              </select>
+              <span class="material-symbols-outlined absolute right-2 top-1/2 -translate-y-1/2 text-on-surface-variant pointer-events-none text-[16px]">expand_more</span>
+            </div>
+            <span class="font-body-sm text-body-sm text-on-surface-variant">Authority to delay automated archival from notification cue.</span>
+          </div>
+        </div>
+
+        <!-- Override 3: Vault Deletion & Emergency Rights -->
+        <div class="flex flex-col gap-space-xs bg-surface-container-low p-space-md rounded-lg">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-space-xs">
+              <span class="material-symbols-outlined text-[18px] text-tertiary">lock_clock</span>
+              <span class="font-label-caps text-label-caps text-on-surface-variant tracking-wider uppercase">Vault Deletion &amp; Emergency Rights</span>
+            </div>
+            <span class="px-1.5 py-0.5 rounded bg-surface-container-high text-primary font-label-code-sm text-label-code-sm">ELEVATED</span>
+          </div>
+          <div class="flex flex-col gap-space-xs pt-space-2xs divide-y divide-surface-container-high/40">
+            <div class="flex items-center justify-between py-1">
+              <div class="flex flex-col">
+                <span class="font-body-medium text-body-medium text-on-surface">Lead Keyholder Solo Authorization</span>
+                <span class="font-body-sm text-body-sm text-on-surface-variant">Can initiate non-recoverable scratch wipe and master stem cold-purge.</span>
+              </div>
+              <div class="relative inline-block w-8 h-4 cursor-pointer">
+                <input checked="" class="sr-only peer" type="checkbox">
+                <div class="w-8 h-4 bg-surface-container-high rounded-full peer peer-checked:bg-primary transition-colors"></div>
+                <div class="absolute left-0.5 top-0.5 bg-on-primary w-3 h-3 rounded-full transition-transform peer-checked:translate-x-4"></div>
+              </div>
+            </div>
+            <div class="flex items-center justify-between py-1 pt-space-xs">
+              <div class="flex flex-col">
+                <span class="font-body-medium text-body-medium text-on-surface">Emergency Cold-Vault Freeze Rights</span>
+                <span class="font-body-sm text-body-sm text-on-surface-variant">Instantly halt automated lifecycle timers across all project reels during crunch.</span>
+              </div>
+              <div class="relative inline-block w-8 h-4 cursor-pointer">
+                <input checked="" class="sr-only peer" type="checkbox">
+                <div class="w-8 h-4 bg-surface-container-high rounded-full peer peer-checked:bg-secondary transition-colors"></div>
+                <div class="absolute left-0.5 top-0.5 bg-on-primary w-3 h-3 rounded-full transition-transform peer-checked:translate-x-4"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Safety / Audit Telemetry Banner -->
+        <div class="p-space-xs rounded bg-surface-container/70 border border-surface-container-high flex items-center justify-between font-label-code-sm text-label-code-sm text-on-surface-variant">
+          <div class="flex items-center gap-space-xs">
+            <span class="material-symbols-outlined text-tertiary text-[16px]">verified</span>
+            <span>Last Audit: Today 14:22:09 UTC by SecOps Master #01</span>
+          </div>
+          <span class="text-primary font-mono text-[10px]">SHA-256: 7f3b89...1a9e</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal Footer Actions -->
+    <div class="flex flex-col sm:flex-row items-center justify-between gap-space-md px-space-xl py-space-md border-t border-surface-container-high/60 bg-surface-container-low/60">
+      <button class="px-space-md py-space-xs rounded bg-surface-container hover:bg-surface-container-high text-on-surface-variant hover:text-error transition-colors font-body-medium text-body-medium flex items-center gap-space-xs cursor-pointer">
+        <span class="material-symbols-outlined text-[16px]">restart_alt</span>
+        <span>Reset to Role Defaults</span>
+      </button>
+      <div class="flex items-center gap-space-sm">
+        <button onclick="document.getElementById('collaboratorOverrideModal').classList.add('hidden'); document.getElementById('collaboratorOverrideModal').classList.remove('flex');" class="px-space-md py-space-xs rounded bg-surface-container hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface transition-colors font-body-medium text-body-medium cursor-pointer">
+          Cancel
+        </button>
+        <button onclick="document.getElementById('collaboratorOverrideModal').classList.add('hidden'); document.getElementById('collaboratorOverrideModal').classList.remove('flex');" class="px-space-lg py-space-xs rounded bg-primary text-on-primary hover:bg-primary-container font-headline-sm text-headline-sm flex items-center gap-space-xs shadow-[0_0_12px_rgba(171,199,255,0.3)] active:scale-95 transition-all cursor-pointer">
+          <span class="material-symbols-outlined text-[18px]">check</span>
+          <span>Apply Overrides</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div><div id="overrideAuditLogDrawer" class="fixed inset-0 z-50 justify-end bg-surface-container-lowest/80 backdrop-blur-md hidden"><div class="flex-1 cursor-pointer" onclick="document.getElementById('overrideAuditLogDrawer').classList.add('hidden'); document.getElementById('overrideAuditLogDrawer').classList.remove('flex');"></div><aside class="relative w-full max-w-xl h-full bg-surface-container-lowest border-l border-surface-container-high/60 shadow-[0_1px_8px_rgba(0,0,0,0.6)] flex flex-col font-body-base text-on-surface animate-in fade-in duration-200"><div class="flex items-center justify-between px-space-lg py-space-md border-b border-surface-container-high/60 bg-surface-container-low/60"><div class="flex items-center gap-space-sm"><div class="w-8 h-8 rounded bg-surface-container-high flex items-center justify-center text-tertiary shadow-[0_0_8px_rgba(120,169,255,0.25)]"><span class="material-symbols-outlined text-[20px]">history_edu</span></div><div class="flex flex-col"><div class="flex items-center gap-space-xs"><h2 class="font-headline-sm text-headline-sm text-on-surface tracking-tight">Permission Override Audit Log</h2><span class="inline-flex items-center gap-1 px-space-xs py-0.5 rounded bg-surface-container-high text-tertiary font-label-code-sm text-[10px]"><span class="w-1.5 h-1.5 rounded-full bg-tertiary animate-pulse"></span>SHA-256 VERIFIED</span></div><span class="font-label-code-sm text-label-code-sm text-on-surface-variant">Neon Horizon — Director's Cut • Tamper-Evident Ledger</span></div></div><button onclick="document.getElementById('overrideAuditLogDrawer').classList.add('hidden'); document.getElementById('overrideAuditLogDrawer').classList.remove('flex');" class="p-space-xs rounded-lg hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface transition-colors cursor-pointer" title="Close Drawer"><span class="material-symbols-outlined text-[20px]">close</span></button></div><div class="p-space-md border-b border-surface-container-high/60 bg-surface-container-low/40 flex flex-col gap-space-sm"><div class="flex items-center gap-space-xs"><div class="flex-1 flex items-center rounded bg-surface-container-low px-space-sm py-1 border border-surface-container-high/60 focus-within:border-primary/60 transition-colors"><span class="material-symbols-outlined text-[16px] text-on-surface-variant mr-space-xs">search</span><input id="auditSearchInput" class="w-full bg-transparent font-label-code-sm text-label-code-sm text-on-surface placeholder:text-on-surface-variant/60 focus:outline-none" placeholder="Search authorizer, collaborator, or reason..." type="text"><button id="clearSearchBtn" class="p-0.5 text-on-surface-variant hover:text-on-surface transition-colors hidden" title="Clear text"><span class="material-symbols-outlined text-[14px]">close</span></button></div><button class="p-1.5 rounded bg-surface-container hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface transition-colors flex items-center justify-center" title="Export Log JSON/CSV" onclick="document.getElementById('auditExportModal').classList.remove('hidden'); document.getElementById('auditExportModal').classList.add('flex');"><span class="material-symbols-outlined text-[16px]">download</span></button></div><div class="flex items-center gap-space-xs overflow-x-auto pb-0.5 scrollbar-none"><button data-category-filter="all" class="audit-category-chip px-space-xs py-1 rounded bg-primary text-on-primary font-label-code-sm text-label-code-sm text-center shadow-sm shrink-0 cursor-pointer transition-all">All Events (<span id="allEventsCountBadge">6</span>)</button><button data-category-filter="override" class="audit-category-chip px-space-xs py-1 rounded bg-surface-container hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface font-label-code-sm text-label-code-sm text-center shrink-0 transition-colors cursor-pointer">Overrides</button><button data-category-filter="vault-freeze" class="audit-category-chip px-space-xs py-1 rounded bg-surface-container hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface font-label-code-sm text-label-code-sm text-center shrink-0 transition-colors cursor-pointer">Vault Freezes</button><button data-category-filter="governance" class="audit-category-chip px-space-xs py-1 rounded bg-surface-container hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface font-label-code-sm text-label-code-sm text-center shrink-0 transition-colors cursor-pointer">Policy &amp; Governance</button><button data-category-filter="lifecycle" class="audit-category-chip px-space-xs py-1 rounded bg-surface-container hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface font-label-code-sm text-label-code-sm text-center shrink-0 transition-colors cursor-pointer">Lifecycle</button></div><div class="grid grid-cols-1 sm:grid-cols-2 gap-space-xs pt-1"><div class="flex flex-col gap-1"><label class="font-label-caps text-[9px] text-on-surface-variant uppercase tracking-wider flex items-center justify-between"><span>Collaborator</span><span class="text-[9px] text-primary/70 font-mono" id="collabFilterActiveTag">All</span></label><div class="relative"><select id="auditCollaboratorSelect" class="w-full appearance-none rounded bg-surface-container-low border border-surface-container-high/60 px-space-xs py-1 font-label-code-sm text-label-code-sm text-on-surface focus:outline-none focus:border-primary/60 cursor-pointer pr-6"><option value="all" selected="">All Collaborators (Everyone)</option><option value="Marcus Vance">Marcus Vance (Post TD / VFX)</option><option value="Sarah Lin">Sarah Lin (Editor / Sound)</option><option value="Elena Rostova">Elena Rostova (Lead Director)</option><option value="David K.">David K. (Guest Reviewer)</option></select><span class="material-symbols-outlined absolute right-1.5 top-1/2 -translate-y-1/2 text-on-surface-variant pointer-events-none text-[14px]">expand_more</span></div></div><div class="flex flex-col gap-1"><label class="font-label-caps text-[9px] text-on-surface-variant uppercase tracking-wider flex items-center justify-between"><span>Authorizer</span><span class="text-[9px] text-tertiary/70 font-mono" id="authFilterActiveTag">All</span></label><div class="relative"><select id="auditAuthorizerSelect" class="w-full appearance-none rounded bg-surface-container-low border border-surface-container-high/60 px-space-xs py-1 font-label-code-sm text-label-code-sm text-on-surface focus:outline-none focus:border-primary/60 cursor-pointer pr-6"><option value="all" selected="">All Authorizers (Everyone)</option><option value="Elena Rostova">Elena Rostova (Lead Director)</option><option value="Marcus Vance">Marcus Vance (Post TD)</option><option value="System Policy Engine">System Policy Engine</option></select><span class="material-symbols-outlined absolute right-1.5 top-1/2 -translate-y-1/2 text-on-surface-variant pointer-events-none text-[14px]">expand_more</span></div></div></div><div class="flex items-center justify-between pt-1 border-t border-surface-container-high/40 font-label-code-sm text-[11px]"><div class="flex items-center gap-space-xs text-on-surface-variant"><span class="w-1.5 h-1.5 rounded-full bg-tertiary animate-pulse"></span><span id="auditResultCounter" class="text-on-surface font-medium">Showing 6 of 6 events</span></div><button id="resetAuditFiltersBtn" class="px-space-xs py-0.5 rounded bg-surface-container hover:bg-surface-container-high text-primary hover:text-on-surface transition-colors flex items-center gap-1 cursor-pointer"><span class="material-symbols-outlined text-[12px]">restart_alt</span><span>Reset Filters</span></button></div></div><div class="flex-1 overflow-y-auto p-space-lg flex flex-col gap-space-md"><div id="auditLogEntriesList" class="flex flex-col gap-space-md"><div class="audit-entry relative flex gap-space-md p-space-sm rounded-lg bg-surface-container-low/70 border border-error/40 shadow-[0_0_12px_rgba(255,180,171,0.2)] animate-in fade-in duration-200" data-collaborator="Elena Rostova" data-authorizer="Marcus Vance" data-category="vault-freeze" data-text="emergency failover export secondary yubikey 5 nano yk-8821-4402 marcus vance vault quorum elena rostova"><div class="flex flex-col items-center"><div class="w-7 h-7 rounded-full bg-error-container text-error flex items-center justify-center font-label-code-sm font-semibold shadow-sm"><span class="material-symbols-outlined text-[16px]">emergency_share</span></div><div class="w-0.5 flex-1 bg-error/30 mt-1"></div></div><div class="flex-1 flex flex-col gap-space-xs pb-space-xs"><div class="flex items-center justify-between font-label-code-sm text-label-code-sm"><div class="flex items-center gap-space-xs flex-wrap"><span class="text-error font-semibold">Emergency Failover Export Executed</span><span class="px-1.5 py-0.5 rounded bg-error-container text-error font-label-code-sm text-[10px] font-bold uppercase border border-error/30">Failover Standby</span><span class="px-1.5 py-0.5 rounded bg-surface-container-high text-secondary font-label-code-sm text-[10px]">YubiKey 5 Nano (YK-8821-4402)</span></div><span class="text-tertiary font-label-code-sm text-[11px] font-medium flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-tertiary animate-pulse"></span>Just now</span></div><p class="font-body-sm text-body-sm text-on-surface">Ledger cryptographic export co-signed via secondary hardware token <strong class="text-primary font-semibold">YubiKey 5 Nano</strong>. Quorum authorizer: <button class="text-primary hover:underline font-semibold cursor-pointer inline audit-quick-filter-auth" data-target-auth="Marcus Vance">Marcus Vance (Post TD)</button> under Vault Quorum Protocol.</p><div class="flex flex-col sm:flex-row sm:items-center justify-between gap-space-xs text-[11px] font-label-code-sm text-on-surface-variant bg-surface-container-lowest p-space-xs rounded border border-surface-container-high/40"><div class="flex items-center gap-space-xs"><span class="text-on-surface font-medium">Auth:</span><span class="text-primary font-medium">Marcus Vance (Vault Quorum)</span><span class="text-on-surface-variant">•</span><span class="text-on-surface">Key:</span><span class="text-secondary font-mono text-[10px]">Slot 9c / PIV</span></div><div class="flex items-center gap-space-xs"><span class="text-tertiary font-mono text-[10px]">SHA-256: 7f83b165...d9069</span><span class="px-1 py-0.5 rounded bg-tertiary-container/20 text-tertiary font-mono text-[9px] font-bold">SIG: 8821...4402 ✓</span></div></div></div></div><div class="audit-entry relative flex gap-space-md" data-collaborator="Marcus Vance" data-authorizer="Elena Rostova" data-category="vault-freeze" data-text="emergency cold-vault freeze pre-lock rendering crunch marcus vfx supervisor elena rostova"><div class="flex flex-col items-center"><div class="w-7 h-7 rounded-full bg-tertiary/20 text-tertiary flex items-center justify-center font-label-code-sm font-semibold"><span class="material-symbols-outlined text-[16px]">lock_clock</span></div><div class="w-0.5 flex-1 bg-surface-container-high mt-1"></div></div><div class="flex-1 flex flex-col gap-space-xs pb-space-sm"><div class="flex items-center justify-between font-label-code-sm text-label-code-sm"><div class="flex items-center gap-space-xs"><span class="text-tertiary font-medium">Emergency Cold-Vault Freeze</span><span class="px-1.5 py-0.5 rounded bg-tertiary-container/20 text-tertiary text-[10px]">+ Freeze Rights</span></div><span class="text-on-surface-variant">14m ago (14:08 UTC)</span></div><p class="font-body-sm text-body-sm text-on-surface">Granted temporary emergency cold-vault freeze (30d) to <button class="text-primary hover:underline font-semibold cursor-pointer inline audit-quick-filter-collab" data-target-collab="Marcus Vance">Marcus Vance (Post TD / VFX)</button>. Reason: 'Pre-lock rendering crunch for Reel 04'.</p><div class="flex items-center justify-between text-[11px] font-label-code-sm text-on-surface-variant bg-surface-container-low p-space-xs rounded"><div class="flex items-center gap-space-xs"><span class="text-on-surface">Auth:</span><button class="text-primary font-medium hover:underline cursor-pointer audit-quick-filter-auth" data-target-auth="Elena Rostova">Elena Rostova (Lead Director)</button></div><span class="text-tertiary font-mono">SIG: 9a2f...4d81 ✓</span></div></div></div><div class="audit-entry relative flex gap-space-md" data-collaborator="Sarah Lin" data-authorizer="Marcus Vance" data-category="override" data-text="notification channel modified slack webhook audio-post-alerts editor sound designer sarah lin marcus vance"><div class="flex flex-col items-center"><div class="w-7 h-7 rounded-full bg-secondary/20 text-secondary flex items-center justify-center font-label-code-sm font-semibold"><span class="material-symbols-outlined text-[16px]">alt_route</span></div><div class="w-0.5 flex-1 bg-surface-container-high mt-1"></div></div><div class="flex-1 flex flex-col gap-space-xs pb-space-sm"><div class="flex items-center justify-between font-label-code-sm text-label-code-sm"><div class="flex items-center gap-space-xs"><span class="text-secondary font-medium">Notification Channel Modified</span><span class="px-1.5 py-0.5 rounded bg-surface-container text-secondary text-[10px]">Slack Webhook</span></div><span class="text-on-surface-variant">Yesterday 18:42 UTC</span></div><p class="font-body-sm text-body-sm text-on-surface">Routing updated for <button class="text-primary hover:underline font-semibold cursor-pointer inline audit-quick-filter-collab" data-target-collab="Sarah Lin">Sarah Lin (Editor / Sound Designer)</button>: dispatches alert hooks to <code class="text-secondary text-[10px]">#audio-post-alerts</code>.</p><div class="flex items-center justify-between text-[11px] font-label-code-sm text-on-surface-variant bg-surface-container-low p-space-xs rounded"><div class="flex items-center gap-space-xs"><span class="text-on-surface">Auth:</span><button class="text-on-surface-variant font-medium hover:underline hover:text-primary cursor-pointer audit-quick-filter-auth" data-target-auth="Marcus Vance">Marcus Vance (Post TD)</button></div><span class="text-tertiary font-mono">SIG: 3b1c...90e4 ✓</span></div></div></div><div class="audit-entry relative flex gap-space-md" data-collaborator="Elena Rostova" data-authorizer="System Policy Engine" data-category="governance" data-text="governance policy elevated dual-signoff lead keyholder deletion privilege mandatory system engine elena rostova"><div class="flex flex-col items-center"><div class="w-7 h-7 rounded-full bg-primary/20 text-primary flex items-center justify-center font-label-code-sm font-semibold"><span class="material-symbols-outlined text-[16px]">gavel</span></div><div class="w-0.5 flex-1 bg-surface-container-high mt-1"></div></div><div class="flex-1 flex flex-col gap-space-xs pb-space-sm"><div class="flex items-center justify-between font-label-code-sm text-label-code-sm"><div class="flex items-center gap-space-xs"><span class="text-primary font-medium">Governance Policy Elevated</span><span class="px-1.5 py-0.5 rounded bg-surface-container-high text-primary text-[10px]">Dual-Signoff</span></div><span class="text-on-surface-variant">Oct 24, 11:15 UTC</span></div><p class="font-body-sm text-body-sm text-on-surface"><button class="text-primary hover:underline font-semibold cursor-pointer inline audit-quick-filter-collab" data-target-collab="Elena Rostova">Elena Rostova (Lead Keyholder)</button> deletion privilege elevated to mandatory dual-signoff authorization.</p><div class="flex items-center justify-between text-[11px] font-label-code-sm text-on-surface-variant bg-surface-container-low p-space-xs rounded"><div class="flex items-center gap-space-xs"><span class="text-on-surface">Auth:</span><button class="text-primary font-medium hover:underline cursor-pointer audit-quick-filter-auth" data-target-auth="System Policy Engine">System Policy Engine</button></div><span class="text-tertiary font-mono">HASH: e4b9...91a2 ✓</span></div></div></div><div class="audit-entry relative flex gap-space-md" data-collaborator="Marcus Vance" data-authorizer="Elena Rostova" data-category="override" data-text="warning lead-time extended 7d 14d pre-warning notice window marcus vance cold storage migration elena rostova"><div class="flex flex-col items-center"><div class="w-7 h-7 rounded-full bg-surface-container-high text-on-surface-variant flex items-center justify-center font-label-code-sm font-semibold"><span class="material-symbols-outlined text-[16px]">hourglass_top</span></div><div class="w-0.5 flex-1 bg-surface-container-high mt-1"></div></div><div class="flex-1 flex flex-col gap-space-xs pb-space-sm"><div class="flex items-center justify-between font-label-code-sm text-label-code-sm"><div class="flex items-center gap-space-xs"><span class="text-on-surface font-medium">Warning Lead-Time Extended</span><span class="px-1.5 py-0.5 rounded bg-surface-container text-on-surface text-[10px]">7d → 14d</span></div><span class="text-on-surface-variant">Oct 20, 09:30 UTC</span></div><p class="font-body-sm text-body-sm text-on-surface">Extended pre-warning notice window for collaborator <button class="text-primary hover:underline font-semibold cursor-pointer inline audit-quick-filter-collab" data-target-collab="Marcus Vance">Marcus Vance</button> prior to cold storage migration.</p><div class="flex items-center justify-between text-[11px] font-label-code-sm text-on-surface-variant bg-surface-container-low p-space-xs rounded"><div class="flex items-center gap-space-xs"><span class="text-on-surface">Auth:</span><button class="text-primary font-medium hover:underline cursor-pointer audit-quick-filter-auth" data-target-auth="Elena Rostova">Elena Rostova</button></div><span class="text-tertiary font-mono">SIG: 1c8a...2e77 ✓</span></div></div></div><div class="audit-entry relative flex gap-space-md" data-collaborator="Elena Rostova" data-authorizer="Elena Rostova" data-category="lifecycle" data-text="inactivity threshold configured 30 days vault lifecycle scratch caches inactivity lead director elena rostova"><div class="flex flex-col items-center"><div class="w-7 h-7 rounded-full bg-surface-container-high text-on-surface-variant flex items-center justify-center font-label-code-sm font-semibold"><span class="material-symbols-outlined text-[16px]">archive</span></div></div><div class="flex-1 flex flex-col gap-space-xs"><div class="flex items-center justify-between font-label-code-sm text-label-code-sm"><div class="flex items-center gap-space-xs"><span class="text-on-surface font-medium">Inactivity Threshold Configured</span><span class="px-1.5 py-0.5 rounded bg-surface-container text-on-surface text-[10px]">30 Days</span></div><span class="text-on-surface-variant">Oct 18, 16:02 UTC</span></div><p class="font-body-sm text-body-sm text-on-surface">Vault lifecycle policy set to offload scratch caches after 30 consecutive days of inactivity.</p><div class="flex items-center justify-between text-[11px] font-label-code-sm text-on-surface-variant bg-surface-container-low p-space-xs rounded"><div class="flex items-center gap-space-xs"><span class="text-on-surface">Auth:</span><button class="text-primary font-medium hover:underline cursor-pointer audit-quick-filter-auth" data-target-auth="Elena Rostova">Elena Rostova (Lead Director)</button></div><span class="text-tertiary font-mono">SIG: 8f2a...c014 ✓</span></div></div></div></div><div id="auditEmptyState" class="hidden flex-col items-center justify-center py-space-xl text-center gap-space-sm"><div class="w-12 h-12 rounded-full bg-surface-container-high flex items-center justify-center text-on-surface-variant"><span class="material-symbols-outlined text-[24px]">filter_alt_off</span></div><div class="flex flex-col gap-1"><span class="font-headline-sm text-headline-sm text-on-surface">No matching audit events</span><p class="font-body-sm text-body-sm text-on-surface-variant max-w-xs">No events match the current combination of collaborator, authorizer, and search criteria.</p></div><button id="emptyResetBtn" class="mt-space-xs px-space-md py-1 rounded bg-primary text-on-primary font-label-code-sm text-label-code-sm hover:bg-primary-container transition-colors cursor-pointer">Reset All Filters</button></div></div><div class="p-space-md border-t border-surface-container-high/60 bg-surface-container-low/60 flex flex-col gap-space-sm"><div class="flex items-center gap-space-xs text-[11px] font-label-code-sm text-on-surface-variant"><span class="material-symbols-outlined text-tertiary text-[14px]">verified_user</span><span>Immutable studio log retained for 365 days under Vault Compliance Tier 3.</span></div><div class="flex items-center justify-between gap-space-sm pt-space-xs"><button class="px-space-md py-space-xs rounded bg-surface-container hover:bg-surface-container-high text-on-surface font-body-medium text-body-medium transition-colors flex items-center gap-space-xs cursor-pointer" onclick="document.getElementById('auditExportModal').classList.remove('hidden'); document.getElementById('auditExportModal').classList.add('flex');"><span class="material-symbols-outlined text-[16px]">file_download</span><span>Download Audit Report</span></button><button onclick="document.getElementById('overrideAuditLogDrawer').classList.add('hidden'); document.getElementById('overrideAuditLogDrawer').classList.remove('flex');" class="px-space-lg py-space-xs rounded bg-primary text-on-primary hover:bg-primary-container font-headline-sm text-headline-sm transition-all shadow-[0_0_12px_rgba(171,199,255,0.3)] cursor-pointer">Done</button></div></div></aside></div><script id="auditFilterLogic">document.addEventListener('DOMContentLoaded',function(){var searchInput=document.getElementById('auditSearchInput');var clearSearchBtn=document.getElementById('clearSearchBtn');var collabSelect=document.getElementById('auditCollaboratorSelect');var authSelect=document.getElementById('auditAuthorizerSelect');var categoryChips=document.querySelectorAll('.audit-category-chip');var counter=document.getElementById('auditResultCounter');var emptyState=document.getElementById('auditEmptyState');var resetBtn=document.getElementById('resetAuditFiltersBtn');var emptyResetBtn=document.getElementById('emptyResetBtn');var collabTag=document.getElementById('collabFilterActiveTag');var authTag=document.getElementById('authFilterActiveTag');var activeCategory='all';function runAuditFilter(){var query=(searchInput?searchInput.value:'').toLowerCase().trim();var collabVal=collabSelect?collabSelect.value:'all';var authVal=authSelect?authSelect.value:'all';if(clearSearchBtn){if(query){clearSearchBtn.classList.remove('hidden');}else{clearSearchBtn.classList.add('hidden');}}if(collabTag)collabTag.textContent=collabVal==='all'?'All':collabVal;if(authTag)authTag.textContent=authVal==='all'?'All':authVal;var entries=document.querySelectorAll('.audit-entry');var visibleCount=0;var totalCount=entries.length;entries.forEach(function(item){var itemCollab=item.getAttribute('data-collaborator')||'';var itemAuth=item.getAttribute('data-authorizer')||'';var itemCategory=item.getAttribute('data-category')||'';var itemText=(item.getAttribute('data-text')||item.innerText).toLowerCase();var matchesQuery=!query||itemText.indexOf(query)!==-1;var matchesCollab=collabVal==='all'||itemCollab===collabVal;var matchesAuth=authVal==='all'||itemAuth===authVal;var matchesCat=activeCategory==='all'||itemCategory===activeCategory;if(matchesQuery&&matchesCollab&&matchesAuth&&matchesCat){item.classList.remove('hidden');item.classList.add('flex');visibleCount++;}else{item.classList.add('hidden');item.classList.remove('flex');}});if(counter){counter.textContent='Showing '+visibleCount+' of '+totalCount+' events';}if(emptyState){if(visibleCount===0){emptyState.classList.remove('hidden');emptyState.classList.add('flex');}else{emptyState.classList.add('hidden');emptyState.classList.remove('flex');}}}if(searchInput){searchInput.addEventListener('input',runAuditFilter);}if(clearSearchBtn){clearSearchBtn.addEventListener('click',function(){searchInput.value='';runAuditFilter();});}if(collabSelect){collabSelect.addEventListener('change',runAuditFilter);}if(authSelect){authSelect.addEventListener('change',runAuditFilter);}categoryChips.forEach(function(chip){chip.addEventListener('click',function(){categoryChips.forEach(function(c){c.className='audit-category-chip px-space-xs py-1 rounded bg-surface-container hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface font-label-code-sm text-label-code-sm text-center shrink-0 transition-colors cursor-pointer';});chip.className='audit-category-chip px-space-xs py-1 rounded bg-primary text-on-primary font-label-code-sm text-label-code-sm text-center shadow-sm shrink-0 cursor-pointer transition-all';activeCategory=chip.getAttribute('data-category-filter')||'all';runAuditFilter();});});function resetAllFilters(){if(searchInput)searchInput.value='';if(collabSelect)collabSelect.value='all';if(authSelect)authSelect.value='all';activeCategory='all';categoryChips.forEach(function(c,idx){if(idx===0){c.className='audit-category-chip px-space-xs py-1 rounded bg-primary text-on-primary font-label-code-sm text-label-code-sm text-center shadow-sm shrink-0 cursor-pointer transition-all';}else{c.className='audit-category-chip px-space-xs py-1 rounded bg-surface-container hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface font-label-code-sm text-label-code-sm text-center shrink-0 transition-colors cursor-pointer';}});runAuditFilter();}if(resetBtn)resetBtn.addEventListener('click',resetAllFilters);if(emptyResetBtn)emptyResetBtn.addEventListener('click',resetAllFilters);document.addEventListener('click',function(e){var collabTarget=e.target.closest('.audit-quick-filter-collab');if(collabTarget&&collabSelect){var targetVal=collabTarget.getAttribute('data-target-collab');if(targetVal){collabSelect.value=targetVal;runAuditFilter();}}var authTarget=e.target.closest('.audit-quick-filter-auth');if(authTarget&&authSelect){var authVal=authTarget.getAttribute('data-target-auth');if(authVal){authSelect.value=authVal;runAuditFilter();}}});runAuditFilter();});</script><div id="auditExportModal" class="fixed inset-0 z-50 items-center justify-center bg-surface-container-lowest/80 backdrop-blur-md p-space-md hidden">
+  <div class="relative w-full max-w-4xl max-h-[92vh] flex flex-col rounded-lg bg-surface-container-lowest border border-surface-container-high/60 shadow-[0_1px_8px_rgba(0,0,0,0.6)] overflow-hidden font-body-base text-on-surface animate-in fade-in zoom-in-95 duration-200">
+    <div class="flex items-center justify-between px-space-xl py-space-md border-b border-surface-container-high/60 bg-surface-container-low/60">
+      <div class="flex items-center gap-space-sm">
+        <div class="w-8 h-8 rounded bg-surface-container-high flex items-center justify-center text-primary shadow-[0_0_8px_rgba(120,169,255,0.25)]">
+          <span class="material-symbols-outlined text-[20px]">verified</span>
+        </div>
+        <div class="flex flex-col">
+          <div class="flex items-center gap-space-xs">
+            <h2 class="font-headline-sm text-headline-sm text-on-surface tracking-tight">Export Audit Ledger &amp; Cryptographic Verification</h2>
+            <span class="px-space-xs py-0.5 rounded bg-tertiary-container/20 text-tertiary font-label-code-sm text-label-code-sm uppercase">SHA-256 Provenance</span>
+          </div>
+          <div class="flex items-center gap-space-xs text-on-surface-variant font-label-code-sm text-label-code-sm">
+            <span>Neon Horizon — Director's Cut</span>
+            <span>•</span>
+            <span class="text-primary">Seq: #ALX-AUDIT-2025-0894</span>
+          </div>
+        </div>
+      </div>
+      <button onclick="document.getElementById('auditExportModal').classList.add('hidden'); document.getElementById('auditExportModal').classList.remove('flex');" class="p-space-xs rounded-lg hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface transition-colors cursor-pointer" title="Close Export Modal">
+        <span class="material-symbols-outlined text-[20px]">close</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Simulated Toast Notification for Export Download -->
+<div id="registerBackupKeyModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-surface-container-lowest/85 backdrop-blur-md p-space-md"><div class="relative w-full max-w-2xl max-h-[92vh] flex flex-col rounded-lg bg-surface-container-lowest border border-primary/40 shadow-[0_1px_8px_rgba(0,0,0,0.6)] overflow-hidden font-body-base text-on-surface animate-in fade-in zoom-in-95 duration-200"><div class="flex items-center justify-between px-space-xl py-space-md border-b border-surface-container-high/60 bg-surface-container-low/60"><div class="flex items-center gap-space-sm"><div class="w-8 h-8 rounded bg-surface-container-high flex items-center justify-center text-primary shadow-[0_0_8px_rgba(120,169,255,0.25)]"><span class="material-symbols-outlined text-[20px]">token</span></div><div class="flex flex-col"><div class="flex items-center gap-space-xs"><h2 class="font-headline-sm text-headline-sm text-on-surface tracking-tight">Register Backup Hardware Security Key</h2><span class="px-space-xs py-0.5 rounded bg-tertiary-container/20 text-tertiary font-label-code-sm text-[10px] uppercase font-semibold">FIDO2 Redundancy</span></div><div class="flex items-center gap-space-xs text-on-surface-variant font-label-code-sm text-label-code-sm"><span>Target Keyholder:</span><span class="text-primary font-medium">Elena Rostova (Lead Director)</span><span>•</span><span class="text-tertiary">Slot Redundancy</span></div></div></div><button onclick="document.getElementById('registerBackupKeyModal').classList.add('hidden'); document.getElementById('registerBackupKeyModal').classList.remove('flex');" class="p-space-xs rounded-lg hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface transition-colors cursor-pointer" title="Close"><span class="material-symbols-outlined text-[20px]">close</span></button></div><div class="flex items-center justify-between px-space-xl py-space-xs bg-surface-container-low/40 border-b border-surface-container-high/60 font-label-code-sm text-[11px]"><div id="regStepIndicator1" class="flex items-center gap-1 text-primary font-semibold"><span class="w-5 h-5 rounded-full bg-primary/20 text-primary flex items-center justify-center text-[10px]">1</span><span>Insert &amp; Identify</span></div><span class="material-symbols-outlined text-[14px] text-on-surface-variant">chevron_right</span><div id="regStepIndicator2" class="flex items-center gap-1 text-on-surface-variant"><span class="w-5 h-5 rounded-full bg-surface-container-high flex items-center justify-center text-[10px]">2</span><span>PIN &amp; Presence Touch</span></div><span class="material-symbols-outlined text-[14px] text-on-surface-variant">chevron_right</span><div id="regStepIndicator3" class="flex items-center gap-1 text-on-surface-variant"><span class="w-5 h-5 rounded-full bg-surface-container-high flex items-center justify-center text-[10px]">3</span><span>Cross-Sign &amp; Policy</span></div></div><div class="flex-1 overflow-y-auto p-space-xl flex flex-col gap-space-md"><div id="regStepView1" class="flex flex-col gap-space-md"><div class="flex items-start gap-space-xs p-space-xs rounded bg-surface-container/60 text-on-surface-variant font-body-sm text-body-sm"><span class="material-symbols-outlined text-primary text-[18px] mt-0.5">info</span><p>Insert your secondary physical security key into an available USB-C or USB-A port, or hold it near the NFC sensor on your workstation.</p></div><div class="flex flex-col gap-space-xs"><label class="font-label-caps text-label-caps text-on-surface-variant tracking-wider uppercase">Select Token Hardware Type</label><div class="grid grid-cols-1 sm:grid-cols-2 gap-space-xs"><label class="flex items-center gap-space-xs p-space-sm rounded bg-surface-container border border-primary/40 cursor-pointer"><input type="radio" name="backupTokenType" checked="" class="accent-primary cursor-pointer"><div class="flex flex-col"><span class="font-body-medium text-body-medium text-on-surface font-semibold">YubiKey 5 Series (Nano / NFC)</span><span class="text-[11px] font-label-code-sm text-primary">Yubico FIDO2 / CTAP2.1 + OpenPGP</span></div></label><label class="flex items-center gap-space-xs p-space-sm rounded bg-surface-container-low border border-surface-container-high/60 cursor-pointer"><input type="radio" name="backupTokenType" class="accent-primary cursor-pointer"><div class="flex flex-col"><span class="font-body-medium text-body-medium text-on-surface font-semibold">YubiKey Bio Series</span><span class="text-[11px] font-label-code-sm text-on-surface-variant">Biometric Fingerprint Sensor (FIDO2)</span></div></label><label class="flex items-center gap-space-xs p-space-sm rounded bg-surface-container-low border border-surface-container-high/60 cursor-pointer"><input type="radio" name="backupTokenType" class="accent-primary cursor-pointer"><div class="flex flex-col"><span class="font-body-medium text-body-medium text-on-surface font-semibold">Feitian ePass / BioPass</span><span class="text-[11px] font-label-code-sm text-on-surface-variant">FIPS 140-2 Level 3 Smartcard</span></div></label><label class="flex items-center gap-space-xs p-space-sm rounded bg-surface-container-low border border-surface-container-high/60 cursor-pointer"><input type="radio" name="backupTokenType" class="accent-primary cursor-pointer"><div class="flex flex-col"><span class="font-body-medium text-body-medium text-on-surface font-semibold">SoloKeys / Nitrokey 3</span><span class="text-[11px] font-label-code-sm text-on-surface-variant">Open-Source Rust Enclave / CCID</span></div></label></div></div><div class="grid grid-cols-1 sm:grid-cols-2 gap-space-md"><div class="flex flex-col gap-1"><label class="font-label-caps text-[9px] text-on-surface-variant uppercase tracking-wider">Backup Key Label / Friendly Name</label><input id="inputBackupKeyLabel" class="rounded bg-surface-container px-space-md py-space-xs font-label-code-sm text-label-code-sm text-on-surface border border-surface-container-high/60 focus:border-primary/60 focus:outline-none" type="text" value="YubiKey 5 Nano (Vault Standby)"></div><div class="flex flex-col gap-1"><label class="font-label-caps text-[9px] text-on-surface-variant uppercase tracking-wider">Storage Location / Custody Note</label><input class="rounded bg-surface-container px-space-md py-space-xs font-label-code-sm text-label-code-sm text-on-surface border border-surface-container-high/60 focus:border-primary/60 focus:outline-none" type="text" value="Studio Safe #02 (Director's Office)"></div></div><div class="p-space-xs rounded bg-surface-container-low border border-surface-container-high/60 flex items-center justify-between font-label-code-sm text-[11px]"><span class="text-on-surface-variant">Detected Bus Connection:</span><span class="text-tertiary font-mono">USB IO Class 0x0B (Smartcard CCID) • Bus 001 Dev 04</span></div></div><div id="regStepView2" class="hidden flex-col gap-space-md"><div class="p-space-md rounded bg-surface-container-low border border-primary/40 flex flex-col items-center text-center gap-space-xs"><div class="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center text-primary mb-1"><span class="material-symbols-outlined text-[28px] animate-pulse">touch_app</span></div><span class="font-headline-sm text-headline-sm text-on-surface">Backup Token Touch &amp; PIN Verification</span><p class="font-body-sm text-body-sm text-on-surface-variant max-w-sm">Enter the FIDO2 device PIN for the new backup key and tap its physical sensor to generate a unique public attestation credential.</p></div><div class="grid grid-cols-1 sm:grid-cols-2 gap-space-md"><div class="flex flex-col gap-1"><label class="font-label-caps text-[9px] text-on-surface-variant uppercase tracking-wider">Set FIDO2 PIN (6-8 Digits)</label><input id="inputBackupPin" class="rounded bg-surface-container px-space-md py-space-xs font-label-code-sm text-label-code-sm text-on-surface border border-surface-container-high/60 focus:border-primary/60 focus:outline-none" type="password" value="882194"></div><div class="flex flex-col gap-1"><label class="font-label-caps text-[9px] text-on-surface-variant uppercase tracking-wider">Confirm PIN</label><input class="rounded bg-surface-container px-space-md py-space-xs font-label-code-sm text-label-code-sm text-on-surface border border-surface-container-high/60 focus:border-primary/60 focus:outline-none" type="password" value="882194"></div></div><div class="p-space-sm rounded bg-surface-container/70 border border-tertiary/40 flex items-center justify-between font-label-code-sm text-[11px]"><div class="flex items-center gap-space-xs"><span class="material-symbols-outlined text-tertiary text-[18px]">check_circle</span><span class="text-on-surface">Presence Test: Capacitive contact verified on backup token</span></div><span class="text-tertiary font-mono">UP: OK</span></div></div><div id="regStepView3" class="hidden flex-col gap-space-md"><div class="flex items-start gap-space-xs p-space-xs rounded bg-surface-container/60 text-on-surface-variant font-body-sm text-body-sm"><span class="material-symbols-outlined text-secondary text-[18px] mt-0.5">verified</span><p>Final Step: Cross-sign the new backup key using Elena Rostova's primary token (<strong class="text-primary">YK-9048-2810</strong>) and define how the backup token will function in quorum decisions.</p></div><div class="flex flex-col gap-space-xs"><label class="font-label-caps text-label-caps text-on-surface-variant tracking-wider uppercase">Recovery &amp; Quorum Authorization Policy</label><div class="flex flex-col gap-space-xs"><label class="flex items-start gap-space-xs p-space-sm rounded bg-surface-container border border-primary/40 cursor-pointer"><input type="radio" name="quorumPolicy" checked="" class="accent-primary cursor-pointer mt-0.5"><div class="flex flex-col"><span class="font-body-medium text-body-medium text-on-surface font-semibold">Require either key for export (Active Standby)</span><span class="text-[11px] font-body-sm text-on-surface-variant">The backup key can independently sign and export audit records if the primary token is in storage or offsite.</span></div></label><label class="flex items-start gap-space-xs p-space-sm rounded bg-surface-container-low border border-surface-container-high/60 cursor-pointer"><input type="radio" name="quorumPolicy" class="accent-primary cursor-pointer mt-0.5"><div class="flex flex-col"><span class="font-body-medium text-body-medium text-on-surface font-semibold">Require primary key; backup active only if vault quorum approved</span><span class="text-[11px] font-body-sm text-on-surface-variant">The backup key remains dormant in cold storage until a Lead Director emergency override is co-signed by Post TD.</span></div></label></div></div><div class="p-space-sm rounded bg-surface-container-lowest border border-surface-container-high/60 flex items-center justify-between"><div class="flex items-center gap-space-xs text-[11px] font-label-code-sm"><span class="text-on-surface-variant">Cross-Signer Master:</span><span class="text-primary font-semibold">Elena Rostova (0x9D4E2A8C4199F0B2)</span></div><span class="text-tertiary font-label-code-sm text-[11px] font-mono">AAGUID: 4617...71a0</span></div></div></div><div class="flex items-center justify-between px-space-xl py-space-md border-t border-surface-container-high/60 bg-surface-container-low/60"><button id="btnBackupPrevStep" onclick="goToBackupStep(currentBackupStep - 1);" class="px-space-md py-space-xs rounded bg-surface-container hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface font-body-medium text-body-medium transition-colors hidden cursor-pointer">Back</button><div class="flex items-center gap-space-sm ml-auto"><button onclick="document.getElementById('registerBackupKeyModal').classList.add('hidden'); document.getElementById('registerBackupKeyModal').classList.remove('flex');" class="px-space-md py-space-xs rounded bg-surface-container hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface font-body-medium text-body-medium transition-colors cursor-pointer">Cancel</button><button id="btnBackupNextStep" onclick="handleBackupNextClick();" class="px-space-lg py-space-xs rounded bg-primary text-on-primary hover:bg-primary-container font-headline-sm text-headline-sm flex items-center gap-space-xs shadow-[0_0_12px_rgba(171,199,255,0.3)] active:scale-95 transition-all cursor-pointer"><span>Continue to PIN &amp; Touch</span><span class="material-symbols-outlined text-[16px]">arrow_forward</span></button></div></div></div></div><div id="hardwareTouchPromptOverlay" class="fixed inset-0 z-50 items-center justify-center bg-surface-container-lowest/90 backdrop-blur-md p-space-md hidden"><div class="relative w-full max-w-xl flex flex-col rounded-lg bg-surface-container-lowest border border-primary/40 shadow-[0_1px_16px_rgba(0,0,0,0.8)] overflow-hidden font-body-base text-on-surface animate-in fade-in zoom-in-95 duration-200">
+  <!-- Header -->
+  <div class="flex items-center justify-between px-space-xl py-space-md border-b border-surface-container-high/60 bg-surface-container-low/70">
+    <div class="flex items-center gap-space-sm">
+      <div class="w-9 h-9 rounded-lg bg-primary/20 border border-primary/40 flex items-center justify-center text-primary shadow-[0_0_12px_rgba(120,169,255,0.25)]">
+        <span class="material-symbols-outlined text-[22px]">fingerprint</span>
+      </div>
+      <div class="flex flex-col">
+        <div class="flex items-center gap-space-xs">
+          <h2 class="font-headline-sm text-headline-sm text-on-surface tracking-tight">Hardware Security Key Presence Check</h2>
+          <span class="px-space-xs py-0.5 rounded bg-tertiary-container/20 text-tertiary font-label-code-sm text-[10px] uppercase font-bold border border-tertiary/40">FIPS 140-2 LEVEL 3 • USER PRESENCE (UP)</span>
+        </div>
+        <div class="flex items-center gap-space-xs text-on-surface-variant font-label-code-sm text-[11px]">
+          <span>Primary Master Keyholder</span>
+          <span>•</span>
+          <span class="text-primary font-mono">USB-C CCID / NFC (Slot 9c - Digital Signature, Ed25519-SK)</span>
+        </div>
+      </div>
+    </div>
+    <button onclick="document.getElementById('hardwareTouchPromptOverlay').classList.add('hidden'); document.getElementById('hardwareTouchPromptOverlay').classList.remove('flex');" class="p-space-xs rounded-lg hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface transition-colors cursor-pointer" title="Cancel">
+      <span class="material-symbols-outlined text-[20px]">close</span>
+    </button>
+  </div>
+
+  <!-- Body -->
+  <div class="p-space-xl flex flex-col gap-space-md overflow-y-auto max-h-[82vh]">
+    <!-- Tactile Capacitive Sensor Pulsing Hero -->
+    <div class="relative flex flex-col items-center justify-center p-space-lg rounded-lg bg-surface-container-low border border-primary/40 gap-space-sm text-center shadow-[0_0_16px_rgba(171,199,255,0.15)]">
+      <div class="relative flex items-center justify-center my-space-xs">
+        <div class="w-24 h-24 rounded-full bg-primary/15 flex items-center justify-center animate-ping absolute inset-0"></div>
+        <div class="w-20 h-20 rounded-full bg-surface-container-high border-2 border-primary flex items-center justify-center text-primary shadow-[0_0_16px_rgba(171,199,255,0.35)] relative z-10">
+          <span class="material-symbols-outlined text-[38px] animate-pulse text-primary">touch_app</span>
+        </div>
+      </div>
+      <div class="flex flex-col gap-0.5">
+        <span class="font-headline-sm text-headline-sm text-on-surface font-semibold">Touch gold capacitive sensor on YubiKey 5C NFC now</span>
+        <p class="font-body-sm text-body-sm text-on-surface-variant max-w-sm">Confirm physical user presence to authorize cryptographic signing of the 12-event audit ledger.</p>
+      </div>
+      <div class="inline-flex items-center gap-1.5 px-space-sm py-1 rounded-full bg-surface-container font-label-code-sm text-[11px] text-tertiary border border-tertiary/30 shadow-sm">
+        <span class="w-2 h-2 rounded-full bg-tertiary animate-pulse"></span>
+        <span class="font-bold tracking-wider uppercase">WAITING FOR USER PRESENCE (UP)</span>
+      </div>
+    </div>
+
+    <!-- Primary Key Telemetry Details -->
+    <div class="p-space-md rounded-lg bg-surface-container-low border border-surface-container-high/60 flex flex-col gap-space-xs text-[11px] font-label-code-sm">
+      <div class="flex items-center justify-between border-b border-surface-container-high/40 pb-space-xs mb-space-2xs">
+        <div class="flex items-center gap-space-xs">
+          <span class="material-symbols-outlined text-primary text-[16px]">token</span>
+          <span class="font-label-caps text-label-caps text-on-surface tracking-wider uppercase font-semibold">Authenticated Security Hardware</span>
+        </div>
+        <span class="px-1.5 py-0.5 rounded bg-surface-container-high text-tertiary font-mono text-[10px] font-semibold">MASTER ENCLAVE</span>
+      </div>
+      <div class="flex justify-between items-center py-0.5">
+        <span class="text-on-surface-variant">Token Model:</span>
+        <span class="text-primary font-semibold font-body-medium">YubiKey 5C NFC (Primary Master Token)</span>
+      </div>
+      <div class="flex justify-between items-center py-0.5">
+        <span class="text-on-surface-variant">Serial &amp; AAGUID:</span>
+        <div class="flex items-center gap-1">
+          <span class="text-primary font-mono font-semibold">YK-9048-2810</span>
+          <span class="text-on-surface-variant">|</span>
+          <span class="text-tertiary font-mono text-[10px]">AAGUID: 2fc0579f-8113-47ea-b116-bb5a8db9202a</span>
+        </div>
+      </div>
+      <div class="flex justify-between items-center py-0.5">
+        <span class="text-on-surface-variant">Interface &amp; Slot:</span>
+        <span class="text-secondary font-mono">USB-C CCID / NFC (Slot 9c - Digital Signature, Ed25519-SK)</span>
+      </div>
+      <div class="flex justify-between items-center py-0.5">
+        <span class="text-on-surface-variant">Keyholder / Identity:</span>
+        <span class="text-on-surface font-semibold">Elena Rostova (Master Director / Keyholder)</span>
+      </div>
+      <div class="flex justify-between items-center py-0.5">
+        <span class="text-on-surface-variant">FIDO2 PIN Verification:</span>
+        <span class="px-1.5 py-0.5 rounded bg-tertiary-container/20 text-tertiary font-bold font-mono text-[10px] flex items-center gap-1"><span class="material-symbols-outlined text-[13px]">check_circle</span>PIN OK • 6/6 Digits Cached</span>
+      </div>
+    </div>
+
+    <!-- Merkle Digest Section -->
+    <div class="flex flex-col gap-1">
+      <div class="flex items-center justify-between text-[11px] font-label-code-sm">
+        <span class="font-label-caps text-[9px] text-on-surface-variant uppercase tracking-wider">Merkle Block Digest to Sign (12 Ledger Events)</span>
+        <span class="text-tertiary font-mono text-[10px]">SHA-256 Validated</span>
+      </div>
+      <div class="p-space-xs rounded bg-surface-container-high font-mono text-[11px] text-primary break-all border border-primary/20 select-all">
+        SHA-256: 7f83b1657ff1fc53b92dc18148a1d65dfc2d4b1fa3d677284addd200126d9069
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer Actions -->
+  <div class="flex flex-col sm:flex-row items-center justify-between gap-space-sm px-space-xl py-space-md border-t border-surface-container-high/60 bg-surface-container-low/70">
+    <div class="flex items-center gap-space-xs">
+      <button onclick="document.getElementById('hardwareTouchPromptOverlay').classList.add('hidden'); document.getElementById('hardwareTouchPromptOverlay').classList.remove('flex');" class="px-space-md py-space-xs rounded bg-surface-container hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface font-body-medium text-body-medium cursor-pointer transition-colors">
+        Cancel
+      </button>
+      <button onclick="document.getElementById('hardwareTouchPromptOverlay').classList.add('hidden'); document.getElementById('hardwareTouchPromptOverlay').classList.remove('flex'); document.getElementById('emergencyFailoverModal').classList.remove('hidden'); document.getElementById('emergencyFailoverModal').classList.add('flex');" class="px-space-md py-space-xs rounded bg-surface-container hover:bg-surface-container-high text-secondary hover:text-on-surface font-body-medium text-body-medium cursor-pointer transition-colors flex items-center gap-1">
+        <span class="material-symbols-outlined text-[16px]">token</span>
+        <span>Switch to Backup Key (YubiKey Nano)</span>
+      </button>
+    </div>
+    <button onclick="var self=this; self.classList.add('opacity-50'); self.innerHTML='&lt;span class=\'material-symbols-outlined text-[16px] animate-spin\' &gt;sync&lt;/span&gt; Authenticating Presence...'; setTimeout(function(){ document.getElementById('hardwareTouchPromptOverlay').classList.add('hidden'); document.getElementById('hardwareTouchPromptOverlay').classList.remove('flex'); var toast = document.getElementById('exportSuccessToast'); if(toast){ document.getElementById('toastTitleText').textContent = 'YubiKey 5C NFC Verified (YK-9048-2810)'; document.getElementById('toastSubText').textContent = 'Cryptographic audit ledger exported &amp; signed with Elena Rostova Slot 9c key'; toast.classList.remove('hidden'); toast.classList.add('flex'); } }, 750);" class="px-space-lg py-space-xs rounded bg-primary text-on-primary hover:bg-primary-container font-headline-sm text-body-medium flex items-center gap-space-xs shadow-[0_0_16px_rgba(171,199,255,0.25)] active:scale-95 transition-all cursor-pointer border border-primary/50">
+      <span class="material-symbols-outlined text-[18px]">touch_app</span>
+      <span>Simulate YubiKey 5C Sensor Touch / Authorize Hardware Export</span>
+    </button>
+  </div>
+</div></div><div id="emergencyFailoverModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-surface-container-lowest/90 backdrop-blur-md p-space-md"><div class="relative w-full max-w-xl flex flex-col rounded-lg bg-surface-container-lowest border-2 border-error/60 shadow-[0_1px_16px_rgba(255,180,171,0.2)] overflow-hidden font-body-base text-on-surface animate-in fade-in zoom-in-95 duration-200"><div class="flex items-center justify-between px-space-xl py-space-md border-b border-surface-container-high/60 bg-surface-container-low/70"><div class="flex items-center gap-space-sm"><div class="w-9 h-9 rounded bg-error-container flex items-center justify-center text-error shadow-sm"><span class="material-symbols-outlined text-[22px]">emergency_share</span></div><div class="flex flex-col"><div class="flex items-center gap-space-xs"><h2 class="font-headline-sm text-headline-sm text-error tracking-tight">EMERGENCY CRYPTOGRAPHIC FAILOVER SIGNING</h2><span class="px-space-xs py-0.5 rounded bg-error-container text-error font-label-code-sm text-[10px] uppercase font-bold">QUORUM STANDBY</span></div><div class="flex items-center gap-space-xs text-on-surface-variant font-label-code-sm text-[11px]"><span>Secondary Token:</span><span class="text-primary font-mono">YubiKey 5 Nano (YK-8821-4402)</span><span>•</span><span class="text-tertiary">FIPS 140-2 Level 3</span></div></div></div><button onclick="document.getElementById('emergencyFailoverModal').classList.add('hidden'); document.getElementById('emergencyFailoverModal').classList.remove('flex');" class="p-space-xs rounded hover:bg-surface-container text-on-surface-variant hover:text-on-surface transition-colors cursor-pointer"><span class="material-symbols-outlined text-[20px]">close</span></button></div><div class="p-space-xl flex flex-col gap-space-md overflow-y-auto max-h-[80vh]"><div class="p-space-sm rounded bg-error-container/20 border border-error/30 flex items-start gap-space-xs text-error font-body-sm"><span class="material-symbols-outlined text-[18px] shrink-0 mt-0.5">warning</span><p class="leading-tight"><strong>FAILOVER ENGAGED:</strong> Primary keyholder YubiKey 5C NFC is flagged offsite/unresponsive. Delegating cryptographic ledger export signature to enrolled redundant hardware key under Vault Policy Matrix v2.4.</p></div><div class="relative flex flex-col items-center justify-center p-space-lg rounded-lg bg-surface-container-low border border-surface-container-high/60 gap-space-sm text-center"><div class="relative flex items-center justify-center my-space-xs"><div class="w-24 h-24 rounded-full bg-secondary/10 flex items-center justify-center animate-ping absolute inset-0"></div><div class="w-20 h-20 rounded-full bg-surface-container-high border-2 border-secondary flex items-center justify-center text-secondary shadow-[0_0_16px_rgba(205,189,255,0.35)] relative z-10"><span class="material-symbols-outlined text-[36px] animate-pulse text-secondary">touch_app</span></div></div><div class="flex flex-col gap-0.5"><span class="font-headline-sm text-headline-sm text-on-surface">Tap YubiKey Nano Gold Contact</span><p class="font-body-sm text-body-sm text-on-surface-variant max-w-sm">Device is connected to workstation internal bus port. Contact sensor is pulsing amber/gold waiting for capacitive user presence confirmation.</p></div><div class="inline-flex items-center gap-1.5 px-space-sm py-1 rounded-full bg-surface-container font-label-code-sm text-[11px] text-secondary border border-secondary/30"><span class="w-2 h-2 rounded-full bg-secondary animate-pulse"></span><span>PORT 0x02 • LED PULSING • PRESENCE READY</span></div></div><div class="p-space-sm rounded bg-surface-container-low border border-surface-container-high/60 flex flex-col gap-space-xs text-[11px] font-label-code-sm"><div class="flex justify-between"><span class="text-on-surface-variant">Target Device:</span><span class="text-primary font-semibold">YubiKey 5 Nano (Serial YK-8821-4402)</span></div><div class="flex justify-between"><span class="text-on-surface-variant">Hardware Slot / Key:</span><span class="text-secondary font-mono">PIV 9c / OpenPGP Cross-Signed</span></div><div class="flex justify-between"><span class="text-on-surface-variant">Quorum Authorization:</span><span class="text-tertiary font-medium">Marcus Vance (Post TD) Co-Authorization Active</span></div><div class="flex justify-between"><span class="text-on-surface-variant">Failover Justification:</span><span class="text-on-surface">Pre-lock Reel 04 Audit Export (Primary Key Offline)</span></div><div class="flex justify-between"><span class="text-on-surface-variant">Payload Merkle Root:</span><span class="text-primary font-mono truncate max-w-[150px]">7f83b1657ff1fc53...</span></div></div><div class="flex flex-col gap-1"><label class="font-label-caps text-[9px] text-on-surface-variant uppercase tracking-wider flex items-center justify-between"><span>FIDO2 Security Key PIN Challenge</span><span class="text-tertiary font-mono text-[9px]">PIN Cached (Valid)</span></label><div class="flex items-center rounded bg-surface-container px-space-md py-space-xs border border-surface-container-high/60"><input class="w-full bg-transparent font-label-code-sm text-label-code-sm text-on-surface focus:outline-none" type="password" value="882194" placeholder="Enter PIN"><span class="material-symbols-outlined text-tertiary text-[16px]">lock_open</span></div></div></div><div class="flex flex-col sm:flex-row items-center justify-between gap-space-sm px-space-xl py-space-md border-t border-surface-container-high/60 bg-surface-container-low/70"><button onclick="document.getElementById('emergencyFailoverModal').classList.add('hidden'); document.getElementById('emergencyFailoverModal').classList.remove('flex');" class="px-space-md py-space-xs rounded bg-surface-container hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface font-body-medium text-body-medium cursor-pointer transition-colors">Cancel Failover</button><button onclick="var self=this; self.classList.add('opacity-50'); self.innerHTML='&lt;span class=\'material-symbols-outlined text-[16px] animate-spin\'&gt;sync&lt;/span&gt; Signing Failover Block...'; setTimeout(function(){ document.getElementById('emergencyFailoverModal').classList.add('hidden'); document.getElementById('emergencyFailoverModal').classList.remove('flex'); document.getElementById('auditExportModal').classList.add('hidden'); document.getElementById('auditExportModal').classList.remove('flex'); var toast = document.getElementById('exportSuccessToast'); if(toast){ document.getElementById('toastTitleText').textContent = 'Emergency Failover Export Succeeded'; document.getElementById('toastSubText').textContent = 'Signed with Secondary YubiKey 5 Nano (YK-8821-4402) • Vault Quorum Verified'; toast.classList.remove('hidden'); toast.classList.add('flex'); setTimeout(function(){ toast.classList.add('hidden'); toast.classList.remove('flex'); }, 5000); } var auditList = document.getElementById('auditLogEntriesList'); if(auditList){ var newEntry = document.createElement('div'); newEntry.className = 'audit-entry relative flex gap-space-md animate-in fade-in duration-200'; newEntry.setAttribute('data-collaborator', 'Elena Rostova'); newEntry.setAttribute('data-authorizer', 'Marcus Vance'); newEntry.setAttribute('data-category', 'lifecycle'); newEntry.setAttribute('data-text', 'emergency failover export secondary yubikey nano marcus vance vault quorum'); newEntry.innerHTML = '&lt;div class=\'flex flex-col items-center\'&gt;&lt;div class=\'w-7 h-7 rounded-full bg-error-container text-error flex items-center justify-center font-label-code-sm font-semibold\'&gt;&lt;span class=\'material-symbols-outlined text-[16px]\'&gt;emergency_share&lt;/span&gt;&lt;/div&gt;&lt;div class=\'w-0.5 flex-1 bg-surface-container-high mt-1\'&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=\'flex-1 flex flex-col gap-space-xs pb-space-sm\'&gt;&lt;div class=\'flex items-center justify-between font-label-code-sm text-label-code-sm\'&gt;&lt;div class=\'flex items-center gap-space-xs\'&gt;&lt;span class=\'text-error font-medium\'&gt;Emergency Failover Export Executed&lt;/span&gt;&lt;span class=\'px-1.5 py-0.5 rounded bg-error-container text-error text-[10px]\'&gt;YubiKey Nano YK-8821&lt;/span&gt;&lt;/div&gt;&lt;span class=\'text-on-surface-variant\'&gt;Just now&lt;/span&gt;&lt;/div&gt;&lt;p class=\'font-body-sm text-body-sm text-on-surface\'&gt;Ledger cryptographic export co-signed via secondary hardware token &lt;strong&gt;YubiKey 5 Nano&lt;/strong&gt;. Quorum authorizer: Marcus Vance (Post TD).&lt;/p&gt;&lt;div class=\'flex items-center justify-between text-[11px] font-label-code-sm text-on-surface-variant bg-surface-container-low p-space-xs rounded\'&gt;&lt;div class=\'flex items-center gap-space-xs\'&gt;&lt;span class=\'text-on-surface\'&gt;Auth:&lt;/span&gt;&lt;span class=\'text-primary font-medium\'&gt;Marcus Vance (Vault Quorum)&lt;/span&gt;&lt;/div&gt;&lt;span class=\'text-secondary font-mono\'&gt;SIG: 8821...4402 ✓&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;'; auditList.insertBefore(newEntry, auditList.firstChild); var counter = document.getElementById('auditResultCounter'); if(counter){ counter.textContent = 'Showing 6 of 6 events'; } } self.classList.remove('opacity-50'); self.innerHTML='&lt;span class=\'material-symbols-outlined text-[16px]\'&gt;touch_app&lt;/span&gt;&lt;span&gt;Simulate Touch &amp; Authorize Failover Export&lt;/span&gt;'; }, 850);" class="px-space-lg py-space-xs rounded bg-error text-on-error hover:bg-error/90 font-headline-sm text-headline-sm flex items-center gap-space-xs shadow-[0_0_16px_rgba(255,180,171,0.25)] active:scale-95 transition-all cursor-pointer"><span class="material-symbols-outlined text-[18px]">touch_app</span><span>Simulate Touch &amp; Authorize Failover Export</span></button></div></div></div><div id="offlineGpgVerifyModal" class="fixed inset-0 z-50 items-center justify-center bg-surface-container-lowest/85 backdrop-blur-md p-space-md flex">
+  <div class="relative w-full max-w-4xl max-h-[92vh] flex flex-col rounded-lg bg-surface-container-lowest border border-tertiary/40 shadow-[0_1px_16px_rgba(0,0,0,0.8)] overflow-hidden font-body-base text-on-surface animate-in fade-in zoom-in-95 duration-200">
+    <!-- Header -->
+    <div class="flex items-center justify-between px-space-xl py-space-md border-b border-surface-container-high/60 bg-surface-container-low/70">
+      <div class="flex items-center gap-space-sm">
+        <div class="w-9 h-9 rounded-lg bg-tertiary-container/20 border border-tertiary/40 flex items-center justify-center text-tertiary shadow-[0_0_12px_rgba(100,220,171,0.25)]">
+          <span class="material-symbols-outlined text-[22px]">terminal</span>
+        </div>
+        <div class="flex flex-col">
+          <div class="flex items-center gap-space-xs flex-wrap">
+            <h2 class="font-headline-sm text-headline-sm text-on-surface tracking-tight">Offline GPG Signature Verification</h2>
+            <span class="px-space-xs py-0.5 rounded bg-tertiary-container/20 text-tertiary font-label-code-sm text-[10px] uppercase font-bold border border-tertiary/40">AIR-GAPPED / OFFLINE TERMINAL VERIFICATION</span>
+            <span class="px-space-xs py-0.5 rounded bg-surface-container-high text-primary font-label-code-sm text-[10px] font-semibold">GnuPG v2.4.4+</span>
+          </div>
+          <div class="flex items-center gap-space-xs text-on-surface-variant font-label-code-sm text-[11px]">
+            <span>Project: Neon Horizon - Director's Cut</span>
+            <span>•</span>
+            <span class="text-tertiary font-mono">Audit Block: ALX-AUDIT-2025-0894</span>
+            <span>•</span>
+            <span class="text-primary font-mono">Ed25519-SK (YubiKey 5C NFC)</span>
+          </div>
+        </div>
+      </div>
+      <button onclick="document.getElementById('offlineGpgVerifyModal').classList.add('hidden'); document.getElementById('offlineGpgVerifyModal').classList.remove('flex');" class="p-space-xs rounded-lg hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface transition-colors cursor-pointer" title="Close Offline Verification Modal">
+        <span class="material-symbols-outlined text-[20px]">close</span>
+      </button>
+    </div>
+
+    <!-- Body -->
+    <div class="flex-1 overflow-y-auto p-space-xl flex flex-col gap-space-md">
+      <!-- Top Info Banner -->
+      <div class="p-space-sm rounded-lg bg-surface-container-low border border-tertiary/30 flex items-start gap-space-sm text-[11px] font-label-code-sm">
+        <span class="material-symbols-outlined text-tertiary text-[20px] shrink-0 mt-0.5">lock_open</span>
+        <div class="flex flex-col gap-0.5">
+          <span class="text-on-surface font-semibold">Deterministic Standalone Verification Protocol (Zero Network Reliance)</span>
+          <p class="text-on-surface-variant leading-relaxed">Run this command in any Unix, macOS terminal, or air-gapped forensic workstation to independently authenticate ledger records without contacting Alexura Studio servers or keyservers.</p>
+        </div>
+      </div>
+
+      <!-- Terminal Command Bar with 1-Click Copy -->
+      <div class="flex flex-col gap-space-xs bg-surface-container-low p-space-md rounded-lg border border-surface-container-high/60">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-space-xs">
+            <span class="material-symbols-outlined text-primary text-[16px]">terminal</span>
+            <span class="font-label-caps text-label-caps text-on-surface-variant tracking-wider uppercase">Terminal / Shell Command (macOS &amp; Linux)</span>
+          </div>
+          <button onclick="navigator.clipboard.writeText('gpg --verify alexura_audit_log_20250519.jsonld.asc alexura_audit_log_20250519.jsonld'); var s=this.querySelector('.copy-txt'); if(s){ s.textContent='Copied Command!'; setTimeout(()=&gt;s.textContent='Copy Command',2000); }" class="px-space-sm py-1 rounded bg-surface-container-high hover:bg-surface-container text-primary hover:text-primary-container font-label-code-sm text-[11px] flex items-center gap-1 cursor-pointer transition-colors shadow-sm">
+            <span class="material-symbols-outlined text-[14px]">content_copy</span>
+            <span class="copy-txt font-semibold">Copy Command</span>
+          </button>
+        </div>
+        <div class="p-space-sm rounded bg-surface-container-lowest font-mono text-[12px] text-primary break-all border border-primary/30 flex items-center justify-between select-all shadow-inner">
+          <code><span class="text-on-surface-variant">$ </span><span class="text-tertiary font-bold">gpg</span> --verify alexura_audit_log_20250519.jsonld.asc alexura_audit_log_20250519.jsonld</code>
+        </div>
+      </div>
+
+      <!-- Step-by-Step Instructions -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-space-md">
+        <!-- Step 1 -->
+        <div class="p-space-md rounded-lg bg-surface-container-low border border-surface-container-high/60 flex flex-col gap-space-xs">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-space-xs">
+              <span class="w-5 h-5 rounded-full bg-primary/20 text-primary flex items-center justify-center font-label-code-sm text-[11px] font-bold">1</span>
+              <span class="font-headline-sm text-body-medium text-on-surface font-semibold">Import Elena Rostova's Public Key</span>
+            </div>
+            <span class="text-on-surface-variant font-label-code-sm text-[10px]">Step 1 of 2</span>
+          </div>
+          <p class="font-body-sm text-body-sm text-on-surface-variant">Import the ASCII-armored master key into your local GPG keyring, or verify using the primary fingerprint:</p>
+          <div class="p-space-xs rounded bg-surface-container-lowest font-mono text-[11px] text-on-surface border border-surface-container-high/40 select-all">
+            <code><span class="text-on-surface-variant">$ </span>gpg --import elena_rostova_pubkey.asc</code>
+          </div>
+          <div class="flex items-center justify-between text-[10px] font-label-code-sm text-on-surface-variant pt-1">
+            <span>Fingerprint:</span>
+            <span class="text-tertiary font-mono font-semibold">9D4E 2A8C 4199 F0B2 E018 F35A 7731 990B CD12 AA01</span>
+          </div>
+        </div>
+
+        <!-- Step 2 -->
+        <div class="p-space-md rounded-lg bg-surface-container-low border border-surface-container-high/60 flex flex-col gap-space-xs">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-space-xs">
+              <span class="w-5 h-5 rounded-full bg-tertiary-container/20 text-tertiary flex items-center justify-center font-label-code-sm text-[11px] font-bold">2</span>
+              <span class="font-headline-sm text-body-medium text-on-surface font-semibold">Run Detached Verification</span>
+            </div>
+            <span class="text-tertiary font-label-code-sm text-[10px] font-semibold">Step 2 of 2</span>
+          </div>
+          <p class="font-body-sm text-body-sm text-on-surface-variant">Execute detached signature check comparing the armored signature file (.asc) against the raw JSON-LD payload:</p>
+          <div class="p-space-xs rounded bg-surface-container-lowest font-mono text-[11px] text-tertiary border border-surface-container-high/40 select-all">
+            <code><span class="text-on-surface-variant">$ </span>gpg --verify alexura_audit_log_20250519.jsonld.asc alexura_audit_log_20250519.jsonld</code>
+          </div>
+          <div class="flex items-center justify-between text-[10px] font-label-code-sm text-on-surface-variant pt-1">
+            <span>Expected Exit Code:</span>
+            <span class="text-tertiary font-mono font-bold">0 (SUCCESS / VALID SIGNATURE)</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Simulated GPG Terminal Output Block -->
+      <div class="flex flex-col gap-space-xs bg-surface-container-low p-space-md rounded-lg border border-surface-container-high/60">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-space-xs">
+            <div class="flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-full bg-error"></span>
+              <span class="w-2.5 h-2.5 rounded-full bg-secondary"></span>
+              <span class="w-2.5 h-2.5 rounded-full bg-tertiary"></span>
+            </div>
+            <span class="font-label-caps text-label-caps text-on-surface-variant tracking-wider uppercase ml-space-xs">Simulated GPG Terminal Output (stdout/stderr)</span>
+          </div>
+          <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-tertiary-container/20 text-tertiary font-label-code-sm text-[10px] font-bold">
+            <span class="w-1.5 h-1.5 rounded-full bg-tertiary animate-pulse"></span>
+            EXIT 0 • GOOD SIGNATURE
+          </span>
+        </div>
+        <pre class="p-space-md rounded bg-surface-container-lowest font-mono text-[11px] leading-relaxed text-on-surface border border-surface-container-high/60 overflow-x-auto select-all shadow-inner"><span class="text-on-surface-variant">gpg: Signature made Mon 19 May 2025 14:22:04 UTC</span>
+<span class="text-on-surface-variant">gpg:                using EDDSA-SK key </span><span class="text-primary font-semibold">0x9D4E2A8C4199F0B2</span>
+<span class="text-tertiary font-semibold">gpg: Good signature from "Elena Rostova (Master Director) &lt;elena@alexura.cinema&gt;" [ultimate]</span>
+<span class="text-secondary">gpg: Note: Hardware token FIDO2/Ed25519-SK presence verified (YubiKey 5C NFC)</span>
+<span class="text-on-surface-variant">Primary key fingerprint: </span><span class="text-primary font-mono">9D4E 2A8C 4199 F0B2 E018  F35A 7731 990B CD12 AA01</span></pre>
+      </div>
+
+      <!-- Cryptographic Validation Checks Checklist -->
+      <div class="p-space-md rounded-lg bg-surface-container-low border border-surface-container-high/60 flex flex-col gap-space-sm">
+        <div class="flex items-center justify-between border-b border-surface-container-high/60 pb-space-xs">
+          <span class="font-label-caps text-label-caps text-on-surface-variant tracking-wider uppercase">Cryptographic Validation Checks (4/4 Complete)</span>
+          <span class="text-tertiary font-label-code-sm text-[11px] font-mono">PASS RATE: 100%</span>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-space-xs pt-1">
+          <!-- Check 1 -->
+          <div class="flex items-center justify-between p-space-xs rounded bg-surface-container-lowest border border-surface-container-high/40">
+            <div class="flex items-center gap-space-xs">
+              <span class="material-symbols-outlined text-tertiary text-[18px]">check_circle</span>
+              <span class="font-body-sm text-body-sm text-on-surface font-medium">Detached Signature Integrity</span>
+            </div>
+            <span class="px-1.5 py-0.5 rounded bg-tertiary-container/20 text-tertiary font-label-code-sm text-[10px] font-bold">RFC 4880 / RFC 8410</span>
+          </div>
+          <!-- Check 2 -->
+          <div class="flex items-center justify-between p-space-xs rounded bg-surface-container-lowest border border-surface-container-high/40">
+            <div class="flex items-center gap-space-xs">
+              <span class="material-symbols-outlined text-tertiary text-[18px]">check_circle</span>
+              <span class="font-body-sm text-body-sm text-on-surface font-medium">Merkle Root Hash Match</span>
+            </div>
+            <span class="text-tertiary font-mono text-[10px] font-bold">SHA-256: 7f83b165...</span>
+          </div>
+          <!-- Check 3 -->
+          <div class="flex items-center justify-between p-space-xs rounded bg-surface-container-lowest border border-surface-container-high/40">
+            <div class="flex items-center gap-space-xs">
+              <span class="material-symbols-outlined text-tertiary text-[18px]">check_circle</span>
+              <span class="font-body-sm text-body-sm text-on-surface font-medium">FIDO2 Enclave Flag (User Presence)</span>
+            </div>
+            <span class="px-1.5 py-0.5 rounded bg-tertiary-container/20 text-tertiary font-label-code-sm text-[10px] font-bold">UP VERIFIED</span>
+          </div>
+          <!-- Check 4 -->
+          <div class="flex items-center justify-between p-space-xs rounded bg-surface-container-lowest border border-surface-container-high/40">
+            <div class="flex items-center gap-space-xs">
+              <span class="material-symbols-outlined text-tertiary text-[18px]">check_circle</span>
+              <span class="font-body-sm text-body-sm text-on-surface font-medium">Web-of-Trust / Ultimate Trust</span>
+            </div>
+            <span class="px-1.5 py-0.5 rounded bg-tertiary-container/20 text-tertiary font-label-code-sm text-[10px] font-bold">[ultimate]</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal Footer Actions -->
+    <div class="flex flex-col sm:flex-row items-center justify-between gap-space-md px-space-xl py-space-md border-t border-surface-container-high/60 bg-surface-container-low/70">
+      <div class="flex flex-wrap items-center gap-space-xs">
+        <button onclick="navigator.clipboard.writeText('gpg --verify alexura_audit_log_20250519.jsonld.asc alexura_audit_log_20250519.jsonld'); var b=this; b.classList.add('opacity-70'); setTimeout(()=&gt;b.classList.remove('opacity-70'),1000);" class="px-space-md py-space-xs rounded bg-surface-container hover:bg-surface-container-high text-primary font-headline-sm text-body-medium flex items-center gap-space-xs cursor-pointer transition-colors shadow-sm active:scale-95">
+          <span class="material-symbols-outlined text-[16px]">content_copy</span>
+          <span>Copy Terminal Command</span>
+        </button>
+        <button onclick="var b=this; b.classList.add('opacity-70'); setTimeout(()=&gt;b.classList.remove('opacity-70'),1000);" class="px-space-md py-space-xs rounded bg-surface-container hover:bg-surface-container-high text-on-surface font-headline-sm text-body-medium flex items-center gap-space-xs cursor-pointer transition-colors shadow-sm active:scale-95">
+          <span class="material-symbols-outlined text-[16px]">code</span>
+          <span>Download Verification Shell Script (.sh)</span>
+        </button>
+        <button onclick="var b=this; b.classList.add('opacity-70'); setTimeout(()=&gt;b.classList.remove('opacity-70'),1000);" class="px-space-md py-space-xs rounded bg-surface-container hover:bg-surface-container-high text-tertiary font-headline-sm text-body-medium flex items-center gap-space-xs cursor-pointer transition-colors shadow-sm active:scale-95">
+          <span class="material-symbols-outlined text-[16px]">key</span>
+          <span>Download Public Key (.asc)</span>
+        </button>
+      </div>
+      <button onclick="document.getElementById('offlineGpgVerifyModal').classList.add('hidden'); document.getElementById('offlineGpgVerifyModal').classList.remove('flex');" class="px-space-xl py-space-xs rounded bg-primary text-on-primary hover:bg-primary-container font-headline-sm text-headline-sm transition-all shadow-[0_0_12px_rgba(171,199,255,0.3)] active:scale-95 cursor-pointer">
+        Close
+      </button>
+    </div>
+  </div>
+</div><div id="exportSuccessToast" class="fixed bottom-6 right-6 z-50 items-center gap-space-sm px-space-md py-space-sm rounded-lg bg-surface-container-high border border-primary/40 shadow-[0_0_16px_rgba(171,199,255,0.25)] text-on-surface font-body-base animate-in fade-in duration-200 flex"><div class="relative flex items-center justify-center shrink-0"><span class="w-3 h-3 rounded-full bg-tertiary animate-ping absolute"></span><span class="material-symbols-outlined text-tertiary text-[22px] relative z-10">terminal</span></div><div class="flex flex-col"><div class="flex items-center gap-space-xs"><span class="font-headline-sm text-[13px] text-on-surface leading-tight font-semibold" id="toastTitleText">Offline GPG Verification Ready</span><span class="px-1.5 py-0.5 rounded bg-tertiary-container/20 text-tertiary font-mono text-[9px] font-bold">EXIT CODE: 0</span></div><span class="font-label-code-sm text-[10px] text-on-surface-variant" id="toastSubText">gpg --verify command &amp; terminal diagnostics loaded (Exit Code: 0 / GOOD SIG)</span></div></div>
+
+<script id="auditExportModalLogic">
+(function(){
+  var currentFormat = 'json';
+  var btnJson = document.getElementById('btnFormatJson');
+  var btnCsv = document.getElementById('btnFormatCsv');
+  var specBadge = document.getElementById('formatSpecBadge');
+  var explText = document.getElementById('formatExplanationText');
+  var previewTitle = document.getElementById('previewTitleLabel');
+  var previewSize = document.getElementById('previewSizeLabel');
+  var codeView = document.getElementById('payloadCodeView');
+  var execBtnText = document.getElementById('btnExecuteExportText');
+  var copyBtn = document.getElementById('copyDigestBtn');
+  var copyLabel = document.getElementById('copyDigestLabel');
+  var execBtn = document.getElementById('btnExecuteExport');
+  var toast = document.getElementById('exportSuccessToast');
+  var toastTitle = document.getElementById('toastTitleText');
+  var toastSub = document.getElementById('toastSubText');
+
+  var jsonSnippet = '<span class="text-primary">{</span>\n' +
+    '  <span class="text-secondary">"$schema"</span>: <span class="text-tertiary">"https://alexura.cinema/schemas/audit-v2.json"</span>,\n' +
+    '  <span class="text-secondary">"project_guid"</span>: <span class="text-tertiary">"NX-9082-ALPHA"</span>,\n' +
+    '  <span class="text-secondary">"ledger_sequence"</span>: <span class="text-tertiary">"ALX-AUDIT-2025-0894"</span>,\n' +
+    '  <span class="text-secondary">"merkle_root"</span>: <span class="text-tertiary">"7f83b1657ff1fc53b92dc18148a1d65dfc2d4b1fa3d677284addd200126d9069"</span>,\n' +
+    '  <span class="text-secondary">"signature_chain"</span>: [<span class="text-tertiary">"0x882AC014"</span>, <span class="text-tertiary">"0x9A2F4D81"</span>],\n' +
+    '  <span class="text-secondary">"records_count"</span>: <span class="text-primary">12</span>,\n' +
+    '  <span class="text-secondary">"events"</span>: [\n' +
+    '    { <span class="text-secondary">"id"</span>: <span class="text-tertiary">"EV-108"</span>, <span class="text-secondary">"type"</span>: <span class="text-tertiary">"EMERGENCY_FREEZE"</span>, <span class="text-secondary">"user"</span>: <span class="text-tertiary">"Marcus Vance"</span>, <span class="text-secondary">"auth"</span>: <span class="text-tertiary">"Elena Rostova"</span>, <span class="text-secondary">"sig"</span>: <span class="text-tertiary">"9a2f...4d81"</span> },\n' +
+    '    { <span class="text-secondary">"id"</span>: <span class="text-tertiary">"EV-107"</span>, <span class="text-secondary">"type"</span>: <span class="text-tertiary">"SLACK_ROUTING_UPDATE"</span>, <span class="text-secondary">"user"</span>: <span class="text-tertiary">"Sarah Lin"</span>, <span class="text-secondary">"auth"</span>: <span class="text-tertiary">"Marcus Vance"</span>, <span class="text-secondary">"sig"</span>: <span class="text-tertiary">"3b1c...90e4"</span> }\n' +
+    '  ]\n' +
+    '<span class="text-primary">}</span>';
+
+  var csvSnippet = '<span class="text-primary">Sequence_ID,Timestamp_UTC,Category,Target_Collaborator,Authorizer,Action_Summary,Digital_Sig,Status</span>\n' +
+    '<span class="text-on-surface">ALX-0894-01,2025-10-24T14:08:00Z,Vault Freeze,Marcus Vance,Elena Rostova,"Emergency Cold-Vault Freeze (Reel 04)",9a2f4d81,VERIFIED</span>\n' +
+    '<span class="text-on-surface">ALX-0894-02,2025-10-23T18:42:00Z,Routing,Sarah Lin,Marcus Vance,"Notification Route to #audio-post-alerts",3b1c90e4,VERIFIED</span>\n' +
+    '<span class="text-on-surface">ALX-0894-03,2025-10-24T11:15:00Z,Governance,Elena Rostova,System Engine,"Elevation to Dual-Signoff Keyholder",e4b991a2,VERIFIED</span>\n' +
+    '<span class="text-on-surface">ALX-0894-04,2025-10-20T09:30:00Z,Override,Marcus Vance,Elena Rostova,"Warning Lead-Time Extended (7d to 14d)",1c8a2e77,VERIFIED</span>\n' +
+    '<span class="text-on-surface">ALX-0894-05,2025-10-18T16:02:00Z,Lifecycle,Elena Rostova,Elena Rostova,"Inactivity Threshold set to 30 Days",8f2ac014,VERIFIED</span>';
+
+  function setFormat(fmt){
+    currentFormat = fmt;
+    if(fmt === 'json'){
+      if(btnJson){ btnJson.className = 'flex items-center gap-space-xs p-space-sm rounded bg-surface-container-high text-primary border border-primary/40 font-body-medium text-body-medium shadow-sm transition-all text-left cursor-pointer'; }
+      if(btnCsv){ btnCsv.className = 'flex items-center gap-space-xs p-space-sm rounded hover:bg-surface-container text-on-surface-variant hover:text-on-surface border border-transparent font-body-medium text-body-medium transition-all text-left cursor-pointer'; }
+      if(specBadge) specBadge.textContent = 'RFC 7159 JSON-LD';
+      if(explText) explText.textContent = 'Outputs JSON-LD structure including block-level diff signatures, public key certificates, and full cryptographic validation tree.';
+      if(previewTitle) previewTitle.textContent = 'Live Payload Preview (JSON-LD)';
+      if(previewSize) previewSize.textContent = '~4.8 KB • 12 Nodes';
+      if(codeView) codeView.innerHTML = jsonSnippet;
+      if(execBtnText) execBtnText.textContent = 'Export & Sign Ledger (.json)';
+    } else {
+      if(btnCsv){ btnCsv.className = 'flex items-center gap-space-xs p-space-sm rounded bg-surface-container-high text-primary border border-primary/40 font-body-medium text-body-medium shadow-sm transition-all text-left cursor-pointer'; }
+      if(btnJson){ btnJson.className = 'flex items-center gap-space-xs p-space-sm rounded hover:bg-surface-container text-on-surface-variant hover:text-on-surface border border-transparent font-body-medium text-body-medium transition-all text-left cursor-pointer'; }
+      if(specBadge) specBadge.textContent = 'RFC 4180 CSV Compliant';
+      if(explText) explText.textContent = 'Exports spreadsheet-compatible CSV with embedded SHA-256 digital signature column for external compliance auditing and Excel/Sheets.';
+      if(previewTitle) previewTitle.textContent = 'Live Payload Preview (RFC 4180 CSV)';
+      if(previewSize) previewSize.textContent = '~1.9 KB • 12 Rows';
+      if(codeView) codeView.innerHTML = csvSnippet;
+      if(execBtnText) execBtnText.textContent = 'Export & Sign Ledger (.csv)';
+    }
+  }
+
+  if(btnJson){ btnJson.addEventListener('click', function(){ setFormat('json'); }); }
+  if(btnCsv){ btnCsv.addEventListener('click', function(){ setFormat('csv'); }); }
+
+  if(copyBtn){
+    copyBtn.addEventListener('click', function(){
+      var hash = 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855';
+      navigator.clipboard.writeText(hash).then(function(){
+        if(copyLabel) copyLabel.textContent = 'Copied!';
+        setTimeout(function(){
+          if(copyLabel) copyLabel.textContent = 'Copy Hash';
+        }, 2000);
+      }).catch(function(){
+        if(copyLabel) copyLabel.textContent = 'Copied!';
+        setTimeout(function(){
+          if(copyLabel) copyLabel.textContent = 'Copy Hash';
+        }, 2000);
+      });
+    });
+  }
+
+  if(execBtn){
+    execBtn.addEventListener('click', function(){
+      var modal = document.getElementById('auditExportModal');
+      if(modal){
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+      if(toast){
+        if(toastTitle) toastTitle.textContent = currentFormat === 'json' ? 'Audit Ledger Exported (JSON-LD)' : 'Audit Ledger Exported (CSV)';
+        if(toastSub) toastSub.textContent = 'Saved NeonHorizon_AuditLedger_ALX-0894.' + currentFormat + ' • SHA-256 Validated';
+        toast.classList.remove('hidden');
+        toast.classList.add('flex');
+        setTimeout(function(){
+          toast.classList.add('hidden');
+          toast.classList.remove('flex');
+        }, 3800);
+      }
+    });
+  }
+})();
+</script>
+
+</body></html>

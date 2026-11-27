@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_blank" name="shell-type"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={"darkMode":"class","theme":{"extend":{"colors":{"on-primary-container":"#003c7e","surface-container":"#1f1f23","tertiary":"#64dcab","secondary-fixed":"#e7deff","surface-container-low":"#1b1b1f","surface-tint":"#abc7ff","on-tertiary-container":"#004731","on-surface-variant":"#c2c6d3","tertiary-container":"#42bd8f","secondary-container":"#4d30a1","inverse-primary":"#235dae","primary-fixed-dim":"#abc7ff","on-tertiary-fixed":"#002115","secondary-fixed-dim":"#cdbdff","outline":"#8c909d","on-primary":"#002f66","on-secondary-container":"#bca9ff","on-tertiary":"#003826","surface-container-high":"#292a2d","on-background":"#e3e2e6","inverse-on-surface":"#303034","outline-variant":"#424751","surface-container-lowest":"#0d0e11","primary":"#abc7ff","surface-variant":"#343538","on-secondary":"#36108a","surface-container-highest":"#343538","surface":"#121316","on-tertiary-fixed-variant":"#005139","on-secondary-fixed-variant":"#4d30a1","error":"#ffb4ab","surface-bright":"#38393c","secondary":"#cdbdff","on-primary-fixed":"#001b3f","inverse-surface":"#e3e2e6","primary-container":"#78a9ff","on-secondary-fixed":"#1f005f","surface-dim":"#121316","tertiary-fixed-dim":"#64dcab","tertiary-fixed":"#82f9c6","on-error-container":"#ffdad6","background":"#121316","on-error":"#690005","on-surface":"#e3e2e6","error-container":"#93000a","primary-fixed":"#d7e3ff","on-primary-fixed-variant":"#00458f"},"borderRadius":{"DEFAULT":"0.125rem","lg":"0.25rem","xl":"0.5rem","full":"0.75rem"},"spacing":{"space-md":"0.75rem","margin-mobile":"1rem","gutter-dense":"0.5rem","space-2xs":"0.125rem","space-xl":"1.5rem","margin":"2rem","space-sm":"0.5rem","space-lg":"1rem","space-2xl":"2rem","gutter":"1rem","space-xs":"0.25rem"},"fontFamily":{"label-caps":["Inter"],"body-sm":["Inter"],"label-code-base":["JetBrains Mono"],"display-lg-mobile":["Inter"],"body-base":["Inter"],"headline-sm":["Inter"],"body-medium":["Inter"],"label-code-lg":["JetBrains Mono"],"label-code-sm":["JetBrains Mono"],"display-lg":["Inter"],"headline-md":["Inter"]},"fontSize":{"label-caps":["10px",{"lineHeight":"14px","letterSpacing":"0.06em","fontWeight":"700"}],"body-sm":["11px",{"lineHeight":"16px","letterSpacing":"0em","fontWeight":"400"}],"label-code-base":["12px",{"lineHeight":"16px","letterSpacing":"-0.01em","fontWeight":"500"}],"display-lg-mobile":["26px",{"lineHeight":"34px","letterSpacing":"-0.02em","fontWeight":"600"}],"body-base":["13px",{"lineHeight":"20px","letterSpacing":"-0.005em","fontWeight":"400"}],"headline-sm":["15px",{"lineHeight":"22px","letterSpacing":"-0.01em","fontWeight":"600"}],"body-medium":["13px",{"lineHeight":"20px","letterSpacing":"-0.005em","fontWeight":"500"}],"label-code-lg":["14px",{"lineHeight":"20px","letterSpacing":"-0.02em","fontWeight":"500"}],"label-code-sm":["10px",{"lineHeight":"14px","letterSpacing":"0.02em","fontWeight":"400"}],"display-lg":["32px",{"lineHeight":"40px","letterSpacing":"-0.025em","fontWeight":"600"}],"headline-md":["20px",{"lineHeight":"28px","letterSpacing":"-0.015em","fontWeight":"600"}]}}}};</script></head><body class="bg-background font-body-base text-on-surface antialiased min-h-screen flex items-center justify-center p-space-lg"><main class="w-full max-w-lg bg-surface-container-low rounded-xl p-space-2xl shadow-[0_16px_36px_-8px_rgba(0,0,0,0.65)]"><div class="flex flex-col w-full">
+<!-- Stepper Progress Header -->
+<header class="flex flex-col gap-space-sm mb-space-xl">
+<div class="flex items-center justify-between text-on-surface-variant font-label-caps text-label-caps">
+<div class="flex items-center gap-space-xs text-primary">
+<span class="inline-block w-2 h-2 rounded-full bg-primary animate-pulse"></span>
+<span>STUDIO PIPELINE ONBOARDING</span>
+</div>
+<div class="flex items-center gap-space-md font-label-code-sm text-label-code-sm">
+<span class="text-on-surface-variant">SESSION:</span>
+<span class="text-on-surface font-label-code-base text-label-code-base">ALX-9042-PRO</span>
+</div>
+</div>
+<!-- 4-Phase Stepper Track -->
+<div class="grid grid-cols-4 gap-space-xs p-space-xs bg-surface-container rounded-lg">
+<!-- Step 1: Active -->
+<div class="flex items-center gap-space-xs px-space-sm py-space-xs rounded bg-surface-container-high shadow-sm">
+<span class="flex items-center justify-center w-5 h-5 rounded-full bg-primary text-on-primary font-label-code-sm text-label-code-sm font-semibold">1</span>
+<div class="flex flex-col min-w-0">
+<span class="font-label-caps text-label-caps text-primary truncate">IMPORT AUDIO</span>
+<span class="font-label-code-sm text-label-code-sm text-on-surface truncate">Active Track</span>
+</div>
+</div>
+<!-- Step 2: Queued -->
+<div class="flex items-center gap-space-xs px-space-sm py-space-xs rounded bg-surface-container-low opacity-60">
+<span class="flex items-center justify-center w-5 h-5 rounded-full bg-surface-container-highest text-on-surface-variant font-label-code-sm text-label-code-sm">2</span>
+<div class="flex flex-col min-w-0">
+<span class="font-label-caps text-label-caps text-on-surface-variant truncate">ANALYZE</span>
+<span class="font-label-code-sm text-label-code-sm text-outline truncate">Transients</span>
+</div>
+</div>
+<!-- Step 3: Queued -->
+<div class="flex items-center gap-space-xs px-space-sm py-space-xs rounded bg-surface-container-low opacity-60">
+<span class="flex items-center justify-center w-5 h-5 rounded-full bg-surface-container-highest text-on-surface-variant font-label-code-sm text-label-code-sm">3</span>
+<div class="flex flex-col min-w-0">
+<span class="font-label-caps text-label-caps text-on-surface-variant truncate">GENERATE</span>
+<span class="font-label-code-sm text-label-code-sm text-outline truncate">Visual Neural</span>
+</div>
+</div>
+<!-- Step 4: Queued -->
+<div class="flex items-center gap-space-xs px-space-sm py-space-xs rounded bg-surface-container-low opacity-60">
+<span class="flex items-center justify-center w-5 h-5 rounded-full bg-surface-container-highest text-on-surface-variant font-label-code-sm text-label-code-sm">4</span>
+<div class="flex flex-col min-w-0">
+<span class="font-label-caps text-label-caps text-on-surface-variant truncate">EXPORT</span>
+<span class="font-label-code-sm text-label-code-sm text-outline truncate">Master Output</span>
+</div>
+</div>
+</div>
+</header>
+<!-- Step 1 Primary Focal Arena: Interactive Audio Ingestion & Stem Decomposition -->
+<section class="flex flex-col gap-space-md mb-space-xl">
+<div class="flex items-baseline justify-between">
+<div class="flex flex-col">
+<span class="font-label-caps text-label-caps text-primary uppercase">PHASE 01 // SOUNDTRACK INGESTION</span>
+<h2 class="font-headline-md text-headline-md text-on-surface mt-space-2xs">Import Your Master Soundtrack</h2>
+</div>
+<span class="px-space-sm py-space-2xs rounded bg-surface-container font-label-code-sm text-label-code-sm text-tertiary">
+        STUDIO DECK READY
+      </span>
+</div>
+<!-- Dropzone Card -->
+<div class="relative overflow-hidden rounded-xl bg-surface-container p-space-lg flex flex-col gap-space-md shadow-lg">
+<div class="flex items-start justify-between gap-space-md">
+<div class="flex items-center gap-space-md">
+<div class="flex items-center justify-center w-12 h-12 rounded-lg bg-surface-container-high text-primary shadow-inner">
+<span class="material-symbols-outlined text-display-lg" style="font-variation-settings: 'FILL' 1;">graphic_eq</span>
+</div>
+<div class="flex flex-col">
+<div class="flex items-center gap-space-xs">
+<span class="font-headline-sm text-headline-sm text-on-surface">Cyberpunk_Overture_Master.wav</span>
+<span class="px-space-xs py-space-2xs rounded bg-tertiary/15 text-tertiary font-label-code-sm text-label-code-sm">SYNCED</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Master lossy bypass • Direct PCM 24-bit / 96kHz buffer</span>
+</div>
+</div>
+<!-- Telemetry Chips -->
+<div class="flex flex-wrap items-center justify-end gap-space-xs">
+<div class="flex items-center gap-space-2xs px-space-sm py-space-xs rounded bg-surface-container-high font-label-code-sm text-label-code-sm text-on-surface">
+<span class="text-outline">DUR:</span>
+<span>03:42.18</span>
+</div>
+<div class="flex items-center gap-space-2xs px-space-sm py-space-xs rounded bg-surface-container-high font-label-code-sm text-label-code-sm text-primary">
+<span class="text-outline">TEMPO:</span>
+<span>128.00 BPM</span>
+</div>
+<div class="flex items-center gap-space-2xs px-space-sm py-space-xs rounded bg-surface-container-high font-label-code-sm text-label-code-sm text-secondary">
+<span class="text-outline">KEY:</span>
+<span>F# MINOR</span>
+</div>
+</div>
+</div>
+<!-- Master Interactive Waveform SVG Scrubber -->
+<div class="relative w-full h-24 rounded-lg bg-surface-container-lowest p-space-sm flex flex-col justify-between overflow-hidden">
+<!-- Frequency Ambient Shimmer Overlay -->
+<div class="absolute inset-0 bg-gradient-to-r from-primary/10 via-secondary/10 to-tertiary/10 opacity-40 pointer-events-none"></div>
+<!-- Master Waveform Lines -->
+<div class="relative z-10 w-full h-full flex items-center justify-between gap-0.5">
+<!-- Dynamic generated SVG bars for dense lossless wave look -->
+<svg class="w-full h-full text-primary" fill="none" preserveaspectratio="none" viewbox="0 0 400 64">
+<!-- Simulated high-res waveform envelope -->
+<path d="M0 32 Q 5 12, 10 32 T 20 32 T 30 18 T 40 45 T 50 20 T 60 50 T 70 8 T 80 54 T 90 14 T 100 48 T 110 6 T 120 58 T 130 10 T 140 52 T 150 16 T 160 48 T 170 4 T 180 60 T 190 12 T 200 50 T 210 22 T 220 44 T 230 16 T 240 48 T 250 8 T 260 56 T 270 20 T 280 44 T 290 14 T 300 50 T 310 18 T 320 46 T 330 26 T 340 38 T 350 22 T 360 42 T 370 28 T 380 36 T 390 30 T 400 32" stroke="currentColor" stroke-linecap="round" stroke-width="1.75"></path>
+<path d="M0 32 Q 5 20, 10 32 T 20 32 T 30 24 T 40 38 T 50 26 T 60 40 T 70 18 T 80 44 T 90 22 T 100 40 T 110 16 T 120 46 T 130 20 T 140 42 T 150 24 T 160 38 T 170 14 T 180 48 T 190 22 T 200 42 T 210 26 T 220 38 T 230 24 T 240 40 T 250 18 T 260 44 T 270 26 T 280 38 T 290 22 T 300 42 T 310 26 T 320 38 T 330 28 T 340 36 T 350 28 T 360 36 T 370 30 T 380 34 T 390 31 T 400 32" stroke="currentColor" stroke-opacity="0.5" stroke-width="1"></path>
+</svg>
+</div>
+<!-- Playhead & Timecode Needle -->
+<div class="absolute top-0 bottom-0 left-[38%] w-0.5 bg-primary shadow-[0_0_8px_#78a9ff] flex flex-col justify-between items-center pointer-events-none">
+<div class="bg-primary text-on-primary font-label-code-sm text-label-code-sm px-1 rounded-b">
+            01:24.08
+          </div>
+<div class="w-2 h-2 rounded-full bg-primary mb-1"></div>
+</div>
+</div>
+<!-- Live Neural Stem Decomposition Preview -->
+<div class="flex flex-col gap-space-xs">
+<div class="flex items-center justify-between">
+<span class="font-label-caps text-label-caps text-on-surface-variant">PRE-DETECTED NEURAL STEMS (4 TRACKS)</span>
+<span class="font-label-code-sm text-label-code-sm text-tertiary">100% PHASE COHERENT</span>
+</div>
+<div class="grid grid-cols-2 gap-space-xs">
+<!-- Stem 1: Vocals -->
+<div class="flex items-center justify-between p-space-xs rounded bg-surface-container-high">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-secondary font-label-code-lg text-label-code-lg">mic</span>
+<span class="font-body-medium text-body-medium text-on-surface">Vocal Stem</span>
+</div>
+<span class="px-space-xs rounded bg-secondary/15 text-secondary font-label-code-sm text-label-code-sm">99.2% ISOLATED</span>
+</div>
+<!-- Stem 2: Drums -->
+<div class="flex items-center justify-between p-space-xs rounded bg-surface-container-high">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-primary font-label-code-lg text-label-code-lg">album</span>
+<span class="font-body-medium text-body-medium text-on-surface">Drum Transients</span>
+</div>
+<span class="px-space-xs rounded bg-primary/15 text-primary font-label-code-sm text-label-code-sm">16 BARS LOCKED</span>
+</div>
+<!-- Stem 3: Bass -->
+<div class="flex items-center justify-between p-space-xs rounded bg-surface-container-high">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-tertiary font-label-code-lg text-label-code-lg">equalizer</span>
+<span class="font-body-medium text-body-medium text-on-surface">Sub &amp; Bass</span>
+</div>
+<span class="px-space-xs rounded bg-tertiary/15 text-tertiary font-label-code-sm text-label-code-sm">38 HZ - 180 HZ</span>
+</div>
+<!-- Stem 4: Synth / Atmos -->
+<div class="flex items-center justify-between p-space-xs rounded bg-surface-container-high">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-secondary-fixed-dim font-label-code-lg text-label-code-lg">waves</span>
+<span class="font-body-medium text-body-medium text-on-surface">Synthesizers</span>
+</div>
+<span class="px-space-xs rounded bg-surface-container-highest text-on-surface-variant font-label-code-sm text-label-code-sm">STEREO WIDE</span>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- Step 2, 3, 4 Workflow Previews (Pipeline Horizon) -->
+<section class="flex flex-col gap-space-xs mb-space-xl">
+<div class="flex items-center justify-between mb-space-2xs">
+<span class="font-label-caps text-label-caps text-on-surface-variant uppercase">SUBSEQUENT PIPELINE PHASES (AUTO-CONFIGURED)</span>
+<span class="font-label-code-sm text-label-code-sm text-outline">CLICK TO INSPECT DEFAULT PARAMS</span>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-3 gap-space-xs">
+<!-- Step 2 Preview: Analyze Music -->
+<div class="flex flex-col gap-space-xs p-space-sm rounded-lg bg-surface-container hover:bg-surface-container-high transition-colors">
+<div class="flex items-center justify-between">
+<span class="font-label-caps text-label-caps text-primary">PHASE 02</span>
+<span class="material-symbols-outlined text-primary text-headline-sm">neurology</span>
+</div>
+<div class="flex flex-col">
+<span class="font-headline-sm text-headline-sm text-on-surface">Neural Analysis</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Dynamic downbeat &amp; mood inferencing</span>
+</div>
+<div class="flex flex-col gap-space-2xs pt-space-xs">
+<div class="flex items-center justify-between font-label-code-sm text-label-code-sm text-outline">
+<span>Harmonics</span>
+<span class="text-on-surface">Full Chromagram</span>
+</div>
+<div class="flex items-center justify-between font-label-code-sm text-label-code-sm text-outline">
+<span>Cut Cadence</span>
+<span class="text-tertiary">Auto-Sync (Every 2nd Bar)</span>
+</div>
+</div>
+</div>
+<!-- Step 3 Preview: Generate Video -->
+<div class="flex flex-col gap-space-xs p-space-sm rounded-lg bg-surface-container hover:bg-surface-container-high transition-colors">
+<div class="flex items-center justify-between">
+<span class="font-label-caps text-label-caps text-secondary">PHASE 03</span>
+<span class="material-symbols-outlined text-secondary text-headline-sm">movie_filter</span>
+</div>
+<div class="flex flex-col">
+<span class="font-headline-sm text-headline-sm text-on-surface">Visual Engine</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Cinematic diffusion orchestrator</span>
+</div>
+<div class="flex flex-col gap-space-2xs pt-space-xs">
+<div class="flex items-center justify-between font-label-code-sm text-label-code-sm text-outline">
+<span>Active Model</span>
+<span class="text-secondary font-medium">Cinematic 8K Neo</span>
+</div>
+<div class="flex items-center justify-between font-label-code-sm text-label-code-sm text-outline">
+<span>Motion Depth</span>
+<span class="text-on-surface">Optical Flow v3</span>
+</div>
+</div>
+</div>
+<!-- Step 4 Preview: Export Creation -->
+<div class="flex flex-col gap-space-xs p-space-sm rounded-lg bg-surface-container hover:bg-surface-container-high transition-colors">
+<div class="flex items-center justify-between">
+<span class="font-label-caps text-label-caps text-tertiary">PHASE 04</span>
+<span class="material-symbols-outlined text-tertiary text-headline-sm">output</span>
+</div>
+<div class="flex flex-col">
+<span class="font-headline-sm text-headline-sm text-on-surface">Studio Export</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Reference-grade delivery standards</span>
+</div>
+<div class="flex flex-col gap-space-2xs pt-space-xs">
+<div class="flex items-center justify-between font-label-code-sm text-label-code-sm text-outline">
+<span>Format Profile</span>
+<span class="text-on-surface">ProRes 4444 XQ</span>
+</div>
+<div class="flex items-center justify-between font-label-code-sm text-label-code-sm text-outline">
+<span>Color Space</span>
+<span class="text-tertiary">Rec.2020 / HLG</span>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- Bottom Navigation & Execution Dock -->
+<footer class="flex items-center justify-between pt-space-sm">
+<div class="flex items-center gap-space-xs">
+<button class="px-space-md py-space-xs rounded bg-surface-container hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface font-body-medium text-body-medium transition-all" type="button">
+        Back
+      </button>
+<button class="px-space-md py-space-xs rounded bg-transparent hover:bg-surface-container text-outline hover:text-on-surface-variant font-body-medium text-body-medium transition-all" type="button">
+        Skip Tour
+      </button>
+</div>
+<div class="flex items-center gap-space-sm">
+<div class="hidden sm:flex items-center gap-space-xs text-on-surface-variant font-label-code-sm text-label-code-sm">
+<span class="material-symbols-outlined text-primary text-headline-sm">bolt</span>
+<span>GPU Nodes Allocated</span>
+</div>
+<button class="flex items-center gap-space-xs px-space-lg py-space-xs rounded bg-primary text-on-primary font-body-medium text-body-medium font-semibold hover:bg-primary-fixed transition-all shadow-[0_0_16px_rgba(120,169,255,0.3)] active:scale-[0.98]" type="button">
+<span>Continue to Neural Analysis</span>
+<span class="material-symbols-outlined text-headline-sm">arrow_forward</span>
+</button>
+</div>
+</footer>
+</div></main></body></html>

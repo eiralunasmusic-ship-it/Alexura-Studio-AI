@@ -1,0 +1,6 @@
+{
+  "name": "Alexura Motion Studio AI",
+  "description": "Multimodal AI cinema and music-video production console — from acoustic stem telemetry to 4K master timeline.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
