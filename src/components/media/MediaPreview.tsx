@@ -1,0 +1,196 @@
+import React, { useState } from 'react';
+import { StudioImage } from '../StudioImage';
+import { STUDIO_IMAGES } from '../../data/studioMockData';
+import type { MediaAsset } from '../../types/studio';
+import { cn } from '../../utils/cn';
+import { Button } from '../buttons/Button';
+import { EmptyState } from '../feedback/EmptyState';
+
+export interface MediaPreviewProps {
+  asset: MediaAsset | undefined;
+  resolveUrl: (url?: string) => string | undefined;
+  replaceLabel: string;
+  removeLabel: string;
+  onCopyChecksum: (md5: string) => void;
+  onReplaceFile: (assetId: string, file: File) => void;
+  onDeleteAsset: (assetId: string) => void;
+  onNavigateTimeline: () => void;
+}
+
+export function MediaPreview({
+  asset,
+  resolveUrl,
+  replaceLabel,
+  removeLabel,
+  onCopyChecksum,
+  onReplaceFile,
+  onDeleteAsset,
+  onNavigateTimeline,
+}: MediaPreviewProps) {
+  const [scrubPos, setScrubPos] = useState(34);
+  const [playingPreview, setPlayingPreview] = useState(false);
+
+  const handleReplace = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !asset) return;
+    e.target.value = '';
+    onReplaceFile(asset.id, file);
+  };
+
+  return (
+    <aside className="xl:col-span-4 xl:sticky xl:top-20 rounded-2xl bg-surface-container-low border border-outline-variant/25 overflow-hidden">
+      <div className="px-4 py-3 bg-surface-container border-b border-outline-variant/20 flex items-center justify-between">
+        <span className="font-label-caps text-[10.5px] text-primary">
+          Asset Telemetry Inspector
+        </span>
+        <span className="font-label-code-sm text-[10.5px] text-on-surface-variant">
+          {asset?.category || 'NONE'}
+        </span>
+      </div>
+
+      {asset ? (
+        <div className="p-4 space-y-4">
+          <div className="aspect-video rounded-xl overflow-hidden bg-surface-container-lowest border border-outline-variant/20 relative flex items-center justify-center">
+            {asset.category === 'Video Plates' && asset.storageUrl ? (
+              <video
+                controls
+                src={resolveUrl(asset.storageUrl)}
+                className="w-full h-full object-contain bg-black"
+              />
+            ) : asset.category === 'Audio Stems' ? (
+              <div className="w-full h-full p-4 flex flex-col justify-between bg-gradient-to-br from-surface-container-lowest to-surface-container">
+                <div className="flex items-center justify-between font-label-code-sm text-[10.5px] text-tertiary tabular-nums">
+                  <span>{asset.bpm || 128} BPM</span>
+                  <span>{asset.lufs || '-11.4 LUFS'}</span>
+                </div>
+                <div className="flex items-end gap-1 h-16">
+                  {(asset.waveform || [45, 80, 62, 92, 70, 50, 88]).map((h, idx) => (
+                    <div
+                      key={idx}
+                      className={cn(
+                        'flex-1 rounded-sm',
+                        playingPreview && idx % 2 === 0 ? 'bg-tertiary' : 'bg-primary'
+                      )}
+                      style={{ height: `${h}%` }}
+                    />
+                  ))}
+                </div>
+                {asset.storageUrl && (
+                  <audio
+                    controls
+                    src={resolveUrl(asset.storageUrl)}
+                    className="w-full h-8"
+                  />
+                )}
+              </div>
+            ) : (
+              <StudioImage
+                src={
+                  resolveUrl(asset.storageUrl) ||
+                  asset.thumbnail ||
+                  STUDIO_IMAGES.mediaInspectorPlate
+                }
+                alt={asset.name}
+                className="w-full h-full object-cover"
+                fallbackLabel={asset.name}
+              />
+            )}
+
+            {!asset.storageUrl && (
+              <button
+                type="button"
+                onClick={() => setPlayingPreview((p) => !p)}
+                aria-label={playingPreview ? 'Pause preview' : 'Play preview'}
+                className="absolute bottom-3 right-3 w-9 h-9 rounded-full bg-surface-container-lowest/90 hover:bg-primary text-primary hover:text-on-primary border border-primary/40 flex items-center justify-center cursor-pointer transition-colors"
+              >
+                <span className="material-symbols-outlined text-[20px]">
+                  {playingPreview ? 'pause' : 'play_arrow'}
+                </span>
+              </button>
+            )}
+          </div>
+
+          <div className="space-y-1">
+            <div className="flex justify-between font-label-code-sm text-[10.5px] text-on-surface-variant">
+              <span>PLAYHEAD SCRUB</span>
+              <span className="text-primary tabular-nums">{scrubPos}%</span>
+            </div>
+            <input
+              type="range"
+              min={0}
+              max={100}
+              value={scrubPos}
+              onChange={(e) => setScrubPos(Number(e.target.value))}
+              className="w-full accent-primary cursor-pointer"
+              aria-label="Inspect asset scrub position"
+            />
+          </div>
+
+          <div>
+            <h3 className="font-headline-sm text-on-surface truncate">{asset.name}</h3>
+            <p className="font-label-code-sm text-[11px] text-on-surface-variant mt-0.5">
+              {asset.codec} • {asset.sizeLabel}
+            </p>
+          </div>
+
+          <div className="p-3 rounded-xl bg-surface-container border border-outline-variant/20 space-y-2 font-label-code-sm text-[11px]">
+            <div className="flex justify-between">
+              <span className="text-on-surface-variant">Sample / Color:</span>
+              <span className="text-primary">{asset.sampleRateOrBitdepth}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-on-surface-variant">Storage Backend:</span>
+              <span className="text-tertiary">
+                {asset.storageUrl ? 'Persisted Server Binary' : 'Studio Seed Reference'}
+              </span>
+            </div>
+            <div className="flex items-center justify-between gap-2 pt-1 border-t border-outline-variant/15">
+              <span className="text-on-surface-variant truncate">
+                MD5: <span className="text-on-surface">{asset.md5}</span>
+              </span>
+              <button
+                type="button"
+                onClick={() => onCopyChecksum(asset.md5)}
+                className="px-2 py-0.5 rounded bg-surface-container-high text-primary text-[10px] shrink-0 cursor-pointer"
+              >
+                Copy
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2">
+            <label className="py-2 rounded-xl bg-surface-container-high hover:bg-surface-container-highest text-on-surface font-medium text-[12px] text-center cursor-pointer flex items-center justify-center gap-1.5">
+              <span className="material-symbols-outlined text-[16px]">swap_horiz</span>
+              <span>{replaceLabel}</span>
+              <input type="file" onChange={handleReplace} className="hidden" />
+            </label>
+            <Button
+              variant="softDanger"
+              size="sm"
+              leftIcon="delete"
+              onClick={() => onDeleteAsset(asset.id)}
+            >
+              {removeLabel}
+            </Button>
+          </div>
+
+          <Button
+            variant="softPrimary"
+            size="md"
+            fullWidth
+            onClick={onNavigateTimeline}
+          >
+            Send Asset to Timeline Editor →
+          </Button>
+        </div>
+      ) : (
+        <EmptyState
+          icon="perm_media"
+          title="No Asset Selected"
+          description="Select an asset from the media pool to inspect waveforms, frame metadata, and binary checksums."
+          className="border-0 rounded-none bg-transparent p-8"
+        />
+      )}
+    </aside>
+  );
+}

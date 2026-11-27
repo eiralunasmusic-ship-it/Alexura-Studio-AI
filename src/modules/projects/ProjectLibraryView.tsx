@@ -1,0 +1,572 @@
+import { useRef, useState } from 'react';
+import { Button } from '../../components/buttons/Button';
+import { ConfirmDialog } from '../../components/dialogs/ConfirmDialog';
+import { PageHeader } from '../../components/layout/PageHeader';
+import { useKeyboardShortcut } from '../../hooks/useKeyboardShortcut';
+import { useStudio } from '../../hooks/useStudio';
+import { validateRenameTitle } from '../../schemas/project.schema';
+import type { StudioProject } from '../../types/studio';
+import { ProjectGrid } from './ProjectGrid';
+import { ProjectList } from './ProjectList';
+
+type FilterTab =
+  | 'All'
+  | 'In Production'
+  | 'Completed Masters'
+  | 'Archived'
+  | '4K HDR'
+  | 'Social Formats';
+
+type SortKey = 'recent' | 'name' | 'size' | 'bpm';
+
+export function ProjectLibraryView() {
+  const {
+    projects,
+    loadingBootstrap,
+    setActiveProjectId,
+    setScreen,
+    renameProject,
+    duplicateProject,
+    archiveProject,
+    restoreProject,
+    deleteProjectPermanently,
+    keepProjectActive,
+    batchArchiveProjects,
+    batchDeleteProjects,
+    t,
+  } = useStudio();
+
+  const [search, setSearch] = useState('');
+  const [filterTab, setFilterTab] = useState<FilterTab>('All');
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+  const [sortBy, setSortBy] = useState<SortKey>('recent');
+  const [sortMenuOpen, setSortMenuOpen] = useState(false);
+  const [openCardMenuId, setOpenCardMenuId] = useState<string | null>(null);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+
+  // Modal targets
+  const [renameTarget, setRenameTarget] = useState<StudioProject | null>(null);
+  const [renameValue, setRenameValue] = useState('');
+  const [renameError, setRenameError] = useState<string | null>(null);
+  const [archiveTarget, setArchiveTarget] = useState<StudioProject | null>(null);
+  const [archiveReason, setArchiveReason] = useState('Post-delivery cold vault archival');
+  const [deleteTarget, setDeleteTarget] = useState<StudioProject | null>(null);
+  const [restoreTarget, setRestoreTarget] = useState<StudioProject | null>(null);
+
+  const searchInputRef = useRef<HTMLInputElement>(null);
+
+  useKeyboardShortcut({
+    key: '/',
+    ignoreInputs: true,
+    onTrigger: (e) => {
+      e.preventDefault();
+      searchInputRef.current?.focus();
+    },
+  });
+
+  const archivedProjects = projects.filter((p) => p.status === 'Archived');
+  const archivedTotalGb = archivedProjects.reduce((acc, p) => acc + p.sizeGb, 0);
+
+  const filtered = projects
+    .filter((p) => {
+      if (search.trim()) {
+        const q = search.toLowerCase();
+        const hit =
+          p.title.toLowerCase().includes(q) ||
+          p.guid.toLowerCase().includes(q) ||
+          p.audioTrack.toLowerCase().includes(q) ||
+          p.paradigm.toLowerCase().includes(q);
+        if (!hit) return false;
+      }
+      if (filterTab === 'In Production') {
+        return p.status === 'Active' || p.status === 'Rendering';
+      }
+      if (filterTab === 'Completed Masters') return p.status === 'Completed';
+      if (filterTab === 'Archived') return p.status === 'Archived';
+      if (filterTab === '4K HDR') {
+        return (
+          p.formatTag === '4K HDR' ||
+          p.formatTag === 'Dolby Vision' ||
+          p.formatTag === 'Anamorphic'
+        );
+      }
+      if (filterTab === 'Social Formats') return p.formatTag === 'Social Vertical';
+      return true;
+    })
+    .sort((a, b) => {
+      if (sortBy === 'name') return a.title.localeCompare(b.title);
+      if (sortBy === 'size') return b.sizeGb - a.sizeGb;
+      if (sortBy === 'bpm') return b.bpm - a.bpm;
+      return 0;
+    });
+
+  const toggleSelect = (id: string) => {
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+    );
+  };
+
+  const resetFilters = () => {
+    setSearch('');
+    setFilterTab('All');
+  };
+
+  const tabs: { id: FilterTab; count?: number }[] = [
+    { id: 'All', count: projects.length },
+    {
+      id: 'In Production',
+      count: projects.filter((p) => p.status === 'Active' || p.status === 'Rendering').length,
+    },
+    {
+      id: 'Completed Masters',
+      count: projects.filter((p) => p.status === 'Completed').length,
+    },
+    { id: 'Archived', count: archivedProjects.length },
+    { id: '4K HDR' },
+    { id: 'Social Formats' },
+  ];
+
+  const handleConfirmRename = async () => {
+    if (!renameTarget) return;
+    const validation = validateRenameTitle(renameValue);
+    if (!validation.valid || !validation.data) {
+      setRenameError(validation.errors.title || 'Invalid project title.');
+      return;
+    }
+    setRenameError(null);
+    await renameProject(renameTarget.id, validation.data);
+    setRenameTarget(null);
+  };
+
+  return (
+    <div className="p-4 sm:p-6 lg:p-8 max-w-[1440px] mx-auto space-y-6 pb-24">
+      <PageHeader
+        eyebrow={t.library.eyebrow}
+        title={t.library.title}
+        actions={
+          <>
+            <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-surface-container-low border border-outline-variant/30 focus-within:border-primary w-full sm:w-64">
+              <span className="material-symbols-outlined text-[18px] text-on-surface-variant">
+                search
+              </span>
+              <input
+                ref={searchInputRef}
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder={t.library.searchPlaceholder}
+                aria-label={t.library.searchPlaceholder}
+                className="w-full bg-transparent text-[13px] text-on-surface focus:outline-none"
+              />
+              <kbd className="px-1.5 py-0.5 rounded bg-surface-container-high font-label-code-sm text-[10px] text-on-surface-variant">
+                /
+              </kbd>
+            </div>
+
+            <div className="relative">
+              <Button
+                variant="outline"
+                size="md"
+                leftIcon="sort"
+                onClick={() => setSortMenuOpen((o) => !o)}
+              >
+                {t.library.sort}
+              </Button>
+              {sortMenuOpen && (
+                <div className="absolute right-0 mt-2 w-48 rounded-xl bg-surface-container-high border border-outline-variant/35 shadow-xl p-1.5 z-40">
+                  {[
+                    { id: 'recent' as SortKey, label: 'Recently Modified' },
+                    { id: 'name' as SortKey, label: 'Project Name (A–Z)' },
+                    { id: 'size' as SortKey, label: 'Storage Size (GB)' },
+                    { id: 'bpm' as SortKey, label: 'Tempo (BPM)' },
+                  ].map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => {
+                        setSortBy(opt.id);
+                        setSortMenuOpen(false);
+                      }}
+                      className={`w-full text-left px-3 py-1.5 rounded-lg text-[12.5px] cursor-pointer ${
+                        sortBy === opt.id
+                          ? 'bg-primary/15 text-primary'
+                          : 'text-on-surface hover:bg-surface-container'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="flex items-center p-0.5 rounded-xl bg-surface-container-low border border-outline-variant/25">
+              <button
+                type="button"
+                onClick={() => setViewMode('grid')}
+                className={`p-1.5 rounded-lg cursor-pointer ${
+                  viewMode === 'grid'
+                    ? 'bg-surface-container-high text-primary'
+                    : 'text-on-surface-variant'
+                }`}
+                aria-label="Grid view"
+                aria-pressed={viewMode === 'grid'}
+              >
+                <span className="material-symbols-outlined text-[18px]">grid_view</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('list')}
+                className={`p-1.5 rounded-lg cursor-pointer ${
+                  viewMode === 'list'
+                    ? 'bg-surface-container-high text-primary'
+                    : 'text-on-surface-variant'
+                }`}
+                aria-label="List view"
+                aria-pressed={viewMode === 'list'}
+              >
+                <span className="material-symbols-outlined text-[18px]">view_list</span>
+              </button>
+            </div>
+
+            <Button
+              variant="primary"
+              size="md"
+              leftIcon="add"
+              onClick={() => setScreen('new-project')}
+            >
+              {t.library.newProject}
+            </Button>
+          </>
+        }
+      />
+
+      {/* Filter Tabs */}
+      <div className="flex flex-wrap items-center gap-2 border-b border-outline-variant/20 pb-3">
+        {tabs.map((tab) => {
+          const active = filterTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setFilterTab(tab.id)}
+              className={`px-3 py-1.5 rounded-lg font-body-medium text-[12.5px] flex items-center gap-1.5 cursor-pointer transition-colors ${
+                active
+                  ? 'bg-primary/15 text-primary border border-primary/35'
+                  : 'bg-surface-container-low text-on-surface-variant hover:text-on-surface border border-transparent'
+              }`}
+            >
+              <span>{tab.id}</span>
+              {tab.count !== undefined && (
+                <span className="px-1.5 py-0.5 rounded bg-surface-container-highest font-label-code-sm text-[10px] tabular-nums">
+                  {tab.count}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Cold Vault Banner */}
+      {archivedProjects.length > 0 && (filterTab === 'All' || filterTab === 'Archived') && (
+        <div className="p-4 rounded-xl bg-gradient-to-r from-surface-container-low via-surface-container to-surface-container-low border border-secondary/35 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="flex items-start gap-3">
+            <div className="w-10 h-10 rounded-xl bg-secondary/15 border border-secondary/40 flex items-center justify-center text-secondary shrink-0">
+              <span className="material-symbols-outlined text-[22px]">inventory_2</span>
+            </div>
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-headline-sm text-on-surface">
+                  Obsidian Cold Storage Vault
+                </span>
+                <span className="px-2 py-0.5 rounded bg-secondary/15 text-secondary font-label-code-sm text-[10px]">
+                  GLACIER S3-DEEP • SHA-256 SEALED
+                </span>
+              </div>
+              <p className="font-body-sm text-on-surface-variant mt-0.5">
+                {archivedProjects.length} archived productions ({archivedTotalGb.toFixed(1)} GB compressed) stored offline. Restore any master back to active NVMe scratch in seconds.
+              </p>
+            </div>
+          </div>
+
+          <Button
+            variant="softSecondary"
+            size="md"
+            onClick={() => setFilterTab(filterTab === 'Archived' ? 'All' : 'Archived')}
+          >
+            {filterTab === 'Archived'
+              ? 'Show All Productions'
+              : `Inspect Vault (${archivedProjects.length})`}
+          </Button>
+        </div>
+      )}
+
+      {viewMode === 'grid' ? (
+        <ProjectGrid
+          projects={filtered}
+          selectedIds={selectedIds}
+          openMenuId={openCardMenuId}
+          loading={loadingBootstrap}
+          emptyTitle={t.library.emptyTitle}
+          emptyBody={t.library.emptyBody}
+          resetLabel={t.library.resetFilters}
+          cardLabels={{
+            renameAction: t.library.renameAction,
+            duplicateAction: t.library.duplicateAction,
+            archiveAction: t.library.archiveAction,
+            restoreAction: t.library.restoreAction,
+            deleteAction: t.library.deleteAction,
+          }}
+          onResetFilters={resetFilters}
+          onToggleSelect={toggleSelect}
+          onToggleMenu={(id) =>
+            setOpenCardMenuId((prev) => (prev === id ? null : id))
+          }
+          onOpenCopilot={(id) => {
+            setActiveProjectId(id);
+            setScreen('copilot');
+          }}
+          onOpenTimeline={(id) => {
+            setActiveProjectId(id);
+            setScreen('timeline');
+          }}
+          onRename={(proj) => {
+            setRenameTarget(proj);
+            setRenameValue(proj.title);
+            setRenameError(null);
+            setOpenCardMenuId(null);
+          }}
+          onDuplicate={(id) => {
+            void duplicateProject(id);
+            setOpenCardMenuId(null);
+          }}
+          onKeepActive={(id) => {
+            void keepProjectActive(id);
+            setOpenCardMenuId(null);
+          }}
+          onArchive={(proj) => {
+            setArchiveTarget(proj);
+            setOpenCardMenuId(null);
+          }}
+          onRestore={(proj) => {
+            setRestoreTarget(proj);
+            setOpenCardMenuId(null);
+          }}
+          onDelete={(proj) => {
+            setDeleteTarget(proj);
+            setOpenCardMenuId(null);
+          }}
+        />
+      ) : (
+        <ProjectList
+          projects={filtered}
+          selectedIds={selectedIds}
+          loading={loadingBootstrap}
+          emptyTitle={t.library.emptyTitle}
+          emptyBody={t.library.emptyBody}
+          resetLabel={t.library.resetFilters}
+          onResetFilters={resetFilters}
+          onToggleSelect={toggleSelect}
+          onOpenCopilot={(id) => {
+            setActiveProjectId(id);
+            setScreen('copilot');
+          }}
+          onRename={(proj) => {
+            setRenameTarget(proj);
+            setRenameValue(proj.title);
+            setRenameError(null);
+          }}
+          onRestore={(proj) => setRestoreTarget(proj)}
+          onDelete={(proj) => setDeleteTarget(proj)}
+        />
+      )}
+
+      {/* Batch Dock */}
+      {selectedIds.length > 0 && (
+        <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-40 px-5 py-3 rounded-2xl bg-surface-container-highest border border-primary/40 shadow-[0_16px_48px_rgba(0,0,0,0.8)] flex flex-wrap items-center gap-3">
+          <span className="font-label-code-sm text-[12px] text-primary font-semibold">
+            {selectedIds.length} Selected
+          </span>
+          <Button
+            variant="softSecondary"
+            size="sm"
+            onClick={() => {
+              void batchArchiveProjects(selectedIds);
+              setSelectedIds([]);
+            }}
+          >
+            Archive to Vault
+          </Button>
+          <Button
+            variant="softDanger"
+            size="sm"
+            onClick={() => {
+              void batchDeleteProjects(selectedIds);
+              setSelectedIds([]);
+            }}
+          >
+            Purge Selected
+          </Button>
+          <Button variant="secondary" size="xs" onClick={() => setSelectedIds([])}>
+            Clear
+          </Button>
+        </div>
+      )}
+
+      {/* Archive ConfirmDialog */}
+      <ConfirmDialog
+        open={archiveTarget !== null}
+        title="Archive to Obsidian Cold Vault"
+        subtitle={
+          archiveTarget
+            ? `${archiveTarget.guid} • ${archiveTarget.sizeGb.toFixed(1)} GB Reclaimed`
+            : undefined
+        }
+        description={
+          archiveTarget && (
+            <>
+              Moving <strong className="text-on-surface">{archiveTarget.title}</strong> to
+              Obsidian Glacier S3-Deep frees local NVMe scratch while preserving lossless
+              stems, ACEScct LUTs, and timeline keyframes.
+            </>
+          )
+        }
+        icon="archive"
+        variant="secondary"
+        confirmLabel="Confirm Cold Archive"
+        cancelLabel={t.library.cancel}
+        onCancel={() => setArchiveTarget(null)}
+        onConfirm={() => {
+          if (archiveTarget) {
+            void archiveProject(archiveTarget.id, archiveReason);
+          }
+          setArchiveTarget(null);
+        }}
+      >
+        <div className="space-y-1.5">
+          <label
+            htmlFor="archive-audit-note"
+            className="block font-label-caps text-[10px] text-on-surface-variant"
+          >
+            Archival Audit Note
+          </label>
+          <input
+            id="archive-audit-note"
+            type="text"
+            value={archiveReason}
+            onChange={(e) => setArchiveReason(e.target.value)}
+            className="w-full px-3 py-2 rounded-lg bg-surface-container border border-outline-variant/30 text-[13px] text-on-surface focus:outline-none focus:border-secondary"
+          />
+        </div>
+      </ConfirmDialog>
+
+      {/* Permanent Deletion ConfirmDialog */}
+      <ConfirmDialog
+        open={deleteTarget !== null}
+        title="Permanent Project Purge"
+        subtitle="Irreversible NVMe & Vault Erasure"
+        description={
+          deleteTarget && (
+            <>
+              This permanently destroys{' '}
+              <strong className="text-on-surface">{deleteTarget.title}</strong> (
+              {deleteTarget.sizeGb.toFixed(1)} GB), including generated renders, stems,
+              and timeline history.
+            </>
+          )
+        }
+        icon="delete_forever"
+        variant="danger"
+        requireConfirmPhrase="DELETE"
+        confirmPhraseLabel="Type DELETE to unlock purge"
+        confirmLabel="Purge Permanently"
+        cancelLabel={t.library.cancel}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={() => {
+          if (deleteTarget) {
+            void deleteProjectPermanently(deleteTarget.id);
+          }
+          setDeleteTarget(null);
+        }}
+      />
+
+      {/* Restore ConfirmDialog */}
+      <ConfirmDialog
+        open={restoreTarget !== null}
+        title="Restore from Obsidian Vault"
+        subtitle={
+          restoreTarget
+            ? `SHA-256 Checksum Verified • ${restoreTarget.sizeGb.toFixed(1)} GB`
+            : undefined
+        }
+        description={
+          restoreTarget && (
+            <>
+              Rehydrate <strong className="text-on-surface">{restoreTarget.title}</strong>{' '}
+              onto active local NVMe scratch and reset its 30-day inactivity counter.
+            </>
+          )
+        }
+        icon="unarchive"
+        variant="success"
+        confirmLabel="Restore to Active Studio"
+        cancelLabel={t.library.cancel}
+        onCancel={() => setRestoreTarget(null)}
+        onConfirm={() => {
+          if (restoreTarget) {
+            void restoreProject(restoreTarget.id);
+            setFilterTab('All');
+          }
+          setRestoreTarget(null);
+        }}
+      >
+        {restoreTarget && (
+          <div className="p-3 rounded-lg bg-surface-container font-label-code-sm text-[11px] space-y-1">
+            <div className="flex justify-between">
+              <span className="text-on-surface-variant">Source Tier:</span>
+              <span className="text-secondary">
+                {restoreTarget.coldVaultTier || 'Glacier S3'}
+              </span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-on-surface-variant">Master Audio:</span>
+              <span className="text-primary">{restoreTarget.audioTrack}</span>
+            </div>
+          </div>
+        )}
+      </ConfirmDialog>
+
+      {/* Rename ConfirmDialog */}
+      <ConfirmDialog
+        open={renameTarget !== null}
+        title={t.library.renameTitle}
+        subtitle={renameTarget?.guid}
+        description="Update the display title persisted in the studio database."
+        icon="edit"
+        variant="primary"
+        confirmLabel={t.library.saveRename}
+        cancelLabel={t.library.cancel}
+        onCancel={() => setRenameTarget(null)}
+        onConfirm={() => void handleConfirmRename()}
+      >
+        <div className="space-y-1.5">
+          <input
+            type="text"
+            value={renameValue}
+            onChange={(e) => {
+              setRenameValue(e.target.value);
+              setRenameError(null);
+            }}
+            placeholder={t.library.renamePlaceholder}
+            aria-label={t.library.renameTitle}
+            autoFocus
+            className="w-full px-3.5 py-2.5 rounded-xl bg-surface-container border border-outline-variant/30 text-[13.5px] text-on-surface focus:outline-none focus:border-primary"
+          />
+          {renameError && (
+            <p className="font-body-sm text-[11px] text-error">{renameError}</p>
+          )}
+        </div>
+      </ConfirmDialog>
+    </div>
+  );
+}

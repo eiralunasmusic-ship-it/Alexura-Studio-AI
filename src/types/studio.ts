@@ -19,35 +19,154 @@ export type ScreenId =
   | 'montage-studio'
   | 'export-studio';
 
+export type SupportedLanguage = 'en' | 'fr' | 'zh-CN';
+
 export type ProjectStatus = 'Active' | 'Rendering' | 'Completed' | 'Archived';
+
+export interface User {
+  id: string;
+  email: string;
+  name: string;
+  studioName: string;
+  role: string;
+  initials: string;
+  createdAt: string;
+}
+
+export interface Workspace {
+  id: string;
+  name: string;
+  ownerId: string;
+  nodeRegion: string;
+  storageLimitGb: number;
+  storageUsedGb: number;
+  creditsRemaining: number;
+}
+
+export interface MultilingualPipelineConfig {
+  autoTranscribe: boolean;
+  autoTranslateSubtitles: boolean;
+  preserveOriginalLyrics: boolean;
+}
 
 export interface StudioProject {
   id: string;
   guid: string;
+  workspaceId?: string;
   title: string;
+  description?: string;
   slug: string;
+  language?: SupportedLanguage | string;
+  interface_locale?: SupportedLanguage;
+  song_language: string;
+  lyrics_language: string;
+  output_subtitle_language: string;
   paradigm: 'Music Video' | 'Narrative Short' | 'Audio Visualizer' | 'Live Concert Visuals';
   status: ProjectStatus;
   formatTag: '4K HDR' | 'Anamorphic' | 'Social Vertical' | '2K DCI' | 'Dolby Vision';
   aspectRatio: string;
   resolution: string;
   fps: string;
+  defaultExportFormat?: string;
+  autosaveEnabled?: boolean;
+  autosaveIntervalSec?: number;
   bpm: number;
   duration: string;
   audioTrack: string;
+  audioAssetId?: string;
   thumbnail: string;
   updatedAt: string;
+  updatedAtIso?: string;
   sizeGb: number;
   autoArchiveDaysRemaining?: number;
   archiveReason?: string;
   archivedAt?: string;
+  archivedAtIso?: string;
   coldVaultTier?: string;
   scenesCount: number;
   colorSpace: string;
 }
 
+export type Project = StudioProject;
+
+export interface AudioTrack {
+  id: string;
+  projectId: string;
+  name: string;
+  assetId?: string;
+  bpm: number;
+  keySignature: string;
+  durationSec: number;
+  sampleRateHz: number;
+  lufs: number;
+  muted: boolean;
+  solo: boolean;
+}
+
+export interface VideoTrack {
+  id: string;
+  projectId: string;
+  name: string;
+  resolution: string;
+  fps: string;
+  colorSpace: string;
+  clipCount: number;
+  locked: boolean;
+}
+
+export interface ProjectSettings {
+  projectId: string;
+  language: SupportedLanguage;
+  interface_locale?: SupportedLanguage;
+  song_language: string;
+  lyrics_language: string;
+  output_subtitle_language: string;
+  multilingualPipeline?: MultilingualPipelineConfig;
+  resolution: string;
+  aspectRatio: string;
+  fps: string;
+  colorSpace: string;
+  viewingLut: string;
+  defaultExportFormat: string;
+  autosaveEnabled: boolean;
+  autosaveIntervalSec: number;
+  autoArchiveDays: number;
+  warningLeadDays: number;
+  slackChannel: string;
+}
+
+export interface UserPreferences {
+  language: SupportedLanguage;
+  gpuAcceleration: boolean;
+  proxyResolution: string;
+  audioBuffer: string;
+  timecodeFormat: string;
+  autosaveDefault: boolean;
+}
+
+export interface AIUsage {
+  creditsRemaining: number;
+  creditsUsedMonthly: number;
+  copilotRequests: number;
+  stemAnalyses: number;
+  renderPasses: number;
+  lastUpdated: string;
+}
+
+export interface Notification {
+  id: string;
+  title: string;
+  message: string;
+  category: 'copilot' | 'media' | 'lifecycle' | 'render' | 'system';
+  severity: 'info' | 'success' | 'warning' | 'error';
+  read: boolean;
+  targetScreen?: ScreenId;
+  createdAt: string;
+}
+
 export interface RenderJob {
   id: string;
+  projectId?: string;
   projectTitle: string;
   sequence: string;
   codec: string;
@@ -55,18 +174,28 @@ export interface RenderJob {
   status: 'Rendering' | 'Queued' | 'Paused' | 'Completed';
   eta: string;
   fpsSpeed: string;
+  createdAt?: string;
 }
 
-export type MediaCategory = 'All' | 'Audio Stems' | 'Video Plates' | 'Image Keyframes' | '3D / Depth';
+export type MediaCategory =
+  | 'All'
+  | 'Audio Stems'
+  | 'Video Plates'
+  | 'Image Keyframes'
+  | '3D / Depth';
 
 export interface MediaAsset {
   id: string;
+  projectId?: string;
   name: string;
   category: Exclude<MediaCategory, 'All'>;
   codec: string;
   durationOrRes: string;
   sampleRateOrBitdepth: string;
   sizeLabel: string;
+  fileSizeBytes?: number;
+  mimeType?: string;
+  storageUrl?: string;
   status: 'Synced' | 'Transcoding' | 'Warning' | 'Error';
   errorNote?: string;
   thumbnail?: string;
@@ -93,6 +222,11 @@ export interface CopilotProposal {
   summary: string;
   cameraSpec: string;
   audioTrigger: string;
+  actionType?:
+    | 'timeline.add_cue'
+    | 'camera.rig_update'
+    | 'color.grade_shift'
+    | 'audio.beat_sync';
 }
 
 export interface CopilotMessage {
@@ -123,7 +257,12 @@ export interface CollaboratorMember {
   role: string;
   email: string;
   initials: string;
-  accessLevel: 'Owner / Master' | 'Lead Editor' | 'Colorist' | 'Audio Mixer' | 'Reviewer';
+  accessLevel:
+    | 'Owner / Master'
+    | 'Lead Editor'
+    | 'Colorist'
+    | 'Audio Mixer'
+    | 'Reviewer';
   canExportMaster: boolean;
   canApproveCopilot: boolean;
   canArchive: boolean;

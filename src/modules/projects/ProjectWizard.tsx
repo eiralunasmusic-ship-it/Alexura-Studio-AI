@@ -1,0 +1,508 @@
+import React, { useState } from 'react';
+import { Button } from '../../components/buttons/Button';
+import { ErrorState } from '../../components/feedback/ErrorState';
+import { SelectField, TextAreaField, TextField } from '../../components/forms/FormField';
+import type { TranslationBundle } from '../../i18n/types';
+import type { CreateProjectDTO } from '../../repositories/types';
+import { validateMediaFile } from '../../schemas/media.schema';
+import {
+  SUPPORTED_FPS_OPTIONS,
+  validateCreateProjectInput,
+} from '../../schemas/project.schema';
+import { RESOLUTION_OPTIONS } from '../../schemas/settings.schema';
+import type { MediaAsset, StudioProject } from '../../types/studio';
+import { cn } from '../../utils/cn';
+import { slugifyTitle } from '../../utils/format';
+
+const PARADIGMS: {
+  id: StudioProject['paradigm'];
+  title: string;
+  desc: string;
+  icon: string;
+}[] = [
+  {
+    id: 'Music Video',
+    title: 'Music Video',
+    desc: 'Beat-locked narrative & performance reels synced to stem transients',
+    icon: 'music_video',
+  },
+  {
+    id: 'Narrative Short',
+    title: 'Narrative Short',
+    desc: 'Scene-by-scene continuity with anamorphic camera & character lock',
+    icon: 'theaters',
+  },
+  {
+    id: 'Audio Visualizer',
+    title: 'Audio Visualizer',
+    desc: 'Reactive 3D shaders driven directly by sub-bass & vocal envelopes',
+    icon: 'waves',
+  },
+  {
+    id: 'Live Concert Visuals',
+    title: 'Live Concert Visuals',
+    desc: 'Ultra-wide LED stage loops calibrated to FOH timecode',
+    icon: 'stadium',
+  },
+];
+
+const ASPECT_RATIOS = [
+  { ratio: '2.39:1', label: 'Anamorphic Scope', dims: '3840 × 1606' },
+  { ratio: '16:9', label: '4K UHD Widescreen', dims: '3840 × 2160' },
+  { ratio: '9:16', label: 'Social Vertical', dims: '2160 × 3840' },
+  { ratio: '1:1', label: 'Album Canvas', dims: '2160 × 2160' },
+  { ratio: '4:3', label: 'Academy Classic', dims: '2880 × 2160' },
+  { ratio: '21:9', label: 'LED Stage Wide', dims: '5120 × 2160' },
+];
+
+const PRESET_STEMS = [
+  { name: 'Cyberpunk_Overture_Master.wav', bpm: 128, duration: '03:48', assetId: 'asset-01' },
+  { name: 'Neon_Horizon_Master_24bit.wav', bpm: 124, duration: '04:02' },
+  { name: 'Subterfuge_Club_Cut.wav', bpm: 140, duration: '02:56' },
+];
+
+export interface ProjectWizardProps {
+  defaultLanguage: string;
+  labels: TranslationBundle['wizard'];
+  onUploadAudio: (
+    file: File,
+    onProgress: (pct: number) => void
+  ) => Promise<MediaAsset>;
+  resolveMediaUrl: (url?: string) => string | undefined;
+  onCreateProject: (input: CreateProjectDTO) => Promise<void>;
+  onCancel: () => void;
+}
+
+export function ProjectWizard({
+  defaultLanguage,
+  labels,
+  onUploadAudio,
+  resolveMediaUrl,
+  onCreateProject,
+  onCancel,
+}: ProjectWizardProps) {
+  const [title, setTitle] = useState('Chromatica Nocturne');
+  const [description, setDescription] = useState(
+    'Rain-slicked neo-noir music video locked to 128 BPM snare transients with cyan volumetric lighting.'
+  );
+  const [customSlug, setCustomSlug] = useState('');
+  const [projectLang, setProjectLang] = useState<string>(defaultLanguage);
+  const [seed, setSeed] = useState(84920411);
+  const [selectedStem, setSelectedStem] = useState<{
+    name: string;
+    bpm: number;
+    duration: string;
+    assetId?: string;
+    storageUrl?: string;
+  }>(PRESET_STEMS[0]);
+  const [paradigm, setParadigm] = useState<StudioProject['paradigm']>('Music Video');
+  const [aspectRatio, setAspectRatio] = useState('2.39:1');
+  const [resolution, setResolution] = useState('3840 × 1606');
+  const [fps, setFps] = useState('23.976 FPS');
+
+  const [uploadingAudio, setUploadingAudio] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const [formErrors, setFormErrors] = useState<Record<string, string>>({});
+  const [submitting, setSubmitting] = useState(false);
+
+  const computedSlug = customSlug || slugifyTitle(title);
+
+  const handleAudioFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    e.target.value = '';
+    setUploadError(null);
+
+    const validation = validateMediaFile(file, { audioOnly: true });
+    if (!validation.valid) {
+      setUploadError(validation.error || 'Unsupported audio format.');
+      return;
+    }
+
+    setUploadingAudio(true);
+    setUploadProgress(5);
+    try {
+      const uploaded = await onUploadAudio(file, (pct) => setUploadProgress(pct));
+      setSelectedStem({
+        name: uploaded.name,
+        bpm: uploaded.bpm || 126,
+        duration: uploaded.durationOrRes,
+        assetId: uploaded.id,
+        storageUrl: uploaded.storageUrl,
+      });
+    } catch (err) {
+      setUploadError(err instanceof Error ? err.message : 'Audio upload failed.');
+    } finally {
+      setUploadingAudio(false);
+    }
+  };
+
+  const handleInitialize = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (submitting) return;
+
+    const payload: CreateProjectDTO = {
+      title,
+      description,
+      slug: computedSlug,
+      language: projectLang,
+      seed,
+      audioTrack: selectedStem.name,
+      audioAssetId: selectedStem.assetId,
+      bpm: selectedStem.bpm,
+      duration: selectedStem.duration,
+      paradigm,
+      aspectRatio,
+      resolution,
+      fps,
+    };
+
+    const validated = validateCreateProjectInput(payload);
+    if (!validated.valid || !validated.data) {
+      setFormErrors(validated.errors);
+      return;
+    }
+
+    setFormErrors({});
+    setSubmitting(true);
+    try {
+      await onCreateProject(validated.data);
+    } catch (err) {
+      setFormErrors({
+        submit: err instanceof Error ? err.message : 'Unable to save project',
+      });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <form
+      onSubmit={handleInitialize}
+      className="p-4 sm:p-6 lg:p-8 max-w-6xl mx-auto space-y-6"
+    >
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <div className="font-label-caps text-[10px] text-primary mb-1">
+            {labels.eyebrow}
+          </div>
+          <h1 className="font-headline-lg text-on-surface">{labels.title}</h1>
+          <p className="font-label-code-sm text-[11.5px] text-tertiary mt-1">
+            alexura://studio/projects/{computedSlug}
+          </p>
+        </div>
+
+        <Button variant="outline" size="md" onClick={onCancel}>
+          {labels.cancelToLibrary}
+        </Button>
+      </div>
+
+      {formErrors.submit && (
+        <ErrorState
+          title="Initialization Error"
+          message={formErrors.submit}
+          onDismiss={() => setFormErrors((prev) => ({ ...prev, submit: '' }))}
+        />
+      )}
+
+      {/* Section 1: Identity */}
+      <section className="p-5 sm:p-6 rounded-2xl bg-surface-container-low border border-outline-variant/25 space-y-5">
+        <div className="flex items-center gap-2 border-b border-outline-variant/20 pb-3">
+          <span className="material-symbols-outlined text-primary text-[20px]" aria-hidden="true">
+            badge
+          </span>
+          <h2 className="font-headline-sm text-on-surface">{labels.sectionIdentity}</h2>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <TextField
+            label={labels.projectTitle}
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder="e.g. Neon Horizon - Director's Cut"
+            error={formErrors.title}
+            required
+          />
+
+          <TextField
+            label="Workspace URI Slug"
+            value={computedSlug}
+            onChange={(e) => setCustomSlug(slugifyTitle(e.target.value))}
+            inputClassName="font-label-code-sm text-primary"
+          />
+
+          <TextAreaField
+            label={labels.projectDescription}
+            rows={2}
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            placeholder={labels.descriptionPlaceholder}
+            className="md:col-span-2"
+          />
+
+          <SelectField
+            label={labels.language}
+            value={projectLang}
+            onChange={(e) => setProjectLang(e.target.value)}
+            options={[
+              { value: 'en', label: 'English' },
+              { value: 'fr', label: 'Français' },
+              { value: 'zh-CN', label: '简体中文 (Simplified Chinese)' },
+              { value: 'ja', label: 'Japanese' },
+              { value: 'es', label: 'Spanish' },
+              { value: 'instrumental', label: 'Instrumental / Visual Only' },
+            ]}
+          />
+
+          <div className="space-y-1.5">
+            <label
+              htmlFor="wizard-seed-input"
+              className="block font-label-caps text-[10px] text-on-surface-variant"
+            >
+              Deterministic Engine Seed
+            </label>
+            <div className="flex gap-2">
+              <input
+                id="wizard-seed-input"
+                type="number"
+                value={seed}
+                onChange={(e) => setSeed(Number(e.target.value))}
+                className="flex-1 px-3.5 py-2.5 rounded-xl bg-surface-container border border-outline-variant/30 font-label-code-sm text-[13px] text-secondary focus:outline-none focus:border-primary"
+              />
+              <Button
+                variant="secondary"
+                size="md"
+                onClick={() => setSeed(Math.floor(10000000 + Math.random() * 89999999))}
+              >
+                Randomize
+              </Button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Section 2: Audio Upload */}
+      <section className="p-5 sm:p-6 rounded-2xl bg-surface-container-low border border-outline-variant/25 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-outline-variant/20 pb-3">
+          <div className="flex items-center gap-2">
+            <span className="material-symbols-outlined text-tertiary text-[20px]" aria-hidden="true">
+              graphic_eq
+            </span>
+            <h2 className="font-headline-sm text-on-surface">{labels.sectionAudio}</h2>
+          </div>
+
+          <label className="px-3.5 py-2 rounded-xl bg-tertiary/15 hover:bg-tertiary/25 border border-tertiary/35 text-tertiary font-body-medium text-[12.5px] cursor-pointer flex items-center gap-1.5">
+            <span className="material-symbols-outlined text-[17px]" aria-hidden="true">
+              upload_file
+            </span>
+            <span>{labels.uploadAudio}</span>
+            <input
+              type="file"
+              accept=".wav,.mp3,.flac,.aiff,.m4a,.ogg"
+              onChange={handleAudioFileUpload}
+              className="hidden"
+            />
+          </label>
+        </div>
+
+        {uploadingAudio && (
+          <div className="p-3 rounded-xl bg-surface-container border border-primary/30 space-y-1.5">
+            <div className="flex justify-between font-label-code-sm text-[11px] text-primary">
+              <span>Uploading master stem to persistent storage...</span>
+              <span className="tabular-nums">{uploadProgress}%</span>
+            </div>
+            <div className="h-1.5 rounded-full bg-surface-container-highest overflow-hidden">
+              <div
+                className="h-full bg-gradient-to-r from-primary to-tertiary transition-all"
+                style={{ width: `${uploadProgress}%` }}
+              />
+            </div>
+          </div>
+        )}
+
+        {uploadError && (
+          <ErrorState
+            title="Audio Validation Error"
+            message={uploadError}
+            onDismiss={() => setUploadError(null)}
+          />
+        )}
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          {PRESET_STEMS.map((stem) => {
+            const active = selectedStem.name === stem.name;
+            return (
+              <button
+                key={stem.name}
+                type="button"
+                onClick={() => setSelectedStem(stem)}
+                className={cn(
+                  'p-3.5 rounded-xl border text-left transition-all cursor-pointer',
+                  active
+                    ? 'bg-primary/15 border-primary/50'
+                    : 'bg-surface-container border-outline-variant/20 hover:border-outline-variant/45'
+                )}
+              >
+                <div className="font-body-medium text-[12.5px] text-on-surface truncate">
+                  {stem.name}
+                </div>
+                <div className="font-label-code-sm text-[11px] text-tertiary mt-1 tabular-nums">
+                  {stem.bpm} BPM • {stem.duration}
+                </div>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="p-3.5 rounded-xl bg-surface-container-lowest border border-outline-variant/20 space-y-2.5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-end gap-1 h-10 flex-1">
+              {[
+                28, 56, 82, 64, 92, 74, 48, 84, 95, 68, 52, 78, 88, 60, 44, 72, 90, 66,
+                54, 80, 94, 62, 48, 76,
+              ].map((val, i) => (
+                <div
+                  key={i}
+                  className="flex-1 rounded-sm bg-gradient-to-t from-primary to-tertiary"
+                  style={{ height: `${val}%` }}
+                />
+              ))}
+            </div>
+            <div className="font-label-code-sm text-[11px] text-on-surface-variant shrink-0">
+              Mounted: <span className="text-primary">{selectedStem.name}</span> ({selectedStem.bpm} BPM)
+            </div>
+          </div>
+
+          {selectedStem.storageUrl && (
+            <audio
+              controls
+              src={resolveMediaUrl(selectedStem.storageUrl)}
+              className="w-full h-8"
+            />
+          )}
+        </div>
+      </section>
+
+      {/* Section 3: Production Paradigm */}
+      <section className="p-5 sm:p-6 rounded-2xl bg-surface-container-low border border-outline-variant/25 space-y-4">
+        <div className="flex items-center gap-2 border-b border-outline-variant/20 pb-3">
+          <span className="material-symbols-outlined text-secondary text-[20px]" aria-hidden="true">
+            psychology
+          </span>
+          <h2 className="font-headline-sm text-on-surface">{labels.sectionParadigm}</h2>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          {PARADIGMS.map((p) => {
+            const active = paradigm === p.id;
+            return (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => setParadigm(p.id)}
+                className={cn(
+                  'p-4 rounded-xl border text-left transition-all cursor-pointer flex flex-col gap-2',
+                  active
+                    ? 'bg-secondary/15 border-secondary/50'
+                    : 'bg-surface-container border-outline-variant/20 hover:border-outline-variant/45'
+                )}
+              >
+                <span
+                  className={cn(
+                    'material-symbols-outlined text-[24px]',
+                    active ? 'text-secondary' : 'text-on-surface-variant'
+                  )}
+                  aria-hidden="true"
+                >
+                  {p.icon}
+                </span>
+                <div className="font-headline-sm text-[13.5px] text-on-surface">
+                  {p.title}
+                </div>
+                <div className="font-body-sm text-on-surface-variant">{p.desc}</div>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Section 4: Geometry */}
+      <section className="p-5 sm:p-6 rounded-2xl bg-surface-container-low border border-outline-variant/25 space-y-4">
+        <div className="flex items-center gap-2 border-b border-outline-variant/20 pb-3">
+          <span className="material-symbols-outlined text-primary text-[20px]" aria-hidden="true">
+            aspect_ratio
+          </span>
+          <h2 className="font-headline-sm text-on-surface">{labels.sectionGeometry}</h2>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+          {ASPECT_RATIOS.map((ar) => {
+            const active = aspectRatio === ar.ratio;
+            return (
+              <button
+                key={ar.ratio}
+                type="button"
+                onClick={() => {
+                  setAspectRatio(ar.ratio);
+                  setResolution(ar.dims);
+                }}
+                className={cn(
+                  'p-3 rounded-xl border text-left cursor-pointer transition-all',
+                  active
+                    ? 'bg-primary/15 border-primary/50 text-primary'
+                    : 'bg-surface-container border-outline-variant/20 text-on-surface hover:border-outline-variant/45'
+                )}
+              >
+                <div className="font-headline-sm text-[14px]">{ar.ratio}</div>
+                <div className="font-body-sm text-[11px] text-on-surface-variant truncate">
+                  {ar.label}
+                </div>
+                <div className="font-label-code-sm text-[10px] text-tertiary mt-1">
+                  {ar.dims}
+                </div>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+          <SelectField
+            label="Output Resolution"
+            value={resolution}
+            onChange={(e) => setResolution(e.target.value)}
+            options={RESOLUTION_OPTIONS.map((r) => ({ value: r, label: r }))}
+          />
+
+          <SelectField
+            label="SMPTE Frame Rate (FPS)"
+            value={fps}
+            onChange={(e) => setFps(e.target.value)}
+            options={SUPPORTED_FPS_OPTIONS.map((f) => ({ value: f, label: f }))}
+          />
+        </div>
+      </section>
+
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-2xl bg-surface-container border border-primary/30">
+        <div>
+          <div className="font-headline-sm text-on-surface">
+            Ready to Persist Master Project
+          </div>
+          <div className="font-label-code-sm text-[11.5px] text-on-surface-variant mt-0.5">
+            {aspectRatio} • {resolution} • {fps} • {selectedStem.name}
+          </div>
+        </div>
+
+        <Button
+          type="submit"
+          variant="primary"
+          size="lg"
+          loading={submitting}
+          leftIcon="rocket_launch"
+        >
+          {submitting ? labels.creating : labels.createAction}
+        </Button>
+      </div>
+    </form>
+  );
+}

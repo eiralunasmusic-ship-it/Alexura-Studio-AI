@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState } from 'react';
+import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import {
   INITIAL_AUDIT_LOGS,
   INITIAL_COLLABORATORS,
@@ -8,60 +8,158 @@ import {
   INITIAL_PROJECTS,
   INITIAL_RENDER_JOBS,
   INITIAL_TIMELINE_CUES,
-  STUDIO_IMAGES,
 } from '../data/studioMockData';
+import {
+  detectBrowserLocale,
+  formatMessage,
+  getStoredLocale,
+  getTranslations,
+  LANGUAGE_LABELS,
+  normalizeLocale,
+  persistLocale,
+  type TranslationBundle,
+} from '../i18n/translations';
+import { studioRepository } from '../repositories/apiRepository';
+import type { CreateProjectDTO } from '../repositories/types';
 import type {
+  AIUsage,
   AuditLogEntry,
+  AudioTrack,
   CollaboratorMember,
   CopilotMessage,
   HardwareKeyDevice,
   MediaAsset,
+  Notification,
+  ProjectSettings,
   RenderJob,
   ScreenId,
   StudioProject,
+  SupportedLanguage,
   TimelineCue,
   ToastNotification,
+  User,
+  UserPreferences,
+  VideoTrack,
+  Workspace,
 } from '../types/studio';
+import { formatDecimal, formatNumber } from '../utils/format';
 
-interface NewProjectInput {
-  title: string;
-  slug: string;
-  language: string;
-  seed: number;
-  audioTrack: string;
-  bpm: number;
-  duration: string;
-  paradigm: StudioProject['paradigm'];
-  aspectRatio: string;
-  resolution: string;
-  fps: string;
+const DEFAULT_USER: User = {
+  id: 'usr-elena-01',
+  email: 'elena@alexura.cinema',
+  name: 'Elena Rostova',
+  studioName: 'Rostova Cinema Lab',
+  role: 'Master Director',
+  initials: 'ER',
+  createdAt: new Date().toISOString(),
+};
+
+const DEFAULT_WORKSPACE: Workspace = {
+  id: 'ws-rostova-01',
+  name: 'Rostova Cinema Lab',
+  ownerId: DEFAULT_USER.id,
+  nodeRegion: 'US-WEST-04 • Metal 3',
+  storageLimitGb: 2000,
+  storageUsedGb: 357.9,
+  creditsRemaining: 4850,
+};
+
+function createInitialPreferences(): UserPreferences {
+  return {
+    language: detectBrowserLocale(),
+    gpuAcceleration: true,
+    proxyResolution: 'Half (1920 × 803)',
+    audioBuffer: '256 Samples (Low Latency)',
+    timecodeFormat: 'SMPTE Non-Drop (23.976)',
+    autosaveDefault: true,
+  };
 }
+
+const DEFAULT_AI_USAGE: AIUsage = {
+  creditsRemaining: 4850,
+  creditsUsedMonthly: 1150,
+  copilotRequests: 18,
+  stemAnalyses: 9,
+  renderPasses: 14,
+  lastUpdated: new Date().toISOString(),
+};
 
 interface StudioContextValue {
   screen: ScreenId;
   setScreen: (s: ScreenId) => void;
   isAuthenticated: boolean;
+  authToken: string | null;
+  currentUser: User;
+  workspace: Workspace;
+  loadingBootstrap: boolean;
+  signInWithCredentials: (
+    email: string,
+    password: string,
+    target?: ScreenId
+  ) => Promise<void>;
+  registerAccount: (input: {
+    email: string;
+    password: string;
+    name: string;
+    studioName: string;
+  }) => Promise<void>;
+  signInDemo: (target?: ScreenId, email?: string) => Promise<void>;
   signIn: (target?: ScreenId) => void;
   signOut: () => void;
+
   projects: StudioProject[];
   activeProjectId: string;
   activeProject: StudioProject;
   setActiveProjectId: (id: string) => void;
-  createProject: (input: NewProjectInput) => StudioProject;
-  duplicateProject: (id: string) => void;
-  archiveProject: (id: string, reason?: string) => void;
-  restoreProject: (id: string) => void;
-  deleteProjectPermanently: (id: string) => void;
-  keepProjectActive: (id: string) => void;
-  batchArchiveProjects: (ids: string[]) => void;
-  batchDeleteProjects: (ids: string[]) => void;
+  createProject: (input: CreateProjectDTO) => Promise<StudioProject>;
+  renameProject: (id: string, title: string) => Promise<void>;
+  updateProject: (id: string, patch: Partial<StudioProject>) => Promise<void>;
+  duplicateProject: (id: string) => Promise<void>;
+  archiveProject: (id: string, reason?: string) => Promise<void>;
+  restoreProject: (id: string) => Promise<void>;
+  deleteProjectPermanently: (id: string) => Promise<void>;
+  keepProjectActive: (id: string) => Promise<void>;
+  batchArchiveProjects: (ids: string[]) => Promise<void>;
+  batchDeleteProjects: (ids: string[]) => Promise<void>;
+
   renderJobs: RenderJob[];
   toggleRenderJobPause: (id: string) => void;
   enqueueRenderJob: (projectTitle: string, sequence: string, codec: string) => void;
+
   mediaAssets: MediaAsset[];
+  audioTracks: AudioTrack[];
+  videoTracks: VideoTrack[];
+  uploadMediaFile: (
+    file: File,
+    projectId?: string,
+    onProgress?: (percent: number) => void
+  ) => Promise<MediaAsset>;
+  replaceMediaFile: (
+    assetId: string,
+    file: File,
+    onProgress?: (percent: number) => void
+  ) => Promise<MediaAsset>;
   addMediaAsset: (asset: Omit<MediaAsset, 'id' | 'createdAt'>) => void;
   fixTranscodeAsset: (id: string) => void;
-  deleteMediaAsset: (id: string) => void;
+  deleteMediaAsset: (id: string) => Promise<void>;
+  resolveMediaUrl: (url?: string) => string | undefined;
+
+  projectSettingsMap: Record<string, ProjectSettings>;
+  activeProjectSettings: ProjectSettings;
+  saveProjectSettings: (projectId: string, settings: ProjectSettings) => Promise<void>;
+
+  userPreferences: UserPreferences;
+  saveUserPreferences: (prefs: UserPreferences) => Promise<void>;
+  language: SupportedLanguage;
+  setLanguage: (lang: SupportedLanguage, options?: { silent?: boolean }) => Promise<void>;
+  t: TranslationBundle;
+
+  notifications: Notification[];
+  unreadNotificationsCount: number;
+  markNotificationRead: (id: string) => Promise<void>;
+  markAllNotificationsRead: () => Promise<void>;
+  dismissNotification: (id: string) => Promise<void>;
+
   timelineCues: TimelineCue[];
   addTimelineCue: (cue: Omit<TimelineCue, 'id'>) => void;
   copilotMessages: CopilotMessage[];
@@ -73,8 +171,12 @@ interface StudioContextValue {
   appendAuditLog: (entry: Omit<AuditLogEntry, 'id'>) => void;
   hardwareKeys: HardwareKeyDevice[];
   addHardwareKey: (device: Omit<HardwareKeyDevice, 'id' | 'registeredAt'>) => void;
+
+  aiUsage: AIUsage;
+  setAiUsage: React.Dispatch<React.SetStateAction<AIUsage>>;
   neuralCredits: number;
-  topUpCredits: (amount: number) => void;
+  topUpCredits: (amount: number) => Promise<void>;
+
   toasts: ToastNotification[];
   pushToast: (title: string, subtitle?: string, tone?: ToastNotification['tone']) => void;
   dismissToast: (id: string) => void;
@@ -93,10 +195,27 @@ const StudioContext = createContext<StudioContextValue | null>(null);
 export function StudioProvider({ children }: { children: React.ReactNode }) {
   const [screen, setScreen] = useState<ScreenId>('welcome');
   const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [authToken, setAuthToken] = useState<string | null>(null);
+  const [loadingBootstrap, setLoadingBootstrap] = useState(false);
+
+  const [currentUser, setCurrentUser] = useState<User>(DEFAULT_USER);
+  const [workspace, setWorkspace] = useState<Workspace>(DEFAULT_WORKSPACE);
   const [projects, setProjects] = useState<StudioProject[]>(INITIAL_PROJECTS);
   const [activeProjectId, setActiveProjectId] = useState<string>(INITIAL_PROJECTS[0].id);
   const [renderJobs, setRenderJobs] = useState<RenderJob[]>(INITIAL_RENDER_JOBS);
   const [mediaAssets, setMediaAssets] = useState<MediaAsset[]>(INITIAL_MEDIA_ASSETS);
+  const [audioTracks, setAudioTracks] = useState<AudioTrack[]>([]);
+  const [videoTracks, setVideoTracks] = useState<VideoTrack[]>([]);
+  const [projectSettingsMap, setProjectSettingsMap] = useState<
+    Record<string, ProjectSettings>
+  >({});
+  const [userPreferences, setUserPreferences] = useState<UserPreferences>(
+    createInitialPreferences
+  );
+  const hasExplicitLocaleChoiceRef = useRef<boolean>(Boolean(getStoredLocale()));
+
+  const [aiUsage, setAiUsage] = useState<AIUsage>(DEFAULT_AI_USAGE);
+  const [notifications, setNotifications] = useState<Notification[]>([]);
   const [timelineCues, setTimelineCues] = useState<TimelineCue[]>(INITIAL_TIMELINE_CUES);
   const [copilotMessages, setCopilotMessages] =
     useState<CopilotMessage[]>(INITIAL_COPILOT_MESSAGES);
@@ -105,16 +224,25 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
   const [auditLogs, setAuditLogs] = useState<AuditLogEntry[]>(INITIAL_AUDIT_LOGS);
   const [hardwareKeys, setHardwareKeys] =
     useState<HardwareKeyDevice[]>(INITIAL_HARDWARE_KEYS);
-  const [neuralCredits, setNeuralCredits] = useState<number>(4850);
+
   const [toasts, setToasts] = useState<ToastNotification[]>([]);
   const [preferencesOpen, setPreferencesOpen] = useState(false);
   const [renderModalOpen, setRenderModalOpen] = useState(false);
   const [previewSheetOpen, setPreviewSheetOpen] = useState(false);
   const [activeRenderSpec, setActiveRenderSpec] = useState({
-    title: "Neon Horizon - 4K Master",
+    title: 'Neon Horizon - 4K Master',
     presetLabel: 'Cinematic 4K Master • ProRes 4444 XQ • Rec.2020 PQ',
     codec: '4K ProRes 4444 XQ • 00:03:45 • 2.84 GB',
   });
+
+  const language = normalizeLocale(userPreferences.language);
+  const t = getTranslations(language);
+
+  useEffect(() => {
+    if (typeof document !== 'undefined') {
+      document.documentElement.lang = language;
+    }
+  }, [language]);
 
   const pushToast = (
     title: string,
@@ -124,12 +252,92 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     const id = `toast-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
     setToasts((prev) => [...prev.slice(-3), { id, title, subtitle, tone }]);
     window.setTimeout(() => {
-      setToasts((prev) => prev.filter((t) => t.id !== id));
+      setToasts((prev) => prev.filter((item) => item.id !== id));
     }, 4200);
   };
 
   const dismissToast = (id: string) => {
-    setToasts((prev) => prev.filter((t) => t.id !== id));
+    setToasts((prev) => prev.filter((item) => item.id !== id));
+  };
+
+  const hydrateFromServer = async (token: string, targetScreen: ScreenId) => {
+    setLoadingBootstrap(true);
+    studioRepository.setAuthToken(token);
+    setAuthToken(token);
+    try {
+      const data = await studioRepository.bootstrap();
+      setCurrentUser(data.user);
+      setWorkspace(data.workspace);
+      setProjects(data.projects);
+      if (data.projects.length > 0) {
+        setActiveProjectId(data.projects[0].id);
+      }
+      setMediaAssets(data.mediaAssets);
+      setAudioTracks(data.audioTracks);
+      setVideoTracks(data.videoTracks);
+      setProjectSettingsMap(data.projectSettings);
+      setRenderJobs(data.renderJobs);
+      setAiUsage(data.aiUsage);
+      setNotifications(data.notifications);
+
+      const serverLocale = normalizeLocale(data.preferences.language);
+      const localLocale = normalizeLocale(userPreferences.language);
+      const resolvedLocale = hasExplicitLocaleChoiceRef.current ? localLocale : serverLocale;
+      const mergedPrefs: UserPreferences = {
+        ...data.preferences,
+        language: resolvedLocale,
+      };
+      setUserPreferences(mergedPrefs);
+      persistLocale(resolvedLocale);
+      if (hasExplicitLocaleChoiceRef.current && localLocale !== serverLocale) {
+        void studioRepository.savePreferences(mergedPrefs);
+      }
+
+      setTimelineCues(data.timelineCues);
+      setCopilotMessages(data.copilotMessages);
+      setCollaborators(data.collaborators);
+      setAuditLogs(data.auditLogs);
+      setHardwareKeys(data.hardwareKeys);
+      setIsAuthenticated(true);
+      setScreen(targetScreen);
+    } finally {
+      setLoadingBootstrap(false);
+    }
+  };
+
+  const signInWithCredentials = async (
+    email: string,
+    password: string,
+    target: ScreenId = 'dashboard'
+  ) => {
+    const res = await studioRepository.login(email, password);
+    await hydrateFromServer(res.token, target);
+  };
+
+  const registerAccount = async (input: {
+    email: string;
+    password: string;
+    name: string;
+    studioName: string;
+  }) => {
+    const res = await studioRepository.register(input);
+    await hydrateFromServer(res.token, 'onboarding');
+  };
+
+  const signInDemo = async (target: ScreenId = 'dashboard', email?: string) => {
+    const res = await studioRepository.loginDemoWorkspace(email);
+    await hydrateFromServer(res.token, target);
+  };
+
+  const signIn = (target: ScreenId = 'dashboard') => {
+    void signInDemo(target);
+  };
+
+  const signOut = () => {
+    void studioRepository.logout();
+    setAuthToken(null);
+    setIsAuthenticated(false);
+    setScreen('welcome');
   };
 
   const activeProject =
@@ -137,211 +345,181 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     projects.find((p) => p.status !== 'Archived') ||
     projects[0];
 
-  const signIn = (target: ScreenId = 'dashboard') => {
-    setIsAuthenticated(true);
-    setScreen(target);
+  const activeProjectSettings: ProjectSettings = projectSettingsMap[activeProject.id] || {
+    projectId: activeProject.id,
+    language: normalizeLocale(activeProject.interface_locale || activeProject.language || language),
+    interface_locale: normalizeLocale(
+      activeProject.interface_locale || activeProject.language || language
+    ),
+    song_language: activeProject.song_language || 'en',
+    lyrics_language: activeProject.lyrics_language || activeProject.song_language || 'en',
+    output_subtitle_language:
+      activeProject.output_subtitle_language || activeProject.lyrics_language || 'en',
+    multilingualPipeline: {
+      autoTranscribe: true,
+      autoTranslateSubtitles:
+        (activeProject.output_subtitle_language || 'en') !==
+        (activeProject.lyrics_language || 'en'),
+      preserveOriginalLyrics: true,
+    },
+    resolution: activeProject.resolution,
+    aspectRatio: activeProject.aspectRatio,
+    fps: activeProject.fps,
+    colorSpace: activeProject.colorSpace,
+    viewingLut: 'Alexura_CyanNoir_v2.cube',
+    defaultExportFormat: activeProject.defaultExportFormat || 'ProRes 4444 XQ • 4K HDR',
+    autosaveEnabled: activeProject.autosaveEnabled ?? true,
+    autosaveIntervalSec: activeProject.autosaveIntervalSec ?? 60,
+    autoArchiveDays: 30,
+    warningLeadDays: 14,
+    slackChannel: '#audio-post-alerts',
   };
 
-  const signOut = () => {
-    setIsAuthenticated(false);
-    setScreen('welcome');
-  };
-
-  const createProject = (input: NewProjectInput): StudioProject => {
-    const formatTag: StudioProject['formatTag'] =
-      input.aspectRatio === '9:16'
-        ? 'Social Vertical'
-        : input.aspectRatio === '2.39:1'
-          ? 'Anamorphic'
-          : input.resolution.includes('4K')
-            ? '4K HDR'
-            : '2K DCI';
-
-    const newProj: StudioProject = {
-      id: `proj-${Date.now()}`,
-      guid: `NX-${Math.floor(1000 + Math.random() * 8999)}-NEW`,
-      title: input.title || 'Untitled Master Sequence',
-      slug: input.slug || 'untitled-master-sequence',
-      paradigm: input.paradigm,
-      status: 'Active',
-      formatTag,
-      aspectRatio: input.aspectRatio,
-      resolution: input.resolution,
-      fps: input.fps,
-      bpm: input.bpm,
-      duration: input.duration,
-      audioTrack: input.audioTrack,
-      thumbnail: STUDIO_IMAGES.dashNeonHorizon,
-      updatedAt: 'Just now',
-      sizeGb: 12.4,
-      autoArchiveDaysRemaining: 30,
-      scenesCount: 8,
-      colorSpace: 'ACEScct 16-bit HDR',
-    };
-
-    setProjects((prev) => [newProj, ...prev]);
-    setActiveProjectId(newProj.id);
-    setNeuralCredits((c) => Math.max(0, c - 45));
+  const createProject = async (input: CreateProjectDTO): Promise<StudioProject> => {
+    const res = await studioRepository.createProject({
+      ...input,
+      interface_locale: input.interface_locale || language,
+    });
+    setProjects((prev) => [res.project, ...prev]);
+    setWorkspace(res.workspace);
+    setAiUsage(res.aiUsage);
+    setActiveProjectId(res.project.id);
     pushToast(
-      'Master Workspace Initialized',
-      `${newProj.title} (${newProj.aspectRatio} • ${newProj.fps})`,
+      t.toasts.projectCreatedTitle,
+      formatMessage(t.toasts.projectCreatedSub, { title: res.project.title }),
       'success'
     );
-    return newProj;
+    return res.project;
   };
 
-  const duplicateProject = (id: string) => {
-    const source = projects.find((p) => p.id === id);
-    if (!source) return;
-    const copy: StudioProject = {
-      ...source,
-      id: `proj-${Date.now()}`,
-      guid: `NX-${Math.floor(1000 + Math.random() * 8999)}-DUP`,
-      title: `${source.title} (Copy)`,
-      slug: `${source.slug}-copy`,
-      updatedAt: 'Just now',
-      status: source.status === 'Archived' ? 'Active' : source.status,
-      autoArchiveDaysRemaining: 30,
-    };
+  const renameProject = async (id: string, title: string) => {
+    const clean = title.trim();
+    if (!clean) return;
+    const updated = await studioRepository.updateProject(id, { title: clean });
+    setProjects((prev) => prev.map((p) => (p.id === id ? updated : p)));
+    pushToast(t.toasts.projectRenamedTitle, updated.title, 'success');
+  };
+
+  const updateProject = async (id: string, patch: Partial<StudioProject>) => {
+    const updated = await studioRepository.updateProject(id, patch);
+    setProjects((prev) => prev.map((p) => (p.id === id ? updated : p)));
+  };
+
+  const duplicateProject = async (id: string) => {
+    const copy = await studioRepository.duplicateProject(id);
     setProjects((prev) => [copy, ...prev]);
-    pushToast('Project Cloned', `${copy.title} created on local NVMe scratch`, 'info');
+    pushToast(t.toasts.projectDuplicatedTitle, copy.title, 'info');
   };
 
-  const archiveProject = (id: string, reason?: string) => {
+  const archiveProject = async (id: string, reason?: string) => {
     const target = projects.find((p) => p.id === id);
-    if (!target) return;
-    setProjects((prev) =>
-      prev.map((p) =>
-        p.id === id
-          ? {
-              ...p,
-              status: 'Archived',
-              archivedAt: 'Just now',
-              archiveReason: reason || 'Manual studio archive to cold vault',
-              coldVaultTier: 'Obsidian Glacier S3-Deep',
-              autoArchiveDaysRemaining: undefined,
-            }
-          : p
-      )
-    );
-    pushToast(
-      'Moved to Cold Storage Vault',
-      `${target.title} compressed (${target.sizeGb.toFixed(1)} GB reclaimed)`,
-      'info'
-    );
-  };
-
-  const restoreProject = (id: string) => {
-    const target = projects.find((p) => p.id === id);
-    if (!target) return;
-    setProjects((prev) =>
-      prev.map((p) =>
-        p.id === id
-          ? {
-              ...p,
-              status: 'Active',
-              updatedAt: 'Restored just now',
-              autoArchiveDaysRemaining: 30,
-              archivedAt: undefined,
-              archiveReason: undefined,
-            }
-          : p
-      )
-    );
-    setActiveProjectId(id);
-    pushToast(
-      'Project Restored from Obsidian Vault',
-      `${target.title} rehydrated to active NVMe timeline`,
-      'success'
-    );
-  };
-
-  const deleteProjectPermanently = (id: string) => {
-    const target = projects.find((p) => p.id === id);
-    if (!target) return;
-    setProjects((prev) => prev.filter((p) => p.id !== id));
-    pushToast(
-      'Project Permanently Purged',
-      `${target.title} erased & ${target.sizeGb.toFixed(1)} GB scratch freed`,
-      'warning'
-    );
-  };
-
-  const keepProjectActive = (id: string) => {
-    const target = projects.find((p) => p.id === id);
-    setProjects((prev) =>
-      prev.map((p) =>
-        p.id === id
-          ? { ...p, autoArchiveDaysRemaining: 30, updatedAt: 'Touched just now' }
-          : p
-      )
-    );
+    const updated = await studioRepository.archiveProject(id, reason);
+    setProjects((prev) => prev.map((p) => (p.id === id ? updated : p)));
     if (target) {
       pushToast(
-        'Inactivity Timer Reset',
-        `${target.title} extended by +30 days`,
-        'success'
+        t.toasts.projectArchivedTitle,
+        formatMessage(t.toasts.projectArchivedSub, { title: target.title }),
+        'info'
       );
     }
   };
 
-  const batchArchiveProjects = (ids: string[]) => {
-    if (ids.length === 0) return;
-    setProjects((prev) =>
-      prev.map((p) =>
-        ids.includes(p.id)
-          ? {
-              ...p,
-              status: 'Archived',
-              archivedAt: 'Just now',
-              archiveReason: 'Batch vault compression action',
-              coldVaultTier: 'Obsidian Glacier S3-Deep',
-              autoArchiveDaysRemaining: undefined,
-            }
-          : p
-      )
-    );
+  const restoreProject = async (id: string) => {
+    const updated = await studioRepository.restoreProject(id);
+    setProjects((prev) => prev.map((p) => (p.id === id ? updated : p)));
+    setActiveProjectId(id);
     pushToast(
-      `Archived ${ids.length} Studio Projects`,
-      'Assets moved to Obsidian Cold Storage Vault',
+      t.toasts.projectRestoredTitle,
+      formatMessage(t.toasts.projectRestoredSub, { title: updated.title }),
+      'success'
+    );
+  };
+
+  const deleteProjectPermanently = async (id: string) => {
+    const target = projects.find((p) => p.id === id);
+    const res = await studioRepository.deleteProject(id);
+    setProjects((prev) => prev.filter((p) => p.id !== id));
+    setWorkspace(res.workspace);
+    if (target) {
+      pushToast(
+        t.toasts.projectDeletedTitle,
+        formatMessage(t.toasts.projectDeletedSub, {
+          title: target.title,
+          size: formatDecimal(target.sizeGb, language, 1),
+        }),
+        'warning'
+      );
+    }
+  };
+
+  const keepProjectActive = async (id: string) => {
+    const updated = await studioRepository.updateProject(id, {
+      autoArchiveDaysRemaining: 30,
+    });
+    setProjects((prev) => prev.map((p) => (p.id === id ? updated : p)));
+    pushToast(t.toasts.retentionResetTitle, t.toasts.retentionResetSub, 'success');
+  };
+
+  const batchArchiveProjects = async (ids: string[]) => {
+    if (ids.length === 0) return;
+    const res = await studioRepository.batchProjects('archive', ids);
+    setProjects(res.projects);
+    setWorkspace(res.workspace);
+    pushToast(
+      formatMessage(t.toasts.batchArchivedTitle, {
+        count: formatNumber(ids.length, language),
+      }),
+      t.library.vaultBannerTitle,
       'info'
     );
   };
 
-  const batchDeleteProjects = (ids: string[]) => {
+  const batchDeleteProjects = async (ids: string[]) => {
     if (ids.length === 0) return;
-    setProjects((prev) => prev.filter((p) => !ids.includes(p.id)));
-    pushToast(`Deleted ${ids.length} Projects`, 'Local NVMe cache reclaimed', 'warning');
-  };
-
-  const toggleRenderJobPause = (id: string) => {
-    setRenderJobs((prev) =>
-      prev.map((job) => {
-        if (job.id !== id || job.status === 'Completed') return job;
-        const nextStatus = job.status === 'Paused' ? 'Rendering' : 'Paused';
-        return {
-          ...job,
-          status: nextStatus,
-          fpsSpeed: nextStatus === 'Paused' ? 'Paused' : '18.4 fps (Metal 3)',
-        };
-      })
+    const res = await studioRepository.batchProjects('delete', ids);
+    setProjects(res.projects);
+    setWorkspace(res.workspace);
+    pushToast(
+      formatMessage(t.toasts.batchDeletedTitle, {
+        count: formatNumber(ids.length, language),
+      }),
+      undefined,
+      'warning'
     );
   };
 
+  const toggleRenderJobPause = (id: string) => {
+    const target = renderJobs.find((j) => j.id === id);
+    if (!target || target.status === 'Completed') return;
+    const nextStatus = target.status === 'Paused' ? 'Rendering' : 'Paused';
+    const nextSpeed = nextStatus === 'Paused' ? 'Paused' : '18.4 fps (Metal 3)';
+    setRenderJobs((prev) =>
+      prev.map((j) => (j.id === id ? { ...j, status: nextStatus, fpsSpeed: nextSpeed } : j))
+    );
+    void studioRepository.updateRenderJob(id, { status: nextStatus, fpsSpeed: nextSpeed });
+  };
+
   const enqueueRenderJob = (projectTitle: string, sequence: string, codec: string) => {
-    const job: RenderJob = {
-      id: `job-${Date.now()}`,
-      projectTitle,
-      sequence,
-      codec,
-      progress: 12,
-      status: 'Rendering',
-      eta: '02m 15s',
-      fpsSpeed: '19.8 fps (Metal 3)',
-    };
-    setRenderJobs((prev) => [job, ...prev]);
-    setNeuralCredits((c) => Math.max(0, c - 30));
-    pushToast('Render Node Dispatched', `${projectTitle} — ${sequence}`, 'success');
+    void studioRepository
+      .createRenderJob({
+        projectId: activeProject.id,
+        projectTitle,
+        sequence,
+        codec,
+      })
+      .then((res) => {
+        setRenderJobs((prev) => [res.job, ...prev]);
+        setWorkspace(res.workspace);
+        setAiUsage(res.aiUsage);
+        pushToast(
+          t.toasts.renderQueuedTitle,
+          formatMessage(t.toasts.renderQueuedSub, { title: `${projectTitle} — ${sequence}` }),
+          'success'
+        );
+      })
+      .catch((err) => {
+        pushToast(t.feedback.retryLabel, String(err), 'error');
+      });
   };
 
   const openRenderQueueWithJob = (
@@ -361,17 +539,54 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     setRenderModalOpen(true);
   };
 
+  const uploadMediaFile = async (
+    file: File,
+    projectId?: string,
+    onProgress?: (percent: number) => void
+  ): Promise<MediaAsset> => {
+    const res = await studioRepository.uploadMedia(file, projectId, onProgress);
+    setMediaAssets((prev) => [res.asset, ...prev]);
+    setWorkspace(res.workspace);
+    pushToast(
+      t.toasts.mediaUploadedTitle,
+      formatMessage(t.toasts.mediaUploadedSub, { name: res.asset.name }),
+      'success'
+    );
+    return res.asset;
+  };
+
+  const replaceMediaFile = async (
+    assetId: string,
+    file: File,
+    onProgress?: (percent: number) => void
+  ): Promise<MediaAsset> => {
+    const res = await studioRepository.replaceMedia(assetId, file, onProgress);
+    setMediaAssets((prev) => prev.map((a) => (a.id === assetId ? res.asset : a)));
+    setWorkspace(res.workspace);
+    pushToast(
+      t.toasts.mediaReplacedTitle,
+      formatMessage(t.toasts.mediaReplacedSub, { name: res.asset.name }),
+      'success'
+    );
+    return res.asset;
+  };
+
   const addMediaAsset = (asset: Omit<MediaAsset, 'id' | 'createdAt'>) => {
     const fullAsset: MediaAsset = {
       ...asset,
       id: `asset-${Date.now()}`,
-      createdAt: 'Just now',
+      createdAt: new Date().toISOString(),
     };
     setMediaAssets((prev) => [fullAsset, ...prev]);
-    pushToast('Media Asset Ingested', `${fullAsset.name} verified & indexed`, 'success');
+    pushToast(
+      t.toasts.mediaUploadedTitle,
+      formatMessage(t.toasts.mediaUploadedSub, { name: fullAsset.name }),
+      'success'
+    );
   };
 
   const fixTranscodeAsset = (id: string) => {
+    const updatedSpec = '3840 × 1606 • 23.976p';
     setMediaAssets((prev) =>
       prev.map((a) =>
         a.id === id
@@ -379,47 +594,158 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
               ...a,
               status: 'Synced',
               errorNote: undefined,
-              durationOrRes: '3840 × 1606 • 23.976p (Conformed)',
+              durationOrRes: updatedSpec,
             }
           : a
       )
     );
-    pushToast(
-      'Frame Rate Conformed',
-      'Asset re-wrapped to 23.976 FPS CFR in ACEScct pipeline',
-      'success'
+    void studioRepository.updateMedia(id, {
+      status: 'Synced',
+      errorNote: undefined,
+      durationOrRes: updatedSpec,
+    });
+    pushToast(t.toasts.mediaReplacedTitle, updatedSpec, 'success');
+  };
+
+  const deleteMediaAsset = async (id: string) => {
+    const target = mediaAssets.find((a) => a.id === id);
+    const res = await studioRepository.deleteMedia(id);
+    setMediaAssets((prev) => prev.filter((a) => a.id !== id));
+    setWorkspace(res.workspace);
+    if (target) {
+      pushToast(t.toasts.mediaDeletedTitle, t.toasts.mediaDeletedSub, 'info');
+    }
+  };
+
+  const saveProjectSettings = async (projectId: string, settings: ProjectSettings) => {
+    const saved = await studioRepository.saveProjectSettings(projectId, {
+      ...settings,
+      interface_locale: settings.interface_locale || settings.language,
+    });
+    setProjectSettingsMap((prev) => ({ ...prev, [projectId]: saved }));
+    const nowIso = new Date().toISOString();
+    setProjects((prev) =>
+      prev.map((p) =>
+        p.id === projectId
+          ? {
+              ...p,
+              language: saved.language,
+              interface_locale: saved.interface_locale || saved.language,
+              song_language: saved.song_language,
+              lyrics_language: saved.lyrics_language,
+              output_subtitle_language: saved.output_subtitle_language,
+              resolution: saved.resolution,
+              aspectRatio: saved.aspectRatio,
+              fps: saved.fps,
+              colorSpace: saved.colorSpace,
+              defaultExportFormat: saved.defaultExportFormat,
+              autosaveEnabled: saved.autosaveEnabled,
+              autosaveIntervalSec: saved.autosaveIntervalSec,
+              updatedAt: 'Just now',
+              updatedAtIso: nowIso,
+            }
+          : p
+      )
     );
   };
 
-  const deleteMediaAsset = (id: string) => {
-    const target = mediaAssets.find((a) => a.id === id);
-    setMediaAssets((prev) => prev.filter((a) => a.id !== id));
-    if (target) {
-      pushToast('Media Unlinked', `${target.name} removed from project bin`, 'info');
+  const saveUserPreferences = async (prefs: UserPreferences) => {
+    const normalizedLang = normalizeLocale(prefs.language);
+    hasExplicitLocaleChoiceRef.current = true;
+    persistLocale(normalizedLang);
+    const nextPrefs = { ...prefs, language: normalizedLang };
+    if (isAuthenticated) {
+      const saved = await studioRepository.savePreferences(nextPrefs);
+      setUserPreferences({ ...saved, language: normalizedLang });
+    } else {
+      setUserPreferences(nextPrefs);
+    }
+  };
+
+  const setLanguage = async (
+    lang: SupportedLanguage,
+    options?: { silent?: boolean }
+  ) => {
+    const normalized = normalizeLocale(lang);
+    hasExplicitLocaleChoiceRef.current = true;
+    persistLocale(normalized);
+    if (typeof document !== 'undefined') {
+      document.documentElement.lang = normalized;
+    }
+
+    const nextPrefs = { ...userPreferences, language: normalized };
+    setUserPreferences(nextPrefs);
+
+    if (!options?.silent) {
+      const bundle = getTranslations(normalized);
+      pushToast(
+        bundle.toasts.languageUpdatedTitle,
+        formatMessage(bundle.toasts.languageUpdatedSub, {
+          language: LANGUAGE_LABELS[normalized].name,
+        }),
+        'info'
+      );
+    }
+
+    if (isAuthenticated) {
+      const saved = await studioRepository.savePreferences(nextPrefs);
+      setUserPreferences({ ...saved, language: normalized });
+    }
+  };
+
+  const markNotificationRead = async (id: string) => {
+    setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)));
+    if (isAuthenticated) {
+      await studioRepository.markNotificationRead(id);
+    }
+  };
+
+  const markAllNotificationsRead = async () => {
+    setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+    if (isAuthenticated) {
+      const updated = await studioRepository.markAllNotificationsRead();
+      setNotifications(updated);
+    }
+  };
+
+  const dismissNotification = async (id: string) => {
+    setNotifications((prev) => prev.filter((n) => n.id !== id));
+    if (isAuthenticated) {
+      await studioRepository.deleteNotification(id);
     }
   };
 
   const addTimelineCue = (cue: Omit<TimelineCue, 'id'>) => {
-    setTimelineCues((prev) => [
-      ...prev,
-      {
-        ...cue,
-        id: `cue-${Date.now()}`,
-      },
-    ]);
+    const optimistic: TimelineCue = { ...cue, id: `cue-${Date.now()}` };
+    setTimelineCues((prev) => [...prev, optimistic]);
+    if (isAuthenticated) {
+      void studioRepository.addTimelineCue(cue);
+    }
   };
 
   const appendCopilotMessage = (msg: CopilotMessage) => {
-    setCopilotMessages((prev) => [...prev, msg]);
+    setCopilotMessages((prev) => {
+      const next = [...prev, msg];
+      if (isAuthenticated) {
+        void studioRepository.updateCopilotMessages(next);
+      }
+      return next;
+    });
   };
 
   const setProposalDecision = (
     messageId: string,
     decision: 'approved' | 'declined'
   ) => {
-    setCopilotMessages((prev) =>
-      prev.map((m) => (m.id === messageId ? { ...m, proposalState: decision } : m))
-    );
+    setCopilotMessages((prev) => {
+      const next = prev.map((m) =>
+        m.id === messageId ? { ...m, proposalState: decision } : m
+      );
+      if (isAuthenticated) {
+        void studioRepository.updateCopilotMessages(next);
+      }
+      return next;
+    });
     const msg = copilotMessages.find((m) => m.id === messageId);
     if (decision === 'approved' && msg?.proposal) {
       addTimelineCue({
@@ -430,18 +756,13 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
         positionPercent: 56 + (timelineCues.length % 4) * 7,
         approved: true,
       });
-      setNeuralCredits((c) => Math.max(0, c - 15));
       pushToast(
-        'Directorial Cue Applied to Timeline',
-        `${msg.proposal.title} locked at ${msg.proposal.timecode}`,
+        t.toasts.copilotApprovedTitle,
+        `${msg.proposal.title} • ${msg.proposal.timecode}`,
         'success'
       );
     } else if (decision === 'declined') {
-      pushToast(
-        'Proposal Declined',
-        'Adjust camera or color prompt in Copilot chat to refine',
-        'info'
-      );
+      pushToast(t.toasts.copilotDeclinedTitle, t.toasts.copilotDeclinedSub, 'info');
     }
   };
 
@@ -449,10 +770,16 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     setCollaborators((prev) =>
       prev.map((c) => (c.id === id ? { ...c, ...patch } : c))
     );
+    if (isAuthenticated) {
+      void studioRepository.updateCollaborator(id, patch);
+    }
   };
 
   const appendAuditLog = (entry: Omit<AuditLogEntry, 'id'>) => {
     setAuditLogs((prev) => [{ ...entry, id: `aud-${Date.now()}` }, ...prev]);
+    if (isAuthenticated) {
+      void studioRepository.appendAuditLog(entry);
+    }
   };
 
   const addHardwareKey = (
@@ -463,18 +790,39 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
       {
         ...device,
         id: `hk-${Date.now()}`,
-        registeredAt: 'Just now',
+        registeredAt: new Date().toISOString(),
       },
     ]);
+    if (isAuthenticated) {
+      void studioRepository.addHardwareKey(device);
+    }
   };
 
-  const topUpCredits = (amount: number) => {
-    setNeuralCredits((prev) => prev + amount);
+  const topUpCredits = async (amount: number) => {
+    if (isAuthenticated) {
+      const res = await studioRepository.topUpCredits(amount);
+      setWorkspace(res.workspace);
+      setAiUsage(res.aiUsage);
+    } else {
+      setAiUsage((prev) => ({
+        ...prev,
+        creditsRemaining: prev.creditsRemaining + amount,
+      }));
+    }
     pushToast(
-      'Neural Compute Credits Added',
-      `+${amount.toLocaleString()} Metal 3 / Veo-4 render credits credited`,
+      t.topbar.credits,
+      `+${formatNumber(amount, language)} ${t.topbar.creditsPillSuffix}`,
       'success'
     );
+  };
+
+  const unreadNotificationsCount = notifications.filter((n) => !n.read).length;
+
+  const resolveMediaUrl = (url?: string) => {
+    if (!url) return undefined;
+    if (!authToken || !url.startsWith('/api/media/')) return url;
+    const sep = url.includes('?') ? '&' : '?';
+    return `${url}${sep}token=${encodeURIComponent(authToken)}`;
   };
 
   return (
@@ -483,6 +831,13 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
         screen,
         setScreen,
         isAuthenticated,
+        authToken,
+        currentUser,
+        workspace,
+        loadingBootstrap,
+        signInWithCredentials,
+        registerAccount,
+        signInDemo,
         signIn,
         signOut,
         projects,
@@ -490,6 +845,8 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
         activeProject,
         setActiveProjectId,
         createProject,
+        renameProject,
+        updateProject,
         duplicateProject,
         archiveProject,
         restoreProject,
@@ -501,9 +858,27 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
         toggleRenderJobPause,
         enqueueRenderJob,
         mediaAssets,
+        audioTracks,
+        videoTracks,
+        uploadMediaFile,
+        replaceMediaFile,
         addMediaAsset,
         fixTranscodeAsset,
         deleteMediaAsset,
+        resolveMediaUrl,
+        projectSettingsMap,
+        activeProjectSettings,
+        saveProjectSettings,
+        userPreferences,
+        saveUserPreferences,
+        language,
+        setLanguage,
+        t,
+        notifications,
+        unreadNotificationsCount,
+        markNotificationRead,
+        markAllNotificationsRead,
+        dismissNotification,
         timelineCues,
         addTimelineCue,
         copilotMessages,
@@ -515,7 +890,9 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
         appendAuditLog,
         hardwareKeys,
         addHardwareKey,
-        neuralCredits,
+        aiUsage,
+        setAiUsage,
+        neuralCredits: aiUsage.creditsRemaining,
         topUpCredits,
         toasts,
         pushToast,

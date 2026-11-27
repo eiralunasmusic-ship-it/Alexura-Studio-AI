@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { useStudio } from '../context/StudioContext';
+import { formatMessage } from '../i18n/translations';
 import type { CollaboratorMember } from '../types/studio';
+import { formatLocalizedTimestamp, formatNumber } from '../utils/format';
 
 interface OverrideModalProps {
   member: CollaboratorMember | null;
@@ -8,7 +10,7 @@ interface OverrideModalProps {
 }
 
 export function CollaboratorOverrideModal({ member, onClose }: OverrideModalProps) {
-  const { updateCollaborator, appendAuditLog, pushToast } = useStudio();
+  const { updateCollaborator, appendAuditLog, pushToast, t } = useStudio();
   const [accessLevel, setAccessLevel] = useState<CollaboratorMember['accessLevel']>(
     member?.accessLevel || 'Lead Editor'
   );
@@ -33,19 +35,19 @@ export function CollaboratorOverrideModal({ member, onClose }: OverrideModalProp
       canArchive,
     });
     appendAuditLog({
-      title: `Permission Matrix Override — ${member.name}`,
+      title: `${t.governanceModals.overrideTitle} — ${member.name}`,
       badge: accessLevel,
       badgeTone: 'primary',
       collaborator: member.name,
       authorizer: 'Elena Rostova',
       category: 'override',
-      timestamp: 'Just now',
+      timestamp: new Date().toISOString(),
       description: `${justification}. Export=${canExportMaster ? 'YES' : 'NO'}, Copilot=${canApproveCopilot ? 'YES' : 'NO'}, Vault=${canArchive ? 'YES' : 'NO'}.`,
       sig: 'SIG: 4f1a...99c2',
     });
     pushToast(
-      'Collaborator Permissions Updated',
-      `${member.name} set to ${accessLevel} (Audit Ledger Signed)`,
+      t.toasts.overrideUpdatedTitle,
+      `${member.name} → ${accessLevel}`,
       'success'
     );
     onClose();
@@ -54,19 +56,20 @@ export function CollaboratorOverrideModal({ member, onClose }: OverrideModalProp
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-surface-container-lowest/85 backdrop-blur-md p-4">
       <div className="w-full max-w-lg rounded-2xl bg-surface-container-low border border-primary/35 shadow-2xl overflow-hidden">
-        <div className="px-5 py-4 bg-surface-container border-b border-outline-variant/20 flex items-center justify-between">
-          <div>
-            <h2 className="font-headline-sm text-on-surface">
-              Collaborator Permission Override
+        <div className="px-5 py-4 bg-surface-container border-b border-outline-variant/20 flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            <h2 className="font-headline-sm text-on-surface truncate">
+              {t.governanceModals.overrideTitle}
             </h2>
-            <p className="font-label-code-sm text-[11px] text-primary">
-              {member.name} • {member.role}
+            <p className="font-label-code-sm text-[11px] text-primary truncate">
+              {formatMessage(t.governanceModals.overrideSubtitle, { name: member.name })}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg hover:bg-surface-container-high text-on-surface-variant cursor-pointer"
+            aria-label={t.common.close}
+            className="p-1.5 rounded-lg hover:bg-surface-container-high text-on-surface-variant cursor-pointer shrink-0"
           >
             <span className="material-symbols-outlined text-[20px]">close</span>
           </button>
@@ -75,7 +78,7 @@ export function CollaboratorOverrideModal({ member, onClose }: OverrideModalProp
         <div className="p-5 space-y-4">
           <div className="space-y-1.5">
             <label className="font-label-caps text-[10px] text-on-surface-variant">
-              Assigned Role Tier
+              {t.governanceModals.accessRoleLabel}
             </label>
             <select
               value={accessLevel}
@@ -95,31 +98,31 @@ export function CollaboratorOverrideModal({ member, onClose }: OverrideModalProp
           <div className="space-y-2">
             {[
               {
-                label: 'Master 4K ProRes / Dolby Vision Export',
+                label: t.governanceModals.allowExportLabel,
                 val: canExportMaster,
                 set: setCanExportMaster,
               },
               {
-                label: 'Approve AI Copilot Timeline Cues',
+                label: t.governanceModals.allowCopilotLabel,
                 val: canApproveCopilot,
                 set: setCanApproveCopilot,
               },
               {
-                label: 'Cold Vault Archive & Restore Authority',
+                label: t.governanceModals.allowArchiveLabel,
                 val: canArchive,
                 set: setCanArchive,
               },
             ].map((perm) => (
               <label
                 key={perm.label}
-                className="flex items-center justify-between p-3 rounded-xl bg-surface-container border border-outline-variant/20 cursor-pointer"
+                className="flex items-center justify-between gap-3 p-3 rounded-xl bg-surface-container border border-outline-variant/20 cursor-pointer"
               >
                 <span className="text-[13px] text-on-surface">{perm.label}</span>
                 <input
                   type="checkbox"
                   checked={perm.val}
                   onChange={(e) => perm.set(e.target.checked)}
-                  className="w-4 h-4 accent-primary"
+                  className="w-4 h-4 accent-primary shrink-0"
                 />
               </label>
             ))}
@@ -127,7 +130,7 @@ export function CollaboratorOverrideModal({ member, onClose }: OverrideModalProp
 
           <div className="space-y-1.5">
             <label className="font-label-caps text-[10px] text-on-surface-variant">
-              Cryptographic Audit Justification
+              Audit Note
             </label>
             <input
               type="text"
@@ -144,14 +147,14 @@ export function CollaboratorOverrideModal({ member, onClose }: OverrideModalProp
             onClick={onClose}
             className="px-4 py-2 rounded-lg bg-surface-container-high text-on-surface-variant text-[13px] cursor-pointer"
           >
-            Cancel
+            {t.common.cancel}
           </button>
           <button
             type="button"
             onClick={saveOverride}
             className="px-4 py-2 rounded-lg bg-primary text-on-primary font-semibold text-[13px] cursor-pointer"
           >
-            Sign & Apply Override
+            {t.governanceModals.commitRoleBtn}
           </button>
         </div>
       </div>
@@ -170,7 +173,7 @@ export function OverrideAuditLogDrawer({
   onOpenExport: () => void;
   onOpenGpg: () => void;
 }) {
-  const { auditLogs } = useStudio();
+  const { auditLogs, language, t } = useStudio();
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState<'all' | 'override' | 'routing' | 'lifecycle' | 'governance'>('all');
 
@@ -192,19 +195,20 @@ export function OverrideAuditLogDrawer({
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-surface-container-lowest/80 backdrop-blur-sm">
       <div className="w-full max-w-xl h-full bg-surface-container-low border-l border-outline-variant/30 flex flex-col shadow-2xl">
-        <div className="px-5 py-4 bg-surface-container border-b border-outline-variant/20 flex items-center justify-between">
-          <div>
-            <h2 className="font-headline-sm text-on-surface">
-              Permission Override & Vault Audit Ledger
+        <div className="px-5 py-4 bg-surface-container border-b border-outline-variant/20 flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            <h2 className="font-headline-sm text-on-surface truncate">
+              {t.governanceModals.auditLedgerTitle}
             </h2>
-            <p className="font-label-code-sm text-[11px] text-tertiary">
-              ALX-AUDIT-2025-0894 • Showing {filtered.length} of {auditLogs.length} events
+            <p className="font-label-code-sm text-[11px] text-tertiary truncate">
+              ALX-AUDIT-2025-0894 • {formatNumber(filtered.length, language)} / {formatNumber(auditLogs.length, language)}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg hover:bg-surface-container-high text-on-surface-variant cursor-pointer"
+            aria-label={t.common.close}
+            className="p-1.5 rounded-lg hover:bg-surface-container-high text-on-surface-variant cursor-pointer shrink-0"
           >
             <span className="material-symbols-outlined">close</span>
           </button>
@@ -216,7 +220,7 @@ export function OverrideAuditLogDrawer({
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search collaborator, rule, or signature..."
+            placeholder={t.library.searchPlaceholder}
             className="w-full px-3 py-2 rounded-lg bg-surface-container border border-outline-variant/30 text-[12.5px] text-on-surface focus:outline-none focus:border-primary"
           />
           <div className="flex flex-wrap gap-1.5">
@@ -232,7 +236,7 @@ export function OverrideAuditLogDrawer({
                       : 'bg-surface-container text-on-surface-variant hover:text-on-surface'
                   }`}
                 >
-                  {cat}
+                  {cat === 'all' ? t.common.all : cat}
                 </button>
               )
             )}
@@ -247,7 +251,7 @@ export function OverrideAuditLogDrawer({
               className="p-3.5 rounded-xl bg-surface-container border border-outline-variant/20 space-y-2"
             >
               <div className="flex items-start justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2 min-w-0">
                   <span className="font-headline-sm text-[13px] text-on-surface">
                     {item.title}
                   </span>
@@ -256,16 +260,16 @@ export function OverrideAuditLogDrawer({
                   </span>
                 </div>
                 <span className="font-label-code-sm text-[10.5px] text-on-surface-variant shrink-0">
-                  {item.timestamp}
+                  {formatLocalizedTimestamp(item.timestamp, language)}
                 </span>
               </div>
               <p className="font-body-sm text-on-surface-variant">{item.description}</p>
-              <div className="flex items-center justify-between font-label-code-sm text-[10.5px] text-on-surface-variant pt-1 border-t border-outline-variant/15">
-                <span>
-                  Target: <strong className="text-on-surface">{item.collaborator}</strong> •
-                  Auth: <span className="text-primary">{item.authorizer}</span>
+              <div className="flex items-center justify-between font-label-code-sm text-[10.5px] text-on-surface-variant pt-1 border-t border-outline-variant/15 gap-2">
+                <span className="truncate">
+                  <strong className="text-on-surface">{item.collaborator}</strong> •{' '}
+                  <span className="text-primary">{item.authorizer}</span>
                 </span>
-                <span className="text-tertiary">{item.sig} ✓</span>
+                <span className="text-tertiary shrink-0">{item.sig} ✓</span>
               </div>
             </div>
           ))}
@@ -278,14 +282,14 @@ export function OverrideAuditLogDrawer({
             className="px-3.5 py-2 rounded-lg bg-surface-container-high text-tertiary font-label-code-sm text-[11.5px] flex items-center gap-1.5 cursor-pointer"
           >
             <span className="material-symbols-outlined text-[16px]">terminal</span>
-            <span>Offline GPG Verify</span>
+            <span>{t.settings.teamSection.gpgVerifyBtn}</span>
           </button>
           <button
             type="button"
             onClick={onOpenExport}
             className="px-4 py-2 rounded-lg bg-primary text-on-primary font-semibold text-[12.5px] cursor-pointer"
           >
-            Export Signed Ledger
+            {t.governanceModals.downloadJsonBtn}
           </button>
         </div>
       </div>
@@ -306,7 +310,7 @@ export function AuditExportAndGpgModals({
   onCloseGpg: () => void;
   onOpenEmergency: () => void;
 }) {
-  const { activeProject, pushToast } = useStudio();
+  const { activeProject, pushToast, t } = useStudio();
   const [format, setFormat] = useState<'json' | 'csv'>('json');
 
   const jsonPreview = `{
@@ -326,19 +330,20 @@ ALX-0894-02,2025-10-23T18:42Z,Routing,Sarah Lin,Marcus Vance,3b1c90e4`;
       {exportOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-surface-container-lowest/85 backdrop-blur-md p-4">
           <div className="w-full max-w-2xl rounded-2xl bg-surface-container-low border border-primary/35 shadow-2xl overflow-hidden">
-            <div className="px-5 py-4 bg-surface-container border-b border-outline-variant/20 flex items-center justify-between">
-              <div>
-                <h2 className="font-headline-sm text-on-surface">
-                  Cryptographic Audit Ledger Export
+            <div className="px-5 py-4 bg-surface-container border-b border-outline-variant/20 flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <h2 className="font-headline-sm text-on-surface truncate">
+                  {t.governanceModals.auditLedgerTitle}
                 </h2>
-                <p className="font-label-code-sm text-[11px] text-primary">
+                <p className="font-label-code-sm text-[11px] text-primary truncate">
                   {activeProject.guid} • ALX-AUDIT-2025-0894
                 </p>
               </div>
               <button
                 type="button"
                 onClick={onCloseExport}
-                className="p-1.5 rounded-lg hover:bg-surface-container-high text-on-surface-variant cursor-pointer"
+                aria-label={t.common.close}
+                className="p-1.5 rounded-lg hover:bg-surface-container-high text-on-surface-variant cursor-pointer shrink-0"
               >
                 <span className="material-symbols-outlined">close</span>
               </button>
@@ -357,7 +362,7 @@ ALX-0894-02,2025-10-23T18:42Z,Routing,Sarah Lin,Marcus Vance,3b1c90e4`;
                 >
                   <div className="font-headline-sm text-[13px]">RFC 7159 JSON-LD</div>
                   <div className="font-label-code-sm text-[10.5px] mt-0.5">
-                    Includes Merkle tree & X.509 certs
+                    Merkle + X.509
                   </div>
                 </button>
                 <button
@@ -371,7 +376,7 @@ ALX-0894-02,2025-10-23T18:42Z,Routing,Sarah Lin,Marcus Vance,3b1c90e4`;
                 >
                   <div className="font-headline-sm text-[13px]">RFC 4180 CSV</div>
                   <div className="font-label-code-sm text-[10.5px] mt-0.5">
-                    Spreadsheet compliance ledger
+                    CSV Ledger
                   </div>
                 </button>
               </div>
@@ -390,7 +395,7 @@ ALX-0894-02,2025-10-23T18:42Z,Routing,Sarah Lin,Marcus Vance,3b1c90e4`;
                 }}
                 className="px-3 py-2 rounded-lg bg-error-container/30 text-error text-[12px] font-medium cursor-pointer"
               >
-                Primary Key Offline? Emergency Failover
+                {t.settings.teamSection.emergencyFailoverBtn}
               </button>
               <div className="flex items-center gap-2">
                 <button
@@ -398,21 +403,21 @@ ALX-0894-02,2025-10-23T18:42Z,Routing,Sarah Lin,Marcus Vance,3b1c90e4`;
                   onClick={onCloseExport}
                   className="px-4 py-2 rounded-lg bg-surface-container-high text-on-surface-variant text-[12.5px] cursor-pointer"
                 >
-                  Close
+                  {t.common.close}
                 </button>
                 <button
                   type="button"
                   onClick={() => {
                     onCloseExport();
                     pushToast(
-                      `Audit Ledger Exported (${format.toUpperCase()})`,
-                      `Saved NeonHorizon_AuditLedger.${format} • SHA-256 Validated`,
+                      t.toasts.auditExportedTitle,
+                      `${activeProject.slug}_audit.${format}`,
                       'success'
                     );
                   }}
                   className="px-4 py-2 rounded-lg bg-primary text-on-primary font-semibold text-[12.5px] cursor-pointer"
                 >
-                  Export & Sign (.{format})
+                  {t.governanceModals.downloadJsonBtn} (.{format})
                 </button>
               </div>
             </div>
@@ -423,24 +428,25 @@ ALX-0894-02,2025-10-23T18:42Z,Routing,Sarah Lin,Marcus Vance,3b1c90e4`;
       {gpgOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-surface-container-lowest/85 backdrop-blur-md p-4">
           <div className="w-full max-w-2xl rounded-2xl bg-surface-container-lowest border border-tertiary/40 shadow-2xl overflow-hidden">
-            <div className="px-5 py-4 bg-surface-container-low border-b border-outline-variant/20 flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <span className="material-symbols-outlined text-tertiary">
+            <div className="px-5 py-4 bg-surface-container-low border-b border-outline-variant/20 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span className="material-symbols-outlined text-tertiary shrink-0">
                   terminal
                 </span>
-                <div>
-                  <h2 className="font-headline-sm text-on-surface">
-                    Offline GPG Signature Verification
+                <div className="min-w-0">
+                  <h2 className="font-headline-sm text-on-surface truncate">
+                    {t.governanceModals.gpgTitle}
                   </h2>
-                  <p className="font-label-code-sm text-[11px] text-tertiary">
-                    AIR-GAPPED VERIFICATION • GnuPG v2.4.4+
+                  <p className="font-label-code-sm text-[11px] text-tertiary truncate">
+                    {t.governanceModals.gpgSubtitle}
                   </p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={onCloseGpg}
-                className="p-1.5 rounded-lg hover:bg-surface-container-high text-on-surface-variant cursor-pointer"
+                aria-label={t.common.close}
+                className="p-1.5 rounded-lg hover:bg-surface-container-high text-on-surface-variant cursor-pointer shrink-0"
               >
                 <span className="material-symbols-outlined">close</span>
               </button>
@@ -459,12 +465,16 @@ ALX-0894-02,2025-10-23T18:42Z,Routing,Sarah Lin,Marcus Vance,3b1c90e4`;
                         'gpg --verify alexura_audit_log.jsonld.asc alexura_audit_log.jsonld'
                       )
                       .catch(() => {});
-                    pushToast('GPG Command Copied', 'Ready for offline shell', 'info');
+                    pushToast(t.common.copied, 'gpg --verify', 'info');
                   }}
                   className="px-2.5 py-1 rounded bg-surface-container-high text-primary text-[11px] shrink-0 cursor-pointer"
                 >
-                  Copy
+                  {t.common.copy}
                 </button>
+              </div>
+
+              <div className="px-3 py-1.5 rounded-lg bg-tertiary/15 border border-tertiary/30 text-tertiary font-label-code-sm text-[11px] inline-block">
+                {t.governanceModals.gpgSignatureValid}
               </div>
 
               <pre className="p-4 rounded-xl bg-surface-container-low border border-outline-variant/25 font-mono text-[11px] leading-relaxed text-on-surface overflow-x-auto">
@@ -481,7 +491,7 @@ gpg: Note: Hardware token FIDO2/Ed25519-SK presence verified (YubiKey 5C NFC)`}
                 onClick={onCloseGpg}
                 className="px-5 py-2 rounded-lg bg-primary text-on-primary font-semibold text-[13px] cursor-pointer"
               >
-                Close
+                {t.common.close}
               </button>
             </div>
           </div>
@@ -502,7 +512,7 @@ export function HardwareKeyAndFailoverModals({
   failoverOpen: boolean;
   onCloseFailover: () => void;
 }) {
-  const { addHardwareKey, appendAuditLog, pushToast } = useStudio();
+  const { addHardwareKey, appendAuditLog, pushToast, t, language } = useStudio();
   const [step, setStep] = useState(1);
   const [keyLabel, setKeyLabel] = useState('YubiKey 5C Titanium (Backup)');
   const [touchConfirmed, setTouchConfirmed] = useState(false);
@@ -515,17 +525,17 @@ export function HardwareKeyAndFailoverModals({
       status: 'Backup Verified',
     });
     appendAuditLog({
-      title: 'Backup Hardware Security Key Enrolled',
-      badge: 'FIDO2 Enrolled',
+      title: t.governanceModals.registerKeyTitle,
+      badge: 'FIDO2',
       badgeTone: 'tertiary',
       collaborator: 'Elena Rostova',
       authorizer: 'Hardware Enclave',
       category: 'governance',
-      timestamp: 'Just now',
-      description: `Registered ${keyLabel} into studio signing quorum.`,
+      timestamp: new Date().toISOString(),
+      description: `${keyLabel}`,
       sig: 'SIG: 7741...f902',
     });
-    pushToast('Hardware Security Key Enrolled', `${keyLabel} active`, 'success');
+    pushToast(t.toasts.keyRegisteredTitle, keyLabel, 'success');
     setStep(1);
     setTouchConfirmed(false);
     onCloseRegister();
@@ -533,22 +543,17 @@ export function HardwareKeyAndFailoverModals({
 
   const executeFailover = () => {
     appendAuditLog({
-      title: 'Emergency Failover Export Executed',
+      title: t.governanceModals.failoverTitle,
       badge: 'YubiKey Nano YK-8821',
       badgeTone: 'error',
       collaborator: 'Elena Rostova',
       authorizer: 'Marcus Vance',
       category: 'lifecycle',
-      timestamp: 'Just now',
-      description:
-        'Ledger export co-signed via secondary hardware token YubiKey 5 Nano.',
+      timestamp: new Date().toISOString(),
+      description: 'YubiKey 5 Nano co-signed failover.',
       sig: 'SIG: 8821...4402',
     });
-    pushToast(
-      'Emergency Failover Export Succeeded',
-      'Signed with Secondary YubiKey 5 Nano (YK-8821-4402)',
-      'success'
-    );
+    pushToast(t.toasts.failoverExecutedTitle, 'YK-8821-4402', 'success');
     onCloseFailover();
   };
 
@@ -557,19 +562,24 @@ export function HardwareKeyAndFailoverModals({
       {registerOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-surface-container-lowest/85 backdrop-blur-md p-4">
           <div className="w-full max-w-md rounded-2xl bg-surface-container-low border border-primary/40 shadow-2xl overflow-hidden">
-            <div className="px-5 py-4 bg-surface-container border-b border-outline-variant/20 flex items-center justify-between">
-              <div>
-                <h2 className="font-headline-sm text-on-surface">
-                  Register Backup Hardware Security Key
+            <div className="px-5 py-4 bg-surface-container border-b border-outline-variant/20 flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <h2 className="font-headline-sm text-on-surface truncate">
+                  {t.governanceModals.registerKeyTitle}
                 </h2>
                 <p className="font-label-code-sm text-[11px] text-primary">
-                  Step {step} of 3 • FIDO2 / WebAuthn Enrollment
+                  {formatMessage(t.onboarding.stepOf, {
+                    current: formatNumber(step, language),
+                    total: formatNumber(3, language),
+                  })}{' '}
+                  • FIDO2 / WebAuthn
                 </p>
               </div>
               <button
                 type="button"
                 onClick={onCloseRegister}
-                className="p-1.5 rounded-lg hover:bg-surface-container-high text-on-surface-variant cursor-pointer"
+                aria-label={t.common.close}
+                className="p-1.5 rounded-lg hover:bg-surface-container-high text-on-surface-variant cursor-pointer shrink-0"
               >
                 <span className="material-symbols-outlined">close</span>
               </button>
@@ -584,10 +594,10 @@ export function HardwareKeyAndFailoverModals({
                     </span>
                   </div>
                   <div className="font-headline-sm text-on-surface">
-                    USB-C / NFC Hardware Token Detected
+                    FIDO2 CTAP 2.1
                   </div>
                   <p className="font-body-sm text-on-surface-variant">
-                    FIDO2 CTAP 2.1 enclave ready on Port 0x04. Proceed to verify capacitive user presence.
+                    {t.governanceModals.registerKeySubtitle}
                   </p>
                 </div>
               )}
@@ -608,24 +618,20 @@ export function HardwareKeyAndFailoverModals({
                     </span>
                   </button>
                   <div className="font-headline-sm text-on-surface">
-                    {touchConfirmed
-                      ? 'Capacitive Presence Verified ✓'
-                      : 'Tap Gold Contact on Hardware Key'}
+                    {touchConfirmed ? '✓ FIDO2' : 'FIDO2 Touch'}
                   </div>
-                  <p className="font-body-sm text-on-surface-variant">
-                    Click the sensor icon above to simulate capacitive hardware key touch.
-                  </p>
                 </div>
               )}
 
               {step === 3 && (
                 <div className="space-y-2">
                   <label className="font-label-caps text-[10px] text-on-surface-variant">
-                    Hardware Key Label
+                    {t.governanceModals.keyNicknameLabel}
                   </label>
                   <input
                     type="text"
                     value={keyLabel}
+                    placeholder={t.governanceModals.keyNicknamePlaceholder}
                     onChange={(e) => setKeyLabel(e.target.value)}
                     className="w-full px-3 py-2 rounded-lg bg-surface-container border border-outline-variant/30 text-[13px] text-on-surface"
                   />
@@ -639,7 +645,7 @@ export function HardwareKeyAndFailoverModals({
                 onClick={onCloseRegister}
                 className="px-4 py-2 rounded-lg bg-surface-container-high text-on-surface-variant text-[12.5px] cursor-pointer"
               >
-                Cancel
+                {t.common.cancel}
               </button>
               {step < 3 ? (
                 <button
@@ -648,7 +654,7 @@ export function HardwareKeyAndFailoverModals({
                   onClick={() => setStep((s) => s + 1)}
                   className="px-4 py-2 rounded-lg bg-primary text-on-primary font-semibold text-[12.5px] disabled:opacity-40 cursor-pointer"
                 >
-                  Continue →
+                  {t.common.next} →
                 </button>
               ) : (
                 <button
@@ -656,7 +662,7 @@ export function HardwareKeyAndFailoverModals({
                   onClick={completeRegistration}
                   className="px-4 py-2 rounded-lg bg-tertiary text-on-tertiary font-semibold text-[12.5px] cursor-pointer"
                 >
-                  Bind Hardware Key
+                  {t.governanceModals.registerKeyBtn}
                 </button>
               )}
             </div>
@@ -667,36 +673,40 @@ export function HardwareKeyAndFailoverModals({
       {failoverOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-surface-container-lowest/85 backdrop-blur-md p-4">
           <div className="w-full max-w-md rounded-2xl bg-surface-container-low border border-error/45 shadow-2xl overflow-hidden">
-            <div className="px-5 py-4 bg-error-container/20 border-b border-outline-variant/20 flex items-center justify-between">
-              <div>
-                <h2 className="font-headline-sm text-error">
-                  Emergency Cryptographic Failover Signing
+            <div className="px-5 py-4 bg-error-container/20 border-b border-outline-variant/20 flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <h2 className="font-headline-sm text-error truncate">
+                  {t.governanceModals.failoverTitle}
                 </h2>
-                <p className="font-label-code-sm text-[11px] text-on-surface-variant">
-                  YubiKey 5 Nano (Serial YK-8821-4402)
+                <p className="font-label-code-sm text-[11px] text-on-surface-variant truncate">
+                  {t.governanceModals.failoverSubtitle}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={onCloseFailover}
-                className="p-1.5 rounded-lg hover:bg-surface-container-high text-on-surface-variant cursor-pointer"
+                aria-label={t.common.close}
+                className="p-1.5 rounded-lg hover:bg-surface-container-high text-on-surface-variant cursor-pointer shrink-0"
               >
                 <span className="material-symbols-outlined">close</span>
               </button>
             </div>
 
             <div className="p-5 space-y-3">
+              <p className="font-body-sm text-on-surface-variant">
+                {t.governanceModals.failoverWarning}
+              </p>
               <div className="p-3 rounded-xl bg-surface-container border border-outline-variant/20 font-label-code-sm text-[11px] space-y-1.5">
                 <div className="flex justify-between">
-                  <span className="text-on-surface-variant">Hardware Slot:</span>
-                  <span className="text-secondary">PIV 9c / OpenPGP</span>
+                  <span className="text-on-surface-variant">PIV 9c / OpenPGP</span>
+                  <span className="text-secondary">YK-8821-4402</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-on-surface-variant">Quorum Authorizer:</span>
-                  <span className="text-tertiary">Marcus Vance (Post TD)</span>
+                  <span className="text-on-surface-variant">Quorum</span>
+                  <span className="text-tertiary">Marcus Vance</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-on-surface-variant">Merkle Root:</span>
+                  <span className="text-on-surface-variant">Merkle</span>
                   <span className="text-primary">7f83b1657ff1fc53...</span>
                 </div>
               </div>
@@ -708,14 +718,14 @@ export function HardwareKeyAndFailoverModals({
                 onClick={onCloseFailover}
                 className="px-4 py-2 rounded-lg bg-surface-container-high text-on-surface-variant text-[12.5px] cursor-pointer"
               >
-                Cancel Failover
+                {t.common.cancel}
               </button>
               <button
                 type="button"
                 onClick={executeFailover}
                 className="px-4 py-2 rounded-lg bg-error text-on-error font-semibold text-[12.5px] cursor-pointer"
               >
-                Simulate Touch & Authorize Export
+                {t.governanceModals.failoverExecuteBtn}
               </button>
             </div>
           </div>
