@@ -1,6 +1,12 @@
 import { useEffect, useState } from 'react';
 import { WorkstationTabBar } from '../components/WorkstationTabBar';
 import { useStudio } from '../context/StudioContext';
+import { formatMessage, LANGUAGE_LABELS } from '../i18n/translations';
+import {
+  CREATIVE_LANGUAGE_CODES,
+  OUTPUT_SUBTITLE_LANGUAGE_CODES,
+} from '../schemas/settings.schema';
+import { formatDecimal, formatNumber, formatPercent } from '../utils/format';
 
 interface PitchNote {
   id: string;
@@ -82,7 +88,16 @@ const INITIAL_LYRICS: LyricCueItem[] = [
 ];
 
 export function LyricsPitchView() {
-  const { activeProject, setScreen, pushToast } = useStudio();
+  const {
+    activeProject,
+    activeProjectSettings,
+    saveProjectSettings,
+    updateProject,
+    setScreen,
+    pushToast,
+    t,
+    language,
+  } = useStudio();
 
   const [isPlaying, setIsPlaying] = useState(false);
   const [loopActive, setLoopActive] = useState(true);
@@ -125,6 +140,29 @@ export function LyricsPitchView() {
     );
   };
 
+  const resolveCreativeLabel = (code: string | null | undefined, forLyrics = false) => {
+    if (!code || code === 'none') {
+      return forLyrics ? t.creativeLanguages.instrumental : t.creativeLanguages.none;
+    }
+    if (code in t.creativeLanguages) {
+      return t.creativeLanguages[code as keyof typeof t.creativeLanguages];
+    }
+    return code;
+  };
+
+  const handleCreativeLanguageChange = (
+    field: 'song_language' | 'lyrics_language' | 'output_subtitle_language',
+    value: string
+  ) => {
+    void updateProject(activeProject.id, { [field]: value });
+    void saveProjectSettings(activeProject.id, {
+      ...activeProjectSettings,
+      [field]: value,
+    });
+  };
+
+  const subtitleLabel = resolveCreativeLabel(activeProject.output_subtitle_language);
+
   const handleExportSrt = () => {
     const srtContent = lyrics
       .map(
@@ -140,8 +178,11 @@ export function LyricsPitchView() {
     a.click();
     URL.revokeObjectURL(url);
     pushToast(
-      'Subtitles Exported (.SRT)',
-      `${lyrics.length} SMPTE-aligned lyric cues saved cleanly`,
+      t.lyrics.srtExportedTitle,
+      formatMessage(t.lyrics.srtExportedSub, {
+        count: formatNumber(lyrics.length, language),
+        lang: subtitleLabel,
+      }),
       'success'
     );
   };
@@ -154,24 +195,100 @@ export function LyricsPitchView() {
       text: 'Synthwave horizon burning bright',
     };
     setLyrics((prev) => [...prev, nextCue]);
-    pushToast('Lyric Cue Staged', 'Whisper v3 timestamp locked at 00:01:34:04', 'info');
+    pushToast(t.lyrics.cueStagedTitle, t.lyrics.cueStagedSub, 'info');
   };
 
   return (
     <div className="p-4 sm:p-6 lg:p-8 max-w-[1440px] mx-auto space-y-5">
       <WorkstationTabBar />
 
+      {/* Independent Project Multilingual Pipeline Strip */}
+      <section className="bg-surface-container-low rounded-2xl p-4 border border-outline-variant/25 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="material-symbols-outlined text-[18px] text-secondary shrink-0">
+              translate
+            </span>
+            <h2 className="font-headline-sm text-on-surface truncate">
+              {t.lyrics.languageContextTitle}
+            </h2>
+          </div>
+          <span className="px-2.5 py-1 rounded bg-primary/15 text-primary font-label-code-sm border border-primary/25 shrink-0">
+            {formatMessage(t.lyrics.uiIndependentBadge, {
+              locale: LANGUAGE_LABELS[language].code,
+            })}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <label className="flex flex-col gap-1">
+            <span className="font-label-caps text-[10px] text-on-surface-variant">
+              {t.lyrics.vocalLangLabel}
+            </span>
+            <select
+              value={activeProject.song_language}
+              onChange={(e) => handleCreativeLanguageChange('song_language', e.target.value)}
+              className="px-3 py-2 rounded-xl bg-surface-container-lowest border border-outline-variant/25 text-on-surface text-[13px] focus:outline-none focus:border-primary"
+            >
+              {CREATIVE_LANGUAGE_CODES.map((code) => (
+                <option key={code} value={code}>
+                  {t.creativeLanguages[code]}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label className="flex flex-col gap-1">
+            <span className="font-label-caps text-[10px] text-on-surface-variant">
+              {t.lyrics.lyricsLangLabel}
+            </span>
+            <select
+              value={activeProject.lyrics_language}
+              onChange={(e) => handleCreativeLanguageChange('lyrics_language', e.target.value)}
+              className="px-3 py-2 rounded-xl bg-surface-container-lowest border border-outline-variant/25 text-on-surface text-[13px] focus:outline-none focus:border-primary"
+            >
+              {OUTPUT_SUBTITLE_LANGUAGE_CODES.map((code) => (
+                <option key={code} value={code}>
+                  {code === 'none'
+                    ? t.creativeLanguages.instrumental
+                    : t.creativeLanguages[code]}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label className="flex flex-col gap-1">
+            <span className="font-label-caps text-[10px] text-on-surface-variant">
+              {t.lyrics.subtitleTargetLabel}
+            </span>
+            <select
+              value={activeProject.output_subtitle_language}
+              onChange={(e) =>
+                handleCreativeLanguageChange('output_subtitle_language', e.target.value)
+              }
+              className="px-3 py-2 rounded-xl bg-surface-container-lowest border border-outline-variant/25 text-on-surface text-[13px] focus:outline-none focus:border-primary"
+            >
+              {OUTPUT_SUBTITLE_LANGUAGE_CODES.map((code) => (
+                <option key={code} value={code}>
+                  {t.creativeLanguages[code]}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+      </section>
+
       {/* 1. Vocal Telemetry & Transport Header */}
       <section className="flex flex-col gap-3 bg-surface-container rounded-2xl p-4 border border-outline-variant/20 shadow-md">
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
             <span className="w-2 h-2 rounded-full bg-tertiary shrink-0 animate-pulse" />
             <span className="font-label-code-sm text-on-surface-variant truncate">
-              F# MIN • 432Hz Tuned • 99.4% Vocal Iso • {activeProject.title}
+              F# MIN • 432Hz • {formatPercent(99.4, language)} • {activeProject.title}
             </span>
           </div>
           <span className="font-label-caps text-tertiary bg-tertiary/15 px-2.5 py-0.5 rounded shrink-0">
-            WHISPER v3 SYNC
+            {t.lyrics.whisperSyncBadge}
           </span>
         </div>
 
@@ -181,7 +298,7 @@ export function LyricsPitchView() {
               type="button"
               onClick={() => setIsPlaying((p) => !p)}
               className="w-9 h-9 rounded-lg bg-primary-container text-on-primary-container flex items-center justify-center active:scale-95 transition-transform shadow-sm cursor-pointer"
-              aria-label={isPlaying ? 'Pause vocal audition' : 'Play vocal audition'}
+              aria-label={isPlaying ? t.lyrics.pauseAuditionAria : t.lyrics.playAuditionAria}
             >
               <span
                 className="material-symbols-outlined text-[20px]"
@@ -197,7 +314,7 @@ export function LyricsPitchView() {
                 setPlayheadPct(0);
               }}
               className="w-9 h-9 rounded-lg bg-surface-container-high text-on-surface-variant hover:text-on-surface flex items-center justify-center active:scale-95 transition-transform cursor-pointer"
-              aria-label="Stop"
+              aria-label={t.lyrics.stopAria}
             >
               <span
                 className="material-symbols-outlined text-[18px]"
@@ -214,7 +331,7 @@ export function LyricsPitchView() {
                   ? 'bg-secondary-container text-on-secondary-container'
                   : 'bg-surface-container-high text-on-surface-variant'
               }`}
-              aria-label="Loop phrase"
+              aria-label={t.lyrics.loopAria}
             >
               <span className="material-symbols-outlined text-[18px]">repeat</span>
             </button>
@@ -224,8 +341,8 @@ export function LyricsPitchView() {
             <span className="font-label-code-lg text-primary tracking-wider tabular-nums">
               00:01:{(18 + Math.round((playheadPct / 100) * 14)).toString().padStart(2, '0')}:18
             </span>
-            <span className="font-label-code-sm text-outline">
-              / 00:03:45:00 • {activeProject.bpm}.0 BPM
+            <span className="font-label-code-sm text-outline tabular-nums">
+              / 00:03:45:00 • {formatNumber(activeProject.bpm, language)} BPM
             </span>
           </div>
         </div>
@@ -282,12 +399,12 @@ export function LyricsPitchView() {
         <div className="xl:col-span-7 space-y-4">
           <section className="flex flex-col bg-surface-container rounded-2xl p-4 gap-3 border border-outline-variant/20 shadow-md">
             <div className="flex items-center justify-between flex-wrap gap-2">
-              <div className="flex items-center gap-2">
-                <span className="material-symbols-outlined text-[17px] text-secondary">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="material-symbols-outlined text-[17px] text-secondary shrink-0">
                   piano
                 </span>
-                <span className="font-label-caps text-on-surface">
-                  PITCH &amp; PHONEME ROLL
+                <span className="font-label-caps text-on-surface truncate">
+                  {t.lyrics.pitchRollHeading}
                 </span>
               </div>
 
@@ -296,7 +413,7 @@ export function LyricsPitchView() {
                   type="button"
                   onClick={() => shiftSelectedNote(-1)}
                   className="px-2 py-0.5 rounded bg-surface-container-high hover:bg-surface-container-highest text-on-surface font-label-code-sm cursor-pointer"
-                  title="Shift selected syllable up +1 semitone"
+                  title={t.lyrics.shiftUpTitle}
                 >
                   +1 ST
                 </button>
@@ -304,12 +421,12 @@ export function LyricsPitchView() {
                   type="button"
                   onClick={() => shiftSelectedNote(1)}
                   className="px-2 py-0.5 rounded bg-surface-container-high hover:bg-surface-container-highest text-on-surface font-label-code-sm cursor-pointer"
-                  title="Shift selected syllable down -1 semitone"
+                  title={t.lyrics.shiftDownTitle}
                 >
                   -1 ST
                 </button>
                 <span className="font-label-code-sm text-secondary bg-secondary/15 px-2 py-0.5 rounded">
-                  NEURAL PITCH: {scaleLock ? 'ON' : 'FREE'}
+                  {t.lyrics.neuralPitchLabel}: {scaleLock ? t.renderModal.onLabel : t.lyrics.freeMode}
                 </span>
               </div>
             </div>
@@ -422,11 +539,13 @@ export function LyricsPitchView() {
           <section className="flex flex-col gap-3">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div className="bg-surface-container rounded-xl p-3 border border-outline-variant/20 flex flex-col gap-1.5">
-                <span className="font-label-caps text-on-surface-variant">RETUNE</span>
+                <span className="font-label-caps text-on-surface-variant">{t.lyrics.retuneLabel}</span>
                 <div className="flex items-baseline justify-between">
-                  <span className="font-label-code-lg text-primary">{retuneMs} ms</span>
+                  <span className="font-label-code-lg text-primary tabular-nums">
+                    {formatNumber(retuneMs, language)} ms
+                  </span>
                   <span className="font-label-code-sm text-outline">
-                    {retuneMs < 8 ? 'Hard' : 'Smooth'}
+                    {retuneMs < 8 ? t.lyrics.hardLabel : t.lyrics.smoothLabel}
                   </span>
                 </div>
                 <input
@@ -434,35 +553,42 @@ export function LyricsPitchView() {
                   min={0}
                   max={50}
                   value={retuneMs}
+                  aria-label={t.lyrics.retuneLabel}
                   onChange={(e) => setRetuneMs(Number(e.target.value))}
                   className="w-full h-1.5 bg-surface-container-lowest rounded-full appearance-none cursor-pointer accent-primary"
                 />
               </div>
 
               <div className="bg-surface-container rounded-xl p-3 border border-outline-variant/20 flex flex-col gap-1.5">
-                <span className="font-label-caps text-on-surface-variant">HUMANIZE</span>
+                <span className="font-label-caps text-on-surface-variant">{t.lyrics.humanizeLabel}</span>
                 <div className="flex items-baseline justify-between">
-                  <span className="font-label-code-lg text-secondary">{humanizePct}%</span>
-                  <span className="font-label-code-sm text-outline">Natural</span>
+                  <span className="font-label-code-lg text-secondary tabular-nums">
+                    {formatPercent(humanizePct, language)}
+                  </span>
+                  <span className="font-label-code-sm text-outline">{t.lyrics.naturalLabel}</span>
                 </div>
                 <input
                   type="range"
                   min={0}
                   max={100}
                   value={humanizePct}
+                  aria-label={t.lyrics.humanizeLabel}
                   onChange={(e) => setHumanizePct(Number(e.target.value))}
                   className="w-full h-1.5 bg-surface-container-lowest rounded-full appearance-none cursor-pointer accent-secondary"
                 />
               </div>
 
               <div className="bg-surface-container rounded-xl p-3 border border-outline-variant/20 flex flex-col gap-1.5">
-                <span className="font-label-caps text-on-surface-variant">FORMANT</span>
+                <span className="font-label-caps text-on-surface-variant">{t.lyrics.formantLabel}</span>
                 <div className="flex items-baseline justify-between">
-                  <span className="font-label-code-lg text-tertiary">
-                    {formantSt >= 0 ? `+${formantSt.toFixed(1)}` : formantSt.toFixed(1)} st
+                  <span className="font-label-code-lg text-tertiary tabular-nums">
+                    {formantSt >= 0
+                      ? `+${formatDecimal(formantSt, language, 1)}`
+                      : formatDecimal(formantSt, language, 1)}{' '}
+                    st
                   </span>
                   <span className="font-label-code-sm text-outline">
-                    {formantSt >= 0 ? 'Bright' : 'Warm'}
+                    {formantSt >= 0 ? t.lyrics.brightLabel : t.lyrics.warmLabel}
                   </span>
                 </div>
                 <input
@@ -471,6 +597,7 @@ export function LyricsPitchView() {
                   max={3}
                   step={0.1}
                   value={formantSt}
+                  aria-label={t.lyrics.formantLabel}
                   onChange={(e) => setFormantSt(Number(e.target.value))}
                   className="w-full h-1.5 bg-surface-container-lowest rounded-full appearance-none cursor-pointer accent-tertiary"
                 />
@@ -489,7 +616,7 @@ export function LyricsPitchView() {
                 }`}
               >
                 <span className="material-symbols-outlined text-[14px]">lock</span>
-                <span>Scale Lock: F#m</span>
+                <span>{t.lyrics.scaleLockBtn}</span>
               </button>
               <button
                 type="button"
@@ -501,7 +628,7 @@ export function LyricsPitchView() {
                 }`}
               >
                 <span className="material-symbols-outlined text-[14px]">waves</span>
-                <span>Vibrato Smooth</span>
+                <span>{t.lyrics.vibratoSmoothBtn}</span>
               </button>
               <button
                 type="button"
@@ -515,7 +642,7 @@ export function LyricsPitchView() {
                 <span className="material-symbols-outlined text-[14px]">
                   face_retouching_natural
                 </span>
-                <span>Lip-Sync Bind</span>
+                <span>{t.lyrics.lipSyncBindBtn}</span>
               </button>
             </div>
           </section>
@@ -526,21 +653,21 @@ export function LyricsPitchView() {
           <section className="flex flex-col gap-3">
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <span className="font-label-caps text-on-surface-variant">
-                TIME-SYNCED LYRICS
+                {t.lyrics.timeSyncedHeading}
               </span>
-              <div className="flex items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-1.5">
                 <button
                   type="button"
                   onClick={() =>
                     pushToast(
-                      'Whisper v3 Forced Alignment Complete',
-                      '±4 ms syllable onset accuracy verified',
+                      t.lyrics.realignToastTitle,
+                      t.lyrics.realignToastSub,
                       'success'
                     )
                   }
                   className="px-2.5 py-1 rounded bg-surface-container-high hover:bg-surface-container-highest text-on-surface-variant font-label-code-sm cursor-pointer"
                 >
-                  Re-Align Lyrics
+                  {t.lyrics.realignBtn}
                 </button>
                 <button
                   type="button"
@@ -551,14 +678,14 @@ export function LyricsPitchView() {
                   }}
                   className="px-2.5 py-1 rounded bg-surface-container-high hover:bg-surface-container-highest text-on-surface-variant font-label-code-sm cursor-pointer"
                 >
-                  Edit Text
+                  {t.lyrics.editTextBtn}
                 </button>
                 <button
                   type="button"
                   onClick={handleAddCue}
                   className="px-2.5 py-1 rounded bg-surface-container-high hover:bg-surface-container-highest text-primary font-label-code-sm cursor-pointer"
                 >
-                  + Add Cue
+                  {t.lyrics.addCueBtn}
                 </button>
               </div>
             </div>
@@ -589,7 +716,8 @@ export function LyricsPitchView() {
                       <div className="flex items-center gap-1 bg-tertiary/15 text-tertiary px-2 py-0.5 rounded-full">
                         <span className="w-1.5 h-1.5 rounded-full bg-tertiary animate-pulse" />
                         <span className="font-label-caps">
-                          Lip-Sync: {lipSyncBind ? 'Active' : 'Paused'}
+                          {t.lyrics.lipSyncStatusPrefix}:{' '}
+                          {lipSyncBind ? t.common.active : t.lyrics.pausedLabel}
                         </span>
                       </div>
                     ) : (
@@ -598,7 +726,9 @@ export function LyricsPitchView() {
                           line.status === 'UPCOMING' ? 'text-secondary' : 'text-outline'
                         }`}
                       >
-                        {line.status}
+                        {line.status === 'PLAYED'
+                          ? t.lyrics.playedStatus
+                          : t.lyrics.upcomingStatus}
                       </span>
                     )}
                   </div>
@@ -623,7 +753,7 @@ export function LyricsPitchView() {
                         }}
                         className="px-2.5 py-1.5 rounded-lg bg-primary text-on-primary text-[11px] font-semibold cursor-pointer"
                       >
-                        Save
+                        {t.common.save}
                       </button>
                     </div>
                   ) : (
@@ -665,21 +795,21 @@ export function LyricsPitchView() {
             </div>
           </section>
 
-          <section className="flex items-center gap-2.5 pt-1">
+          <section className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 pt-1">
             <button
               type="button"
               onClick={() => {
                 pushToast(
-                  'Lyrics & Vocal Pitch Synced to Timeline',
-                  'Track A1 kinetic typography locked to SMPTE cues',
+                  t.lyrics.syncToastTitle,
+                  t.lyrics.syncToastSub,
                   'success'
                 );
                 setScreen('timeline');
               }}
-              className="flex-1 h-11 rounded-xl bg-primary-container text-on-primary-container font-headline-sm flex items-center justify-center gap-1.5 active:scale-[0.98] transition-transform shadow-[0_0_16px_rgba(120,169,255,0.3)] cursor-pointer"
+              className="flex-1 h-11 px-3 rounded-xl bg-primary-container text-on-primary-container font-headline-sm flex items-center justify-center gap-1.5 active:scale-[0.98] transition-transform shadow-[0_0_16px_rgba(120,169,255,0.3)] cursor-pointer"
             >
-              <span className="material-symbols-outlined text-[18px]">sync</span>
-              <span>Sync Lyrics to Timeline</span>
+              <span className="material-symbols-outlined text-[18px] shrink-0">sync</span>
+              <span className="truncate">{t.lyrics.syncToTimelineBtn}</span>
             </button>
             <button
               type="button"
@@ -687,7 +817,7 @@ export function LyricsPitchView() {
               className="h-11 px-4 rounded-xl bg-surface-container-high hover:bg-surface-container-highest text-on-surface font-body-medium flex items-center justify-center gap-1.5 active:scale-[0.98] transition-transform shrink-0 border border-outline-variant/25 cursor-pointer"
             >
               <span className="material-symbols-outlined text-[18px]">subtitles</span>
-              <span>Export .SRT / .LRC</span>
+              <span>{t.lyrics.exportSrtLrcBtn}</span>
             </button>
           </section>
         </div>

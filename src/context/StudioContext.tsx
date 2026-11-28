@@ -21,6 +21,14 @@ import {
 } from '../i18n/translations';
 import { studioRepository } from '../repositories/apiRepository';
 import type { CreateProjectDTO } from '../repositories/types';
+import {
+  toCanonicalMediaAsset,
+  toCanonicalProject,
+  toCanonicalRenderJob,
+  type CanonicalMediaAsset,
+  type CanonicalProject,
+  type CanonicalRenderJob,
+} from '../types/canonical';
 import type {
   AIUsage,
   AuditLogEntry,
@@ -42,6 +50,13 @@ import type {
   VideoTrack,
   Workspace,
 } from '../types/studio';
+import { onAuthStateChanged } from 'firebase/auth';
+import {
+  getFirebaseClient,
+  signInWithGooglePopup,
+  signOutFirebase,
+  testFirestoreConnection,
+} from '../lib/firebase';
 import { formatDecimal, formatNumber } from '../utils/format';
 
 const DEFAULT_USER: User = {
@@ -104,12 +119,15 @@ interface StudioContextValue {
     studioName: string;
   }) => Promise<void>;
   signInDemo: (target?: ScreenId, email?: string) => Promise<void>;
+  signInWithGoogle: (target?: ScreenId) => Promise<void>;
   signIn: (target?: ScreenId) => void;
   signOut: () => void;
 
   projects: StudioProject[];
+  canonicalProjects: CanonicalProject[];
   activeProjectId: string;
   activeProject: StudioProject;
+  activeCanonicalProject: CanonicalProject;
   setActiveProjectId: (id: string) => void;
   createProject: (input: CreateProjectDTO) => Promise<StudioProject>;
   renameProject: (id: string, title: string) => Promise<void>;
@@ -123,10 +141,12 @@ interface StudioContextValue {
   batchDeleteProjects: (ids: string[]) => Promise<void>;
 
   renderJobs: RenderJob[];
+  canonicalRenderJobs: CanonicalRenderJob[];
   toggleRenderJobPause: (id: string) => void;
   enqueueRenderJob: (projectTitle: string, sequence: string, codec: string) => void;
 
   mediaAssets: MediaAsset[];
+  canonicalMediaAssets: CanonicalMediaAsset[];
   audioTracks: AudioTrack[];
   videoTracks: VideoTrack[];
   uploadMediaFile: (
@@ -244,6 +264,39 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     }
   }, [language]);
 
+  useEffect(() => {
+    if (typeof window === 'undefined' || import.meta.env.MODE === 'test') return;
+    let unsubscribe: (() => void) | undefined;
+    try {
+      const { auth, configured } = getFirebaseClient();
+      if (!configured || !auth) return;
+      void testFirestoreConnection();
+      unsubscribe = onAuthStateChanged(auth, (fbUser) => {
+        if (!fbUser) return;
+        void fbUser
+          .getIdToken()
+          .then((idToken) => hydrateFromServer(idToken, screen === 'welcome' ? 'dashboard' : screen))
+          .catch(() => {});
+      });
+    } catch {
+      // Ignore in test environments without browser Firebase SDK support
+    }
+    return () => {
+      unsubscribe?.();
+    };
+  }, []);
+
+  const toastTimersRef = useRef<number[]>([]);
+
+  useEffect(() => {
+    return () => {
+      for (const timerId of toastTimersRef.current) {
+        window.clearTimeout(timerId);
+      }
+      toastTimersRef.current = [];
+    };
+  }, []);
+
   const pushToast = (
     title: string,
     subtitle?: string,
@@ -251,9 +304,11 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
   ) => {
     const id = `toast-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
     setToasts((prev) => [...prev.slice(-3), { id, title, subtitle, tone }]);
-    window.setTimeout(() => {
+    const timerId = window.setTimeout(() => {
+      toastTimersRef.current = toastTimersRef.current.filter((tId) => tId !== timerId);
       setToasts((prev) => prev.filter((item) => item.id !== id));
     }, 4200);
+    toastTimersRef.current.push(timerId);
   };
 
   const dismissToast = (id: string) => {
@@ -329,12 +384,19 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     await hydrateFromServer(res.token, target);
   };
 
+  const signInWithGoogle = async (target: ScreenId = 'dashboard') => {
+    const { idToken } = await signInWithGooglePopup();
+    await studioRepository.loginWithFirebaseIdToken(idToken);
+    await hydrateFromServer(idToken, target);
+  };
+
   const signIn = (target: ScreenId = 'dashboard') => {
     void signInDemo(target);
   };
 
   const signOut = () => {
     void studioRepository.logout();
+    void signOutFirebase().catch(() => {});
     setAuthToken(null);
     setIsAuthenticated(false);
     setScreen('welcome');
@@ -343,7 +405,8 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
   const activeProject =
     projects.find((p) => p.id === activeProjectId) ||
     projects.find((p) => p.status !== 'Archived') ||
-    projects[0];
+    projects[0] ||
+    INITIAL_PROJECTS[0];
 
   const activeProjectSettings: ProjectSettings = projectSettingsMap[activeProject.id] || {
     projectId: activeProject.id,
@@ -629,18 +692,19 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
         p.id === projectId
           ? {
               ...p,
-              language: saved.language,
-              interface_locale: saved.interface_locale || saved.language,
-              song_language: saved.song_language,
-              lyrics_language: saved.lyrics_language,
-              output_subtitle_language: saved.output_subtitle_language,
-              resolution: saved.resolution,
-              aspectRatio: saved.aspectRatio,
-              fps: saved.fps,
-              colorSpace: saved.colorSpace,
-              defaultExportFormat: saved.defaultExportFormat,
-              autosaveEnabled: saved.autosaveEnabled,
-              autosaveIntervalSec: saved.autosaveIntervalSec,
+              language: saved.language || p.language,
+              interface_locale: saved.interface_locale || saved.language || p.interface_locale,
+              song_language: saved.song_language || p.song_language,
+              lyrics_language: saved.lyrics_language || p.lyrics_language,
+              output_subtitle_language:
+                saved.output_subtitle_language || p.output_subtitle_language,
+              resolution: saved.resolution || p.resolution,
+              aspectRatio: saved.aspectRatio || p.aspectRatio,
+              fps: saved.fps || p.fps,
+              colorSpace: saved.colorSpace || p.colorSpace,
+              defaultExportFormat: saved.defaultExportFormat || p.defaultExportFormat,
+              autosaveEnabled: saved.autosaveEnabled ?? p.autosaveEnabled,
+              autosaveIntervalSec: saved.autosaveIntervalSec ?? p.autosaveIntervalSec,
               updatedAt: 'Just now',
               updatedAtIso: nowIso,
             }
@@ -838,11 +902,21 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
         signInWithCredentials,
         registerAccount,
         signInDemo,
+        signInWithGoogle,
         signIn,
         signOut,
         projects,
+        canonicalProjects: projects.map((p) =>
+          toCanonicalProject(p, projectSettingsMap[p.id], currentUser.id, workspace.id)
+        ),
         activeProjectId,
         activeProject,
+        activeCanonicalProject: toCanonicalProject(
+          activeProject,
+          activeProjectSettings,
+          currentUser.id,
+          workspace.id
+        ),
         setActiveProjectId,
         createProject,
         renameProject,
@@ -855,9 +929,11 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
         batchArchiveProjects,
         batchDeleteProjects,
         renderJobs,
+        canonicalRenderJobs: renderJobs.map((j) => toCanonicalRenderJob(j, activeProject.id)),
         toggleRenderJobPause,
         enqueueRenderJob,
         mediaAssets,
+        canonicalMediaAssets: mediaAssets.map((a) => toCanonicalMediaAsset(a, activeProject.id)),
         audioTracks,
         videoTracks,
         uploadMediaFile,

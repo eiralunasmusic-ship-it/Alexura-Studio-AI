@@ -298,11 +298,16 @@ export function DashboardView() {
                     {project.audioTrack}
                   </p>
                   <div className="flex flex-wrap items-center gap-1.5 mt-2 font-label-code-sm text-[10px] text-on-surface-variant">
-                    <span className="px-1.5 py-0.5 rounded bg-surface-container border border-outline-variant/20">
-                      {t.library.songLangShort}: {project.song_language}
+                    <span className="px-1.5 py-0.5 rounded bg-surface-container border border-outline-variant/20 truncate max-w-[140px]">
+                      {t.library.songLangShort}:{' '}
+                      {t.creativeLanguages[project.song_language as keyof typeof t.creativeLanguages] ||
+                        project.song_language}
                     </span>
-                    <span className="px-1.5 py-0.5 rounded bg-surface-container border border-outline-variant/20">
-                      {t.library.subLangShort}: {project.output_subtitle_language}
+                    <span className="px-1.5 py-0.5 rounded bg-surface-container border border-outline-variant/20 truncate max-w-[140px]">
+                      {t.library.subLangShort}:{' '}
+                      {t.creativeLanguages[
+                        project.output_subtitle_language as keyof typeof t.creativeLanguages
+                      ] || project.output_subtitle_language}
                     </span>
                   </div>
                 </div>
@@ -382,7 +387,7 @@ export function DashboardView() {
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2 font-label-code-sm text-[11px] text-on-surface-variant">
-            <span>{activeProject.bpm} BPM • 24-bit / 96 kHz</span>
+            <span>{formatNumber(activeProject.bpm, language)} BPM • 24-bit / 96 kHz</span>
             <span className="text-tertiary">-11.4 LUFS</span>
             <button
               type="button"
@@ -414,7 +419,7 @@ export function DashboardView() {
                 onClick={() =>
                   enqueueRenderJob(
                     activeProject.title,
-                    'Master Timeline Pass',
+                    t.dashboard.renderPipeline,
                     'ProRes 4444 XQ • 4K'
                   )
                 }

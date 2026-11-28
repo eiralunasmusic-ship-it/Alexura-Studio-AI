@@ -66,6 +66,19 @@ class ApiStudioRepository implements IStudioRepository {
     return res;
   }
 
+  async loginWithFirebaseIdToken(
+    idToken: string
+  ): Promise<{ user: User; workspace: Workspace }> {
+    studioApiClient.setAuthToken(idToken);
+    return studioApiClient.request<{ user: User; workspace: Workspace }>(
+      '/api/auth/firebase',
+      {
+        method: 'POST',
+        body: JSON.stringify({ idToken }),
+      }
+    );
+  }
+
   async logout(): Promise<void> {
     await studioApiClient.request('/api/auth/logout', { method: 'POST' }).catch(() => {});
     studioApiClient.setAuthToken(null);
@@ -137,11 +150,19 @@ class ApiStudioRepository implements IStudioRepository {
   }
 
   async savePreferences(prefs: UserPreferences): Promise<UserPreferences> {
+    const payload = {
+      language: prefs.language,
+      gpuAcceleration: prefs.gpuAcceleration,
+      proxyResolution: prefs.proxyResolution,
+      audioBuffer: prefs.audioBuffer,
+      timecodeFormat: prefs.timecodeFormat,
+      autosaveDefault: prefs.autosaveDefault,
+    };
     const res = await studioApiClient.request<{ preferences: UserPreferences }>(
       '/api/preferences',
       {
-        method: 'PUT',
-        body: JSON.stringify(prefs),
+        method: 'PATCH',
+        body: JSON.stringify(payload),
       }
     );
     return res.preferences;

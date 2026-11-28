@@ -1,61 +1,58 @@
 import { useEffect, useState } from 'react';
 import { WorkstationTabBar } from '../components/WorkstationTabBar';
 import { useStudio } from '../context/StudioContext';
+import { formatMessage } from '../i18n/translations';
+import { formatDecimal, formatNumber } from '../utils/format';
 
-interface FxNode {
+type NodeKind = 'optical' | 'shifter' | 'glitch' | 'bloom' | 'flare';
+type CurvePresetKey = 'punchy' | 'smooth' | 'strobe' | 'cyber';
+
+interface FxNodeState {
   id: string;
-  name: string;
-  bus: string;
+  kind: NodeKind;
   accent: 'primary' | 'secondary' | 'tertiary';
   active: boolean;
-  paramA?: { label: string; value: number; min: number; max: number; suffix: string };
-  paramB?: { label: string; value: number; min: number; max: number; suffix: string };
-  badgeParam?: { label: string; value: string };
+  paramA?: { value: number; min: number; max: number; suffix: string };
+  paramB?: { value: number; min: number; max: number; suffix: string };
 }
 
-const INITIAL_FX_NODES: FxNode[] = [
+const INITIAL_FX_NODES: FxNodeState[] = [
   {
     id: 'fx-optical',
-    name: 'Optical Flow 60p',
-    bus: 'Master Bus',
+    kind: 'optical',
     accent: 'primary',
     active: true,
-    paramA: { label: 'Smoothness', value: 84, min: 0, max: 100, suffix: '%' },
-    paramB: { label: 'Motion Blur', value: 40, min: 0, max: 100, suffix: '%' },
+    paramA: { value: 84, min: 0, max: 100, suffix: '%' },
+    paramB: { value: 40, min: 0, max: 100, suffix: '%' },
   },
   {
     id: 'fx-shifter',
-    name: 'Beat Shifter 1/4',
-    bus: 'Drums & Kick',
+    kind: 'shifter',
     accent: 'secondary',
     active: true,
-    paramA: { label: 'Threshold', value: -6, min: -24, max: 0, suffix: ' dB' },
-    badgeParam: { label: 'Warp Curve', value: 'Exponential' },
+    paramA: { value: -6, min: -24, max: 0, suffix: ' dB' },
   },
   {
     id: 'fx-glitch',
-    name: 'Glitch Shutter',
-    bus: 'FX & Risers',
+    kind: 'glitch',
     accent: 'tertiary',
     active: true,
-    badgeParam: { label: 'Rate', value: '1/16 Sync' },
-    paramB: { label: 'Chromatic Split', value: 12, min: 0, max: 32, suffix: 'px' },
+    paramB: { value: 12, min: 0, max: 32, suffix: 'px' },
   },
   {
     id: 'fx-bloom',
-    name: 'Volumetric Bloom',
-    bus: 'Synths & Harmony',
+    kind: 'bloom',
     accent: 'primary',
     active: false,
-    paramA: { label: 'Glow Radius', value: 65, min: 0, max: 100, suffix: '%' },
+    paramA: { value: 65, min: 0, max: 100, suffix: '%' },
   },
 ];
 
 const CAMERA_CURVES: Record<
-  'Punchy Kick' | 'Smooth Drift' | 'Strobe Cut' | 'Cyber Warp',
+  CurvePresetKey,
   { path: string; dots: [number, number][] }
 > = {
-  'Punchy Kick': {
+  punchy: {
     path: 'M0,70 C30,70 50,18 80,18 C110,18 130,64 160,44 C190,24 210,12 240,26 C270,40 290,68 320,68',
     dots: [
       [80, 18],
@@ -63,7 +60,7 @@ const CAMERA_CURVES: Record<
       [240, 26],
     ],
   },
-  'Smooth Drift': {
+  smooth: {
     path: 'M0,58 C55,58 75,32 120,30 C165,28 195,52 240,42 C275,34 295,48 320,46',
     dots: [
       [80, 38],
@@ -71,7 +68,7 @@ const CAMERA_CURVES: Record<
       [240, 42],
     ],
   },
-  'Strobe Cut': {
+  strobe: {
     path: 'M0,72 L40,72 L42,16 L80,16 L82,66 L160,66 L162,14 L240,14 L242,68 L320,68',
     dots: [
       [80, 16],
@@ -79,7 +76,7 @@ const CAMERA_CURVES: Record<
       [240, 14],
     ],
   },
-  'Cyber Warp': {
+  cyber: {
     path: 'M0,66 Q40,12 80,44 T160,22 T240,56 T320,28',
     dots: [
       [80, 44],
@@ -90,15 +87,14 @@ const CAMERA_CURVES: Record<
 };
 
 export function FxBeatsView() {
-  const { activeProject, setScreen, pushToast } = useStudio();
+  const { activeProject, setScreen, pushToast, t, language } = useStudio();
 
   const [isPlaying, setIsPlaying] = useState(true);
   const [loopOn, setLoopOn] = useState(true);
   const [beatLock, setBeatLock] = useState(true);
   const [playheadPct, setPlayheadPct] = useState(58);
-  const [nodes, setNodes] = useState<FxNode[]>(INITIAL_FX_NODES);
-  const [curvePreset, setCurvePreset] =
-    useState<keyof typeof CAMERA_CURVES>('Punchy Kick');
+  const [nodes, setNodes] = useState<FxNodeState[]>(INITIAL_FX_NODES);
+  const [curvePreset, setCurvePreset] = useState<CurvePresetKey>('punchy');
 
   useEffect(() => {
     if (!isPlaying) return;
@@ -129,20 +125,64 @@ export function FxBeatsView() {
   };
 
   const handleAddFx = () => {
-    const newNode: FxNode = {
-      id: `fx-${Date.now()}`,
-      name: 'Anamorphic Flare Pulse',
-      bus: 'Drop Transients',
+    const newNode: FxNodeState = {
+      id: `fx-flare-${Date.now()}`,
+      kind: 'flare',
       accent: 'secondary',
       active: true,
-      paramA: { label: 'Flare Streak', value: 72, min: 0, max: 100, suffix: '%' },
-      badgeParam: { label: 'Sync', value: '1/8 Dotted' },
+      paramA: { value: 72, min: 0, max: 100, suffix: '%' },
     };
     setNodes((prev) => [...prev, newNode]);
-    pushToast('Neural FX Node Added', 'Anamorphic Flare Pulse bound to Drop Transients', 'success');
+    pushToast(t.fxBeats.addFxToastTitle, t.fxBeats.addFxToastSub, 'success');
+  };
+
+  const resolveNodeCopy = (kind: NodeKind) => {
+    const items = t.fxBeats.nodeItems;
+    switch (kind) {
+      case 'optical':
+        return {
+          name: items.opticalName,
+          bus: items.opticalBus,
+          paramALabel: items.opticalParamA,
+          paramBLabel: items.opticalParamB,
+        };
+      case 'shifter':
+        return {
+          name: items.shifterName,
+          bus: items.shifterBus,
+          paramALabel: items.shifterParamA,
+          badgeLabel: items.shifterBadgeLabel,
+          badgeVal: items.shifterBadgeVal,
+        };
+      case 'glitch':
+        return {
+          name: items.glitchName,
+          bus: items.glitchBus,
+          badgeLabel: items.glitchBadgeLabel,
+          badgeVal: items.glitchBadgeVal,
+          paramBLabel: items.glitchParamB,
+        };
+      case 'bloom':
+        return {
+          name: items.bloomName,
+          bus: items.bloomBus,
+          paramALabel: items.bloomParamA,
+        };
+      case 'flare':
+        return {
+          name: items.flareName,
+          bus: items.flareBus,
+          paramALabel: items.flareParamA,
+          badgeLabel: items.flareBadgeLabel,
+          badgeVal: items.flareBadgeVal,
+        };
+    }
   };
 
   const currentCurve = CAMERA_CURVES[curvePreset];
+  const presetLabel = t.fxBeats.curvePresets[curvePreset];
+  const barNumber = 32 + Math.floor(playheadPct / 25);
+  const beatNumber = ((playheadPct % 25) / 25) * 4 + 1;
 
   return (
     <div className="p-4 sm:p-6 lg:p-8 max-w-[1440px] mx-auto space-y-5">
@@ -154,7 +194,10 @@ export function FxBeatsView() {
           <div className="flex items-center gap-2 min-w-0">
             <span className="w-2 h-2 rounded-full bg-tertiary animate-pulse shrink-0" />
             <span className="font-label-code-sm text-on-surface-variant truncate">
-              {activeProject.bpm}.0 BPM • 4/4 BEAT GRID • 1/16 QUANTIZE • {activeProject.title}
+              {formatMessage(t.fxBeats.beatGridMeta, {
+                bpm: formatNumber(activeProject.bpm, language),
+              })}{' '}
+              • {activeProject.title}
             </span>
           </div>
           <button
@@ -166,7 +209,7 @@ export function FxBeatsView() {
                 : 'bg-surface-container-highest text-on-surface-variant'
             }`}
           >
-            BEAT LOCK: {beatLock ? 'ON' : 'OFF'}
+            {t.fxBeats.beatLockLabel}: {beatLock ? t.renderModal.onLabel : t.renderModal.offLabel}
           </button>
         </div>
 
@@ -176,7 +219,7 @@ export function FxBeatsView() {
               <button
                 type="button"
                 onClick={() => setIsPlaying((p) => !p)}
-                aria-label="Play or Pause"
+                aria-label={isPlaying ? t.timeline.pauseBtn : t.timeline.playBtn}
                 className="w-9 h-9 rounded-lg bg-primary text-on-primary flex items-center justify-center shadow-sm active:scale-95 transition-transform cursor-pointer"
               >
                 <span
@@ -189,7 +232,7 @@ export function FxBeatsView() {
               <button
                 type="button"
                 onClick={() => setLoopOn((l) => !l)}
-                aria-label="Toggle Loop"
+                aria-label={t.lyrics.loopAria}
                 className={`w-9 h-9 rounded-lg flex items-center justify-center active:scale-95 transition-transform cursor-pointer ${
                   loopOn
                     ? 'bg-surface-container-high text-primary border border-primary/30'
@@ -204,9 +247,11 @@ export function FxBeatsView() {
               <span className="font-label-code-lg text-primary tracking-wider tabular-nums">
                 00:01:{(20 + Math.round((playheadPct / 100) * 12)).toString().padStart(2, '0')}:18
               </span>
-              <span className="font-label-code-sm text-on-surface-variant">
-                BAR {32 + Math.floor(playheadPct / 25)} • BEAT{' '}
-                {(((playheadPct % 25) / 25) * 4 + 1).toFixed(1)}
+              <span className="font-label-code-sm text-on-surface-variant tabular-nums">
+                {formatMessage(t.fxBeats.barBeatReadout, {
+                  bar: formatNumber(barNumber, language),
+                  beat: formatDecimal(beatNumber, language, 1),
+                })}
               </span>
             </div>
           </div>
@@ -225,13 +270,13 @@ export function FxBeatsView() {
           >
             <div className="flex items-center justify-between mb-1.5">
               <span className="px-1.5 py-0.5 rounded bg-primary/20 text-primary font-label-code-sm">
-                KICK
+                {t.fxBeats.kickLabel}
               </span>
               <span className="px-1.5 py-0.5 rounded bg-secondary/20 text-secondary font-label-code-sm">
-                SNARE
+                {t.fxBeats.snareLabel}
               </span>
               <span className="px-1.5 py-0.5 rounded bg-tertiary/20 text-tertiary font-label-code-sm">
-                DROP
+                {t.fxBeats.dropLabel}
               </span>
             </div>
             <div className="relative h-14 w-full flex items-center">
@@ -282,10 +327,12 @@ export function FxBeatsView() {
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
               <h2 className="font-label-caps text-on-surface-variant truncate">
-                NEURAL FX MATRIX
+                {t.fxBeats.matrixHeading}
               </h2>
-              <span className="px-2 py-0.5 rounded bg-secondary/15 text-secondary font-label-code-sm shrink-0">
-                {activeCount} ACTIVE NODES
+              <span className="px-2 py-0.5 rounded bg-secondary/15 text-secondary font-label-code-sm shrink-0 tabular-nums">
+                {formatMessage(t.fxBeats.activeNodesCount, {
+                  count: formatNumber(activeCount, language),
+                })}
               </span>
             </div>
             <button
@@ -294,12 +341,13 @@ export function FxBeatsView() {
               className="px-2.5 py-1 rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-primary font-label-code-sm flex items-center gap-1 active:scale-95 transition-transform shrink-0 cursor-pointer"
             >
               <span className="material-symbols-outlined text-[14px]">add</span>
-              <span>Add FX</span>
+              <span>{t.fxBeats.addFxBtn}</span>
             </button>
           </div>
 
           <div className="space-y-2.5">
             {nodes.map((node) => {
+              const copy = resolveNodeCopy(node.kind);
               const dotClass =
                 node.accent === 'primary'
                   ? 'bg-primary'
@@ -328,7 +376,7 @@ export function FxBeatsView() {
                         }`}
                       />
                       <span className="font-headline-sm text-on-surface truncate">
-                        {node.name}
+                        {copy.name}
                       </span>
                     </div>
 
@@ -340,11 +388,12 @@ export function FxBeatsView() {
                             : 'bg-surface-container-high text-on-surface-variant'
                         }`}
                       >
-                        {node.bus}
+                        {copy.bus}
                       </span>
                       <button
                         type="button"
                         aria-pressed={node.active}
+                        aria-label={copy.name}
                         onClick={() => toggleNode(node.id)}
                         className={`w-10 h-5 rounded-full p-0.5 flex items-center transition-colors cursor-pointer ${
                           node.active
@@ -358,14 +407,14 @@ export function FxBeatsView() {
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                    {node.paramA && (
+                    {node.paramA && copy.paramALabel && (
                       <div className="flex flex-col gap-1">
                         <div className="flex justify-between font-label-code-sm">
                           <span className="text-on-surface-variant">
-                            {node.paramA.label}
+                            {copy.paramALabel}
                           </span>
                           <span className="text-primary font-medium tabular-nums">
-                            {node.paramA.value}
+                            {formatNumber(node.paramA.value, language)}
                             {node.paramA.suffix}
                           </span>
                         </div>
@@ -374,6 +423,7 @@ export function FxBeatsView() {
                           min={node.paramA.min}
                           max={node.paramA.max}
                           value={node.paramA.value}
+                          aria-label={copy.paramALabel}
                           onChange={(e) =>
                             updateParam(node.id, 'paramA', Number(e.target.value))
                           }
@@ -382,14 +432,14 @@ export function FxBeatsView() {
                       </div>
                     )}
 
-                    {node.paramB && (
+                    {node.paramB && copy.paramBLabel && (
                       <div className="flex flex-col gap-1">
                         <div className="flex justify-between font-label-code-sm">
                           <span className="text-on-surface-variant">
-                            {node.paramB.label}
+                            {copy.paramBLabel}
                           </span>
                           <span className="text-tertiary font-medium tabular-nums">
-                            {node.paramB.value}
+                            {formatNumber(node.paramB.value, language)}
                             {node.paramB.suffix}
                           </span>
                         </div>
@@ -398,6 +448,7 @@ export function FxBeatsView() {
                           min={node.paramB.min}
                           max={node.paramB.max}
                           value={node.paramB.value}
+                          aria-label={copy.paramBLabel}
                           onChange={(e) =>
                             updateParam(node.id, 'paramB', Number(e.target.value))
                           }
@@ -406,13 +457,13 @@ export function FxBeatsView() {
                       </div>
                     )}
 
-                    {node.badgeParam && (
+                    {copy.badgeLabel && copy.badgeVal && (
                       <div className="flex flex-col gap-1">
                         <span className="font-label-code-sm text-on-surface-variant">
-                          {node.badgeParam.label}
+                          {copy.badgeLabel}
                         </span>
                         <span className="px-2 py-1 rounded bg-surface-container-high text-on-surface font-label-code-sm text-center">
-                          {node.badgeParam.value}
+                          {copy.badgeVal}
                         </span>
                       </div>
                     )}
@@ -427,10 +478,12 @@ export function FxBeatsView() {
         <div className="xl:col-span-5 space-y-4">
           <section className="bg-surface-container rounded-2xl p-4 border border-outline-variant/20 shadow-md flex flex-col gap-3">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="font-label-caps text-on-surface-variant">
-                CAMERA DOLLY &amp; ZOOM ENVELOPE
+              <h2 className="font-label-caps text-on-surface-variant truncate">
+                {t.fxBeats.dollyEnvelopeHeading}
               </h2>
-              <span className="font-label-code-sm text-primary">4-BEAT CYCLE</span>
+              <span className="font-label-code-sm text-primary shrink-0">
+                {t.fxBeats.fourBeatCycle}
+              </span>
             </div>
 
             <div className="relative bg-surface-container-lowest rounded-xl p-3">
@@ -502,61 +555,65 @@ export function FxBeatsView() {
                 />
               </svg>
               <div className="flex justify-between px-1 font-label-code-sm text-on-surface-variant">
-                <span>BEAT 1</span>
-                <span>BEAT 2</span>
-                <span>BEAT 3</span>
-                <span>BEAT 4</span>
+                {[1, 2, 3, 4].map((step) => (
+                  <span key={step}>
+                    {formatMessage(t.fxBeats.beatStepLabel, {
+                      step: formatNumber(step, language),
+                    })}
+                  </span>
+                ))}
               </div>
             </div>
 
             <div className="flex flex-wrap gap-2 pt-1">
-              {(Object.keys(CAMERA_CURVES) as (keyof typeof CAMERA_CURVES)[]).map(
-                (preset) => (
-                  <button
-                    key={preset}
-                    type="button"
-                    onClick={() => setCurvePreset(preset)}
-                    className={`px-3 py-1.5 rounded-full font-label-code-sm transition-colors cursor-pointer ${
-                      curvePreset === preset
-                        ? 'bg-primary text-on-primary font-semibold'
-                        : 'bg-surface-container-high text-on-surface-variant hover:text-on-surface'
-                    }`}
-                  >
-                    {preset}
-                  </button>
-                )
-              )}
+              {(Object.keys(CAMERA_CURVES) as CurvePresetKey[]).map((presetKey) => (
+                <button
+                  key={presetKey}
+                  type="button"
+                  onClick={() => setCurvePreset(presetKey)}
+                  className={`px-3 py-1.5 rounded-full font-label-code-sm transition-colors cursor-pointer ${
+                    curvePreset === presetKey
+                      ? 'bg-primary text-on-primary font-semibold'
+                      : 'bg-surface-container-high text-on-surface-variant hover:text-on-surface'
+                  }`}
+                >
+                  {t.fxBeats.curvePresets[presetKey]}
+                </button>
+              ))}
             </div>
           </section>
 
-          <section className="flex items-center gap-2.5">
+          <section className="flex flex-wrap sm:flex-nowrap items-center gap-2.5">
             <button
               type="button"
               onClick={() => {
                 pushToast(
-                  'FX Matrix Applied to Timeline',
-                  `${activeCount} neural modifiers + ${curvePreset} camera envelope synced`,
+                  t.fxBeats.applyToastTitle,
+                  formatMessage(t.fxBeats.applyToastSub, {
+                    count: formatNumber(activeCount, language),
+                    preset: presetLabel,
+                  }),
                   'success'
                 );
                 setScreen('timeline');
               }}
-              className="flex-1 h-11 rounded-xl bg-primary text-on-primary font-headline-sm shadow-lg active:scale-95 transition-transform flex items-center justify-center gap-1.5 cursor-pointer"
+              className="flex-1 h-11 px-3 rounded-xl bg-primary text-on-primary font-headline-sm shadow-lg active:scale-95 transition-transform flex items-center justify-center gap-1.5 cursor-pointer"
             >
-              <span className="material-symbols-outlined text-[18px]">bolt</span>
-              <span>Apply FX to Timeline</span>
+              <span className="material-symbols-outlined text-[18px] shrink-0">bolt</span>
+              <span className="truncate">{t.fxBeats.applyShortBtn}</span>
             </button>
             <button
               type="button"
               onClick={() =>
                 pushToast(
-                  'FX & Beat Preset Saved',
-                  `"${curvePreset}" rig saved to Alexura Preset Vault`,
+                  t.fxBeats.savePresetToastTitle,
+                  formatMessage(t.fxBeats.savePresetToastSub, { preset: presetLabel }),
                   'success'
                 )
               }
-              className="h-11 px-4 rounded-xl bg-surface-container-high hover:bg-surface-container-highest text-on-surface font-headline-sm active:scale-95 transition-transform border border-outline-variant/25 cursor-pointer"
+              className="h-11 px-4 rounded-xl bg-surface-container-high hover:bg-surface-container-highest text-on-surface font-headline-sm active:scale-95 transition-transform border border-outline-variant/25 cursor-pointer shrink-0"
             >
-              Save Preset
+              {t.fxBeats.savePresetBtn}
             </button>
           </section>
         </div>

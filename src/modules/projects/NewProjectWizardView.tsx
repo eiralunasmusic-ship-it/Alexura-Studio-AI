@@ -14,7 +14,10 @@ export function NewProjectWizardView() {
   return (
     <ProjectWizard
       defaultLanguage={language}
+      locale={language}
       labels={t.wizard}
+      creativeLanguages={t.creativeLanguages}
+      validationMessages={t.validation}
       onUploadAudio={(file, onProgress) => uploadMediaFile(file, undefined, onProgress)}
       resolveMediaUrl={resolveMediaUrl}
       onCreateProject={async (input) => {

@@ -10,6 +10,7 @@ import { Button } from '../../components/buttons/Button';
 import { PageHeader } from '../../components/layout/PageHeader';
 import { STUDIO_IMAGES } from '../../data/studioMockData';
 import { useStudio } from '../../hooks/useStudio';
+import { formatMessage } from '../../i18n/translations';
 import { validateRenameTitle } from '../../schemas/project.schema';
 import { validateProjectSettings } from '../../schemas/settings.schema';
 import type { CollaboratorMember, ProjectSettings, UserPreferences } from '../../types/studio';
@@ -24,6 +25,7 @@ export function ProjectSettingsView() {
     renameProject,
     userPreferences,
     saveUserPreferences,
+    setLanguage,
     collaborators,
     hardwareKeys,
     pushToast,
@@ -32,13 +34,13 @@ export function ProjectSettingsView() {
   } = useStudio();
 
   const NAV_ITEMS: { id: SettingsCategory; label: string; icon: string }[] = [
-    { id: 'identity', label: 'Identity & Language', icon: 'badge' },
-    { id: 'canvas', label: 'Canvas & Timebase', icon: 'aspect_ratio' },
-    { id: 'color', label: 'Color Science', icon: 'palette' },
-    { id: 'export', label: 'Export & Render', icon: 'movie_edit' },
-    { id: 'lifecycle', label: 'Autosave & Lifecycle', icon: 'auto_delete' },
+    { id: 'identity', label: t.settings.categories.identity, icon: 'badge' },
+    { id: 'canvas', label: t.settings.categories.video, icon: 'aspect_ratio' },
+    { id: 'color', label: t.settings.categories.color, icon: 'palette' },
+    { id: 'export', label: t.settings.defaultExportLabel, icon: 'movie_edit' },
+    { id: 'lifecycle', label: t.settings.categories.lifecycle, icon: 'auto_delete' },
     { id: 'preferences', label: t.settings.userPreferencesTab, icon: 'tune' },
-    { id: 'permissions', label: 'Permissions & Keys', icon: 'verified_user' },
+    { id: 'permissions', label: t.settings.categories.team, icon: 'verified_user' },
   ];
 
   const [category, setCategory] = useState<SettingsCategory>('identity');
@@ -67,8 +69,8 @@ export function ProjectSettingsView() {
   }, [userPreferences]);
 
   const handleSaveSettings = async () => {
-    const titleValidation = validateRenameTitle(projectTitle);
-    const settingsValidation = validateProjectSettings(settingsDraft);
+    const titleValidation = validateRenameTitle(projectTitle, t.validation);
+    const settingsValidation = validateProjectSettings(settingsDraft, t.validation);
     const mergedErrors = {
       ...titleValidation.errors,
       ...settingsValidation.errors,
@@ -87,30 +89,34 @@ export function ProjectSettingsView() {
       }
       await saveProjectSettings(activeProject.id, {
         ...settingsDraft,
+        interface_locale: settingsDraft.language,
         projectId: activeProject.id,
       });
       await saveUserPreferences(prefsDraft);
+      if (prefsDraft.language !== userPreferences.language) {
+        await setLanguage(prefsDraft.language, { silent: true });
+      }
 
       appendAuditLog({
-        title: 'Project & User Configuration Saved',
+        title: t.toasts.settingsSavedTitle,
         badge: `${settingsDraft.aspectRatio} • ${settingsDraft.fps}`,
         badgeTone: 'primary',
         collaborator: 'Elena Rostova',
         authorizer: 'Elena Rostova',
         category: 'lifecycle',
-        timestamp: 'Just now',
-        description: `Persisted ${cleanTitle} (${settingsDraft.defaultExportFormat}, Autosave: ${settingsDraft.autosaveEnabled ? `${settingsDraft.autosaveIntervalSec}s` : 'Off'}).`,
+        timestamp: new Date().toISOString(),
+        description: `${cleanTitle} (${settingsDraft.defaultExportFormat})`,
         sig: 'SIG: 5c1d...8e01',
       });
       pushToast(
-        'Settings Persisted to Server',
-        `${activeProject.guid} • ${settingsDraft.defaultExportFormat}`,
+        t.toasts.settingsSavedTitle,
+        formatMessage(t.toasts.settingsSavedSub, { title: cleanTitle }),
         'success'
       );
     } catch (err) {
       pushToast(
-        'Save Failed',
-        err instanceof Error ? err.message : 'Unable to save settings',
+        t.toasts.settingsErrorTitle,
+        err instanceof Error ? err.message : t.toasts.settingsErrorTitle,
         'error'
       );
     } finally {
@@ -123,6 +129,7 @@ export function ProjectSettingsView() {
       <PageHeader
         eyebrow={t.settings.eyebrow}
         title={`${t.settings.titlePrefix} — ${activeProject.title}`}
+        subtitle={t.settings.subtitle}
         actions={
           <>
             <Button
@@ -131,7 +138,7 @@ export function ProjectSettingsView() {
               leftIcon="history"
               onClick={() => setAuditDrawerOpen(true)}
             >
-              Audit Log Drawer
+              {t.settings.teamSection.exportLedgerBtn}
             </Button>
             <Button
               variant="primary"
@@ -148,7 +155,7 @@ export function ProjectSettingsView() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <aside className="lg:col-span-3 space-y-4">
           <nav
-            aria-label="Project settings sections"
+            aria-label={t.settings.eyebrow}
             className="p-2 rounded-2xl bg-surface-container-low border border-outline-variant/25 space-y-1"
           >
             {NAV_ITEMS.map((item) => {
@@ -165,10 +172,10 @@ export function ProjectSettingsView() {
                       : 'text-on-surface-variant hover:bg-surface-container hover:text-on-surface border border-transparent'
                   )}
                 >
-                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                  <span className="material-symbols-outlined text-[18px] shrink-0" aria-hidden="true">
                     {item.icon}
                   </span>
-                  <span>{item.label}</span>
+                  <span className="truncate">{item.label}</span>
                 </button>
               );
             })}
@@ -178,28 +185,28 @@ export function ProjectSettingsView() {
             <div className="aspect-video relative">
               <StudioImage
                 src={STUDIO_IMAGES.settingsReelSnapshot}
-                alt="Reel 04 Master Snapshot"
+                alt={activeProject.title}
                 className="w-full h-full object-cover"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-surface-container-lowest/90 via-transparent to-transparent" />
               <div className="absolute bottom-2.5 left-3 right-3 font-label-code-sm text-[10.5px] text-on-surface flex justify-between">
-                <span>MASTER SNAPSHOT</span>
+                <span>{t.sidebar.activeMaster}</span>
                 <span className="text-tertiary">{activeProject.guid}</span>
               </div>
             </div>
             <div className="p-3 font-label-code-sm text-[11px] text-on-surface-variant space-y-1">
-              <div className="flex justify-between">
-                <span>Geometry:</span>
-                <span className="text-primary">
+              <div className="flex justify-between gap-2">
+                <span>{t.settings.aspectRatioLabel}:</span>
+                <span className="text-primary truncate">
                   {settingsDraft.aspectRatio} • {settingsDraft.fps}
                 </span>
               </div>
-              <div className="flex justify-between">
-                <span>Autosave:</span>
+              <div className="flex justify-between gap-2">
+                <span>{t.settings.autosaveEnabled}:</span>
                 <span className="text-tertiary">
                   {settingsDraft.autosaveEnabled
-                    ? `Every ${settingsDraft.autosaveIntervalSec}s`
-                    : 'Manual'}
+                    ? `${settingsDraft.autosaveIntervalSec}s`
+                    : t.common.disabled}
                 </span>
               </div>
             </div>
@@ -215,6 +222,9 @@ export function ProjectSettingsView() {
             preferences={prefsDraft}
             collaborators={collaborators}
             hardwareKeys={hardwareKeys}
+            bundle={t.settings}
+            creativeLanguages={t.creativeLanguages}
+            commonLabels={t.common}
             labels={{
               languageLabel: t.settings.languageLabel,
               aspectRatioLabel: t.settings.aspectRatioLabel,
@@ -237,9 +247,12 @@ export function ProjectSettingsView() {
             onChangeSettings={(patch) =>
               setSettingsDraft((prev) => ({ ...prev, ...patch }))
             }
-            onChangePreferences={(patch) =>
-              setPrefsDraft((prev) => ({ ...prev, ...patch }))
-            }
+            onChangePreferences={(patch) => {
+              setPrefsDraft((prev) => ({ ...prev, ...patch }));
+              if (patch.language) {
+                void setLanguage(patch.language, { silent: true });
+              }
+            }}
             onEditOverride={(col) => setOverrideMember(col)}
             onOpenExportLedger={() => setExportModalOpen(true)}
             onOpenEmergencyFailover={() => setFailoverOpen(true)}

@@ -1,0 +1,196 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Authenticated Alexura Studio user profile.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "email": { "type": "string", "format": "email", "maxLength": 254 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "studioName": { "type": "string", "maxLength": 120 },
+        "role": { "type": "string", "maxLength": 64 },
+        "initials": { "type": "string", "maxLength": 8 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "name", "createdAt"]
+    },
+    "Workspace": {
+      "title": "Workspace",
+      "description": "Studio creative workspace isolating projects and storage quotas.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "nodeRegion": { "type": "string", "maxLength": 64 },
+        "storageLimitGb": { "type": "number" },
+        "storageUsedGb": { "type": "number" },
+        "creditsRemaining": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "ownerId", "createdAt"]
+    },
+    "WorkspaceMember": {
+      "title": "WorkspaceMember",
+      "description": "Membership role assignment linking a user to a workspace.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "workspaceId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "role": { "type": "string", "enum": ["owner", "admin", "editor", "viewer"] },
+        "joinedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "workspaceId", "userId", "role", "joinedAt"]
+    },
+    "Project": {
+      "title": "Project",
+      "description": "Music video production project with independent interface and creative languages.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "workspaceId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "description": { "type": "string", "maxLength": 2000 },
+        "status": {
+          "type": "string",
+          "enum": ["draft", "uploading", "ready", "processing", "completed", "failed", "archived"]
+        },
+        "interfaceLocale": { "type": "string", "enum": ["fr", "en", "zh-CN"] },
+        "songLanguage": { "type": "string", "maxLength": 32 },
+        "lyricsLanguage": { "type": "string", "maxLength": 32 },
+        "outputSubtitleLanguage": { "type": "string", "maxLength": 32 },
+        "aspectRatio": { "type": "string", "maxLength": 16 },
+        "resolution": { "type": "string", "maxLength": 32 },
+        "bpm": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "workspaceId", "title", "status", "createdAt", "updatedAt"]
+    },
+    "ProjectSettings": {
+      "title": "ProjectSettings",
+      "description": "Per-project rendering, multilingual pipeline, and archival policy.",
+      "type": "object",
+      "properties": {
+        "projectId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "interfaceLocale": { "type": "string", "enum": ["fr", "en", "zh-CN"] },
+        "songLanguage": { "type": "string", "maxLength": 32 },
+        "lyricsLanguage": { "type": "string", "maxLength": 32 },
+        "outputSubtitleLanguage": { "type": "string", "maxLength": 32 },
+        "aspectRatio": { "type": "string", "enum": ["16:9", "9:16", "1:1"] },
+        "resolution": { "type": "string", "enum": ["1080p", "4K"] },
+        "frameRate": { "type": "number" },
+        "exportFormat": { "type": "string", "maxLength": 120 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["projectId", "ownerId", "interfaceLocale", "updatedAt"]
+    },
+    "MediaAsset": {
+      "title": "MediaAsset",
+      "description": "Uploaded audio, video, or image metadata and private storage key.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "projectId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "filename": { "type": "string", "minLength": 1, "maxLength": 255 },
+        "mediaType": { "type": "string", "enum": ["audio", "video", "image"] },
+        "mimeType": { "type": "string", "maxLength": 128 },
+        "sizeBytes": { "type": "number" },
+        "storageKey": { "type": "string", "minLength": 1, "maxLength": 512 },
+        "uploadStatus": { "type": "string", "enum": ["pending", "uploading", "uploaded", "failed"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "projectId", "ownerId", "filename", "mediaType", "mimeType", "sizeBytes", "storageKey", "uploadStatus", "createdAt"]
+    },
+    "RenderJob": {
+      "title": "RenderJob",
+      "description": "Asynchronous render queue job belonging to a project.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "projectId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "jobType": { "type": "string", "maxLength": 160 },
+        "status": { "type": "string", "enum": ["queued", "running", "completed", "failed", "cancelled"] },
+        "progress": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "projectId", "ownerId", "jobType", "status", "progress", "createdAt"]
+    },
+    "Notification": {
+      "title": "Notification",
+      "description": "User-scoped system, render, and copilot notification.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 160 },
+        "message": { "type": "string", "maxLength": 500 },
+        "category": { "type": "string", "enum": ["render", "copilot", "media", "lifecycle", "system"] },
+        "severity": { "type": "string", "enum": ["info", "success", "warning", "error"] },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "title", "message", "read", "createdAt"]
+    },
+    "UserPreference": {
+      "title": "UserPreference",
+      "description": "Persisted user interface locale and studio playback preferences.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "language": { "type": "string", "enum": ["fr", "en", "zh-CN"] },
+        "gpuAcceleration": { "type": "boolean" },
+        "proxyResolution": { "type": "string", "maxLength": 80 },
+        "audioBuffer": { "type": "string", "maxLength": 80 },
+        "timecodeFormat": { "type": "string", "maxLength": 80 },
+        "autosaveDefault": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "language", "gpuAcceleration", "autosaveDefault", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "Private user account documents."
+    },
+    "/users/{userId}/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/Notification" },
+      "description": "Private notifications owned by the user."
+    },
+    "/users/{userId}/preferences/{prefId}": {
+      "schema": { "$ref": "#/entities/UserPreference" },
+      "description": "User UI locale and hardware studio preferences."
+    },
+    "/workspaces/{workspaceId}": {
+      "schema": { "$ref": "#/entities/Workspace" },
+      "description": "Studio workspaces."
+    },
+    "/workspaces/{workspaceId}/members/{memberId}": {
+      "schema": { "$ref": "#/entities/WorkspaceMember" },
+      "description": "Workspace RBAC membership roster."
+    },
+    "/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/Project" },
+      "description": "Production projects owned by authenticated creators."
+    },
+    "/projects/{projectId}/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/ProjectSettings" },
+      "description": "Per-project settings and multilingual pipeline config."
+    },
+    "/projects/{projectId}/media/{assetId}": {
+      "schema": { "$ref": "#/entities/MediaAsset" },
+      "description": "Project media asset metadata and private storage keys."
+    },
+    "/projects/{projectId}/renderJobs/{jobId}": {
+      "schema": { "$ref": "#/entities/RenderJob" },
+      "description": "Project render jobs."
+    }
+  }
+}

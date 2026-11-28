@@ -1,11 +1,13 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Button } from '../../components/buttons/Button';
 import { ConfirmDialog } from '../../components/dialogs/ConfirmDialog';
 import { PageHeader } from '../../components/layout/PageHeader';
 import { useKeyboardShortcut } from '../../hooks/useKeyboardShortcut';
 import { useStudio } from '../../hooks/useStudio';
+import { formatMessage } from '../../i18n/translations';
 import { validateRenameTitle } from '../../schemas/project.schema';
 import type { StudioProject } from '../../types/studio';
+import { formatDecimal, formatNumber } from '../../utils/format';
 import { ProjectGrid } from './ProjectGrid';
 import { ProjectList } from './ProjectList';
 
@@ -33,6 +35,7 @@ export function ProjectLibraryView() {
     keepProjectActive,
     batchArchiveProjects,
     batchDeleteProjects,
+    language,
     t,
   } = useStudio();
 
@@ -49,9 +52,13 @@ export function ProjectLibraryView() {
   const [renameValue, setRenameValue] = useState('');
   const [renameError, setRenameError] = useState<string | null>(null);
   const [archiveTarget, setArchiveTarget] = useState<StudioProject | null>(null);
-  const [archiveReason, setArchiveReason] = useState('Post-delivery cold vault archival');
+  const [archiveReason, setArchiveReason] = useState(t.library.archiveAuditNoteDefault);
   const [deleteTarget, setDeleteTarget] = useState<StudioProject | null>(null);
   const [restoreTarget, setRestoreTarget] = useState<StudioProject | null>(null);
+
+  useEffect(() => {
+    setArchiveReason(t.library.archiveAuditNoteDefault);
+  }, [t.library.archiveAuditNoteDefault]);
 
   const searchInputRef = useRef<HTMLInputElement>(null);
 
@@ -111,26 +118,28 @@ export function ProjectLibraryView() {
     setFilterTab('All');
   };
 
-  const tabs: { id: FilterTab; count?: number }[] = [
-    { id: 'All', count: projects.length },
+  const tabs: { id: FilterTab; label: string; count?: number }[] = [
+    { id: 'All', label: t.library.filters.all, count: projects.length },
     {
       id: 'In Production',
+      label: t.library.filters.active,
       count: projects.filter((p) => p.status === 'Active' || p.status === 'Rendering').length,
     },
     {
       id: 'Completed Masters',
+      label: t.library.filters.completed,
       count: projects.filter((p) => p.status === 'Completed').length,
     },
-    { id: 'Archived', count: archivedProjects.length },
-    { id: '4K HDR' },
-    { id: 'Social Formats' },
+    { id: 'Archived', label: t.library.filters.archived, count: archivedProjects.length },
+    { id: '4K HDR', label: t.library.filters.hdr4k },
+    { id: 'Social Formats', label: t.library.filters.social },
   ];
 
   const handleConfirmRename = async () => {
     if (!renameTarget) return;
-    const validation = validateRenameTitle(renameValue);
+    const validation = validateRenameTitle(renameValue, t.validation);
     if (!validation.valid || !validation.data) {
-      setRenameError(validation.errors.title || 'Invalid project title.');
+      setRenameError(validation.errors.title || t.validation.titleLength);
       return;
     }
     setRenameError(null);
@@ -146,7 +155,7 @@ export function ProjectLibraryView() {
         actions={
           <>
             <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-surface-container-low border border-outline-variant/30 focus-within:border-primary w-full sm:w-64">
-              <span className="material-symbols-outlined text-[18px] text-on-surface-variant">
+              <span className="material-symbols-outlined text-[18px] text-on-surface-variant shrink-0">
                 search
               </span>
               <input
@@ -156,9 +165,9 @@ export function ProjectLibraryView() {
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder={t.library.searchPlaceholder}
                 aria-label={t.library.searchPlaceholder}
-                className="w-full bg-transparent text-[13px] text-on-surface focus:outline-none"
+                className="w-full bg-transparent text-[13px] text-on-surface focus:outline-none min-w-0"
               />
-              <kbd className="px-1.5 py-0.5 rounded bg-surface-container-high font-label-code-sm text-[10px] text-on-surface-variant">
+              <kbd className="px-1.5 py-0.5 rounded bg-surface-container-high font-label-code-sm text-[10px] text-on-surface-variant shrink-0">
                 /
               </kbd>
             </div>
@@ -173,12 +182,12 @@ export function ProjectLibraryView() {
                 {t.library.sort}
               </Button>
               {sortMenuOpen && (
-                <div className="absolute right-0 mt-2 w-48 rounded-xl bg-surface-container-high border border-outline-variant/35 shadow-xl p-1.5 z-40">
+                <div className="absolute right-0 mt-2 w-52 rounded-xl bg-surface-container-high border border-outline-variant/35 shadow-xl p-1.5 z-40">
                   {[
-                    { id: 'recent' as SortKey, label: 'Recently Modified' },
-                    { id: 'name' as SortKey, label: 'Project Name (A–Z)' },
-                    { id: 'size' as SortKey, label: 'Storage Size (GB)' },
-                    { id: 'bpm' as SortKey, label: 'Tempo (BPM)' },
+                    { id: 'recent' as SortKey, label: t.library.sortNewest },
+                    { id: 'name' as SortKey, label: t.library.sortTitle },
+                    { id: 'size' as SortKey, label: t.library.sortSize },
+                    { id: 'bpm' as SortKey, label: t.library.sortBpm },
                   ].map((opt) => (
                     <button
                       key={opt.id}
@@ -209,7 +218,7 @@ export function ProjectLibraryView() {
                     ? 'bg-surface-container-high text-primary'
                     : 'text-on-surface-variant'
                 }`}
-                aria-label="Grid view"
+                aria-label={t.library.gridModeLabel}
                 aria-pressed={viewMode === 'grid'}
               >
                 <span className="material-symbols-outlined text-[18px]">grid_view</span>
@@ -222,7 +231,7 @@ export function ProjectLibraryView() {
                     ? 'bg-surface-container-high text-primary'
                     : 'text-on-surface-variant'
                 }`}
-                aria-label="List view"
+                aria-label={t.library.listModeLabel}
                 aria-pressed={viewMode === 'list'}
               >
                 <span className="material-symbols-outlined text-[18px]">view_list</span>
@@ -256,10 +265,10 @@ export function ProjectLibraryView() {
                   : 'bg-surface-container-low text-on-surface-variant hover:text-on-surface border border-transparent'
               }`}
             >
-              <span>{tab.id}</span>
+              <span>{tab.label}</span>
               {tab.count !== undefined && (
                 <span className="px-1.5 py-0.5 rounded bg-surface-container-highest font-label-code-sm text-[10px] tabular-nums">
-                  {tab.count}
+                  {formatNumber(tab.count, language)}
                 </span>
               )}
             </button>
@@ -270,21 +279,24 @@ export function ProjectLibraryView() {
       {/* Cold Vault Banner */}
       {archivedProjects.length > 0 && (filterTab === 'All' || filterTab === 'Archived') && (
         <div className="p-4 rounded-xl bg-gradient-to-r from-surface-container-low via-surface-container to-surface-container-low border border-secondary/35 flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="flex items-start gap-3">
+          <div className="flex items-start gap-3 min-w-0">
             <div className="w-10 h-10 rounded-xl bg-secondary/15 border border-secondary/40 flex items-center justify-center text-secondary shrink-0">
               <span className="material-symbols-outlined text-[22px]">inventory_2</span>
             </div>
-            <div>
+            <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-headline-sm text-on-surface">
-                  Obsidian Cold Storage Vault
+                  {t.library.vaultBannerTitle}
                 </span>
                 <span className="px-2 py-0.5 rounded bg-secondary/15 text-secondary font-label-code-sm text-[10px]">
-                  GLACIER S3-DEEP • SHA-256 SEALED
+                  {t.library.vaultEncryptedBadge}
                 </span>
               </div>
               <p className="font-body-sm text-on-surface-variant mt-0.5">
-                {archivedProjects.length} archived productions ({archivedTotalGb.toFixed(1)} GB compressed) stored offline. Restore any master back to active NVMe scratch in seconds.
+                {formatMessage(t.library.vaultBannerBody, {
+                  count: formatNumber(archivedProjects.length, language),
+                  size: formatDecimal(archivedTotalGb, language, 1),
+                })}
               </p>
             </div>
           </div>
@@ -295,8 +307,10 @@ export function ProjectLibraryView() {
             onClick={() => setFilterTab(filterTab === 'Archived' ? 'All' : 'Archived')}
           >
             {filterTab === 'Archived'
-              ? 'Show All Productions'
-              : `Inspect Vault (${archivedProjects.length})`}
+              ? t.library.showAllProductions
+              : formatMessage(t.library.inspectVaultCount, {
+                  count: formatNumber(archivedProjects.length, language),
+                })}
           </Button>
         </div>
       )}
@@ -307,15 +321,30 @@ export function ProjectLibraryView() {
           selectedIds={selectedIds}
           openMenuId={openCardMenuId}
           loading={loadingBootstrap}
+          loadingLabel={t.library.loadingProjectsLabel}
           emptyTitle={t.library.emptyTitle}
           emptyBody={t.library.emptyBody}
           resetLabel={t.library.resetFilters}
+          locale={language}
           cardLabels={{
             renameAction: t.library.renameAction,
             duplicateAction: t.library.duplicateAction,
             archiveAction: t.library.archiveAction,
             restoreAction: t.library.restoreAction,
             deleteAction: t.library.deleteAction,
+            openCopilotAction: t.library.openCopilotAction,
+            openTimelineAction: t.library.openTimelineAction,
+            keepActive: t.library.keepActive,
+            keepActive30d: t.library.keepActive30d,
+            autoArchiveIn: t.library.autoArchiveIn,
+            openStudioAction: t.library.openStudioAction,
+            restoreNvmeAction: t.library.restoreNvmeAction,
+            purgeAction: t.library.purgeAction,
+            selectProjectAria: t.library.selectProjectAria,
+            moreActionsAria: t.library.moreActionsAria,
+            songLangShort: t.library.songLangShort,
+            subLangShort: t.library.subLangShort,
+            statusLabels: t.common.statusLabels,
           }}
           onResetFilters={resetFilters}
           onToggleSelect={toggleSelect}
@@ -365,6 +394,24 @@ export function ProjectLibraryView() {
           emptyTitle={t.library.emptyTitle}
           emptyBody={t.library.emptyBody}
           resetLabel={t.library.resetFilters}
+          locale={language}
+          labels={{
+            loadingLabel: t.library.loadingListLabel,
+            selectProjectAria: t.library.selectProjectAria,
+            headers: {
+              sel: t.library.tableHeaders.sel,
+              project: t.library.tableHeaders.project,
+              format: t.library.tableHeaders.format,
+              status: t.library.tableHeaders.status,
+              size: t.library.tableHeaders.size,
+              actions: t.library.tableHeaders.actions,
+            },
+            statusLabels: t.common.statusLabels,
+            openBtn: t.library.openBtn,
+            restoreBtn: t.common.restore,
+            renameBtn: t.common.rename,
+            deleteBtn: t.common.delete,
+          }}
           onResetFilters={resetFilters}
           onToggleSelect={toggleSelect}
           onOpenCopilot={(id) => {
@@ -385,7 +432,9 @@ export function ProjectLibraryView() {
       {selectedIds.length > 0 && (
         <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-40 px-5 py-3 rounded-2xl bg-surface-container-highest border border-primary/40 shadow-[0_16px_48px_rgba(0,0,0,0.8)] flex flex-wrap items-center gap-3">
           <span className="font-label-code-sm text-[12px] text-primary font-semibold">
-            {selectedIds.length} Selected
+            {formatMessage(t.library.cardSelectedCount, {
+              count: formatNumber(selectedIds.length, language),
+            })}
           </span>
           <Button
             variant="softSecondary"
@@ -395,7 +444,7 @@ export function ProjectLibraryView() {
               setSelectedIds([]);
             }}
           >
-            Archive to Vault
+            {t.library.batchArchive}
           </Button>
           <Button
             variant="softDanger"
@@ -405,10 +454,10 @@ export function ProjectLibraryView() {
               setSelectedIds([]);
             }}
           >
-            Purge Selected
+            {t.library.batchDelete}
           </Button>
           <Button variant="secondary" size="xs" onClick={() => setSelectedIds([])}>
-            Clear
+            {t.library.clearSelection}
           </Button>
         </div>
       )}
@@ -416,24 +465,25 @@ export function ProjectLibraryView() {
       {/* Archive ConfirmDialog */}
       <ConfirmDialog
         open={archiveTarget !== null}
-        title="Archive to Obsidian Cold Vault"
+        title={t.library.confirmArchiveTitle}
         subtitle={
           archiveTarget
-            ? `${archiveTarget.guid} • ${archiveTarget.sizeGb.toFixed(1)} GB Reclaimed`
+            ? formatMessage(t.library.confirmArchiveSubtitle, {
+                guid: archiveTarget.guid,
+                size: formatDecimal(archiveTarget.sizeGb, language, 1),
+              })
             : undefined
         }
         description={
-          archiveTarget && (
-            <>
-              Moving <strong className="text-on-surface">{archiveTarget.title}</strong> to
-              Obsidian Glacier S3-Deep frees local NVMe scratch while preserving lossless
-              stems, ACEScct LUTs, and timeline keyframes.
-            </>
-          )
+          archiveTarget &&
+          formatMessage(t.library.confirmArchiveBody, {
+            title: archiveTarget.title,
+            guid: archiveTarget.guid,
+          })
         }
         icon="archive"
         variant="secondary"
-        confirmLabel="Confirm Cold Archive"
+        confirmLabel={t.library.confirmArchiveBtn}
         cancelLabel={t.library.cancel}
         onCancel={() => setArchiveTarget(null)}
         onConfirm={() => {
@@ -448,7 +498,7 @@ export function ProjectLibraryView() {
             htmlFor="archive-audit-note"
             className="block font-label-caps text-[10px] text-on-surface-variant"
           >
-            Archival Audit Note
+            {t.library.archiveAuditNoteLabel}
           </label>
           <input
             id="archive-audit-note"
@@ -463,23 +513,21 @@ export function ProjectLibraryView() {
       {/* Permanent Deletion ConfirmDialog */}
       <ConfirmDialog
         open={deleteTarget !== null}
-        title="Permanent Project Purge"
-        subtitle="Irreversible NVMe & Vault Erasure"
+        title={t.library.confirmDeleteTitle}
+        subtitle={t.library.confirmDeleteSubtitle}
         description={
-          deleteTarget && (
-            <>
-              This permanently destroys{' '}
-              <strong className="text-on-surface">{deleteTarget.title}</strong> (
-              {deleteTarget.sizeGb.toFixed(1)} GB), including generated renders, stems,
-              and timeline history.
-            </>
-          )
+          deleteTarget &&
+          formatMessage(t.library.confirmDeleteBody, {
+            title: deleteTarget.title,
+            size: formatDecimal(deleteTarget.sizeGb, language, 1),
+            phrase: t.library.confirmDeletePhrase,
+          })
         }
         icon="delete_forever"
         variant="danger"
-        requireConfirmPhrase="DELETE"
-        confirmPhraseLabel="Type DELETE to unlock purge"
-        confirmLabel="Purge Permanently"
+        requireConfirmPhrase={t.library.confirmDeletePhrase}
+        confirmPhraseLabel={t.library.confirmPhraseLabel}
+        confirmLabel={t.library.confirmDeleteBtn}
         cancelLabel={t.library.cancel}
         onCancel={() => setDeleteTarget(null)}
         onConfirm={() => {
@@ -493,23 +541,23 @@ export function ProjectLibraryView() {
       {/* Restore ConfirmDialog */}
       <ConfirmDialog
         open={restoreTarget !== null}
-        title="Restore from Obsidian Vault"
+        title={t.library.confirmRestoreTitle}
         subtitle={
           restoreTarget
-            ? `SHA-256 Checksum Verified • ${restoreTarget.sizeGb.toFixed(1)} GB`
+            ? formatMessage(t.library.confirmRestoreSubtitle, {
+                size: formatDecimal(restoreTarget.sizeGb, language, 1),
+              })
             : undefined
         }
         description={
-          restoreTarget && (
-            <>
-              Rehydrate <strong className="text-on-surface">{restoreTarget.title}</strong>{' '}
-              onto active local NVMe scratch and reset its 30-day inactivity counter.
-            </>
-          )
+          restoreTarget &&
+          formatMessage(t.library.confirmRestoreBody, {
+            title: restoreTarget.title,
+          })
         }
         icon="unarchive"
         variant="success"
-        confirmLabel="Restore to Active Studio"
+        confirmLabel={t.library.confirmRestoreBtn}
         cancelLabel={t.library.cancel}
         onCancel={() => setRestoreTarget(null)}
         onConfirm={() => {
@@ -522,15 +570,15 @@ export function ProjectLibraryView() {
       >
         {restoreTarget && (
           <div className="p-3 rounded-lg bg-surface-container font-label-code-sm text-[11px] space-y-1">
-            <div className="flex justify-between">
-              <span className="text-on-surface-variant">Source Tier:</span>
-              <span className="text-secondary">
+            <div className="flex justify-between gap-2">
+              <span className="text-on-surface-variant">{t.library.restoreSourceTier}</span>
+              <span className="text-secondary truncate">
                 {restoreTarget.coldVaultTier || 'Glacier S3'}
               </span>
             </div>
-            <div className="flex justify-between">
-              <span className="text-on-surface-variant">Master Audio:</span>
-              <span className="text-primary">{restoreTarget.audioTrack}</span>
+            <div className="flex justify-between gap-2">
+              <span className="text-on-surface-variant">{t.library.restoreMasterAudio}</span>
+              <span className="text-primary truncate">{restoreTarget.audioTrack}</span>
             </div>
           </div>
         )}
@@ -541,7 +589,7 @@ export function ProjectLibraryView() {
         open={renameTarget !== null}
         title={t.library.renameTitle}
         subtitle={renameTarget?.guid}
-        description="Update the display title persisted in the studio database."
+        description={t.library.renameSubtitle}
         icon="edit"
         variant="primary"
         confirmLabel={t.library.saveRename}

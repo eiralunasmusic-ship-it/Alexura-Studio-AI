@@ -2,7 +2,44 @@ import type { CreateProjectDTO } from '../../repositories/types';
 import type { AIUsage, ProjectSettings, StudioProject, Workspace } from '../../types/studio';
 import { studioApiClient } from '../api/client';
 
+export interface ProjectListParams {
+  page?: number;
+  limit?: number;
+  status?: StudioProject['status'];
+  search?: string;
+  workspaceId?: string;
+}
+
+export interface PaginatedProjectsResponse {
+  projects: StudioProject[];
+  pagination: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+    hasNext: boolean;
+    hasPrev: boolean;
+  };
+}
+
 export const projectsService = {
+  list(params: ProjectListParams = {}): Promise<PaginatedProjectsResponse> {
+    const query = new URLSearchParams();
+    if (params.page) query.set('page', String(params.page));
+    if (params.limit) query.set('limit', String(params.limit));
+    if (params.status) query.set('status', params.status);
+    if (params.search) query.set('search', params.search);
+    if (params.workspaceId) query.set('workspaceId', params.workspaceId);
+    const qs = query.toString();
+    return studioApiClient.request<PaginatedProjectsResponse>(
+      `/api/projects${qs ? `?${qs}` : ''}`
+    );
+  },
+
+  getById(id: string): Promise<{ project: StudioProject; settings: ProjectSettings | null }> {
+    return studioApiClient.request(`/api/projects/${id}`);
+  },
+
   create(
     input: CreateProjectDTO
   ): Promise<{ project: StudioProject; workspace: Workspace; aiUsage: AIUsage }> {

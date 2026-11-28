@@ -3,6 +3,8 @@ import { StudioImage } from '../components/StudioImage';
 import { WorkstationTabBar } from '../components/WorkstationTabBar';
 import { useStudio } from '../context/StudioContext';
 import { STUDIO_IMAGES } from '../data/studioMockData';
+import { formatMessage } from '../i18n/translations';
+import { formatNumber } from '../utils/format';
 
 const CLIPS = [
   {
@@ -51,7 +53,14 @@ function formatTimecode(pct: number) {
 }
 
 export function TimelineEditorView() {
-  const { activeProject, setScreen, openRenderQueueWithJob, pushToast } = useStudio();
+  const {
+    activeProject,
+    setScreen,
+    openRenderQueueWithJob,
+    pushToast,
+    t,
+    language,
+  } = useStudio();
 
   const [isPlaying, setIsPlaying] = useState(false);
   const [snapEnabled, setSnapEnabled] = useState(true);
@@ -90,7 +99,7 @@ export function TimelineEditorView() {
 
       {/* Top Metadata & Telemetry Sub-Bar */}
       <div className="w-full bg-surface-container-lowest rounded-2xl px-4 py-3 flex flex-col gap-2 border border-outline-variant/20 shadow-sm">
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2 min-w-0">
             <span className="font-headline-sm text-on-surface truncate">
               {activeProject.title}
@@ -100,26 +109,26 @@ export function TimelineEditorView() {
               {activeProject.resolution} • {activeProject.fps}
             </span>
             <span className="text-outline font-label-code-sm opacity-60">•</span>
-            <span className="font-label-code-sm text-secondary truncate">
-              {activeProject.bpm}.0 BPM
+            <span className="font-label-code-sm text-secondary truncate tabular-nums">
+              {formatNumber(activeProject.bpm, language)} BPM
             </span>
           </div>
           <div className="flex items-center gap-2 shrink-0">
             <div className="flex items-center gap-1.5 px-2 py-0.5 rounded bg-tertiary/10 text-tertiary">
               <span className="w-1.5 h-1.5 rounded-full bg-tertiary animate-pulse" />
-              <span className="font-label-caps tracking-wider">AI SYNCED</span>
+              <span className="font-label-caps tracking-wider">{t.timeline.aiSynced}</span>
             </div>
             <button
               type="button"
               onClick={() => openRenderQueueWithJob()}
               className="px-3 py-1 rounded-lg bg-primary text-on-primary font-label-caps text-[10px] hover:bg-primary-container cursor-pointer transition-colors"
             >
-              Export Master
+              {t.timeline.exportMasterBtn}
             </button>
           </div>
         </div>
 
-        <div className="flex items-center justify-between pt-0.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
           <div className="flex items-baseline gap-2 font-label-code-lg">
             <span className="text-primary font-semibold tracking-tight tabular-nums">
               {formatTimecode(playheadPct)}
@@ -131,7 +140,11 @@ export function TimelineEditorView() {
               type="button"
               onClick={() => {
                 setSnapEnabled((s) => !s);
-                pushToast('Grid Snap Updated', snapEnabled ? 'Free scrub active' : 'Beat transient snap active', 'info');
+                pushToast(
+                  t.timeline.snapUpdatedToast,
+                  snapEnabled ? t.timeline.snapFreeDesc : t.timeline.snapBeatDesc,
+                  'info'
+                );
               }}
               className={`h-7 px-2.5 rounded font-label-caps flex items-center gap-1 transition-all cursor-pointer ${
                 snapEnabled
@@ -140,7 +153,7 @@ export function TimelineEditorView() {
               }`}
             >
               <span className="material-symbols-outlined text-[13px]">qr_code_2</span>
-              <span>SNAP</span>
+              <span>{t.timeline.snapLabel}</span>
             </button>
             <button
               type="button"
@@ -152,7 +165,7 @@ export function TimelineEditorView() {
               }`}
             >
               <span className="material-symbols-outlined text-[13px]">all_inclusive</span>
-              <span>LOOP</span>
+              <span>{t.timeline.loopLabel}</span>
             </button>
           </div>
         </div>
@@ -244,7 +257,7 @@ export function TimelineEditorView() {
                     ? 'bg-tertiary-container text-on-tertiary-container shadow-[0_0_18px_rgba(100,220,171,0.45)]'
                     : 'bg-primary text-on-primary shadow-[0_0_18px_rgba(120,169,255,0.45)]'
                 }`}
-                aria-label={isPlaying ? 'Pause' : 'Play'}
+                aria-label={isPlaying ? t.timeline.pauseBtn : t.timeline.playBtn}
               >
                 <span
                   className="material-symbols-outlined text-[22px]"
@@ -282,22 +295,22 @@ export function TimelineEditorView() {
                   value={promptInput}
                   onChange={(e) => setPromptInput(e.target.value)}
                   className="bg-transparent border-0 focus:outline-none font-body-sm text-on-surface w-full truncate"
-                  aria-label="Scene AI generation prompt"
+                  aria-label={t.timeline.regenPromptAria}
                 />
               </div>
               <button
                 type="button"
                 onClick={() =>
                   pushToast(
-                    'Veo-4 Plate Re-Synthesized',
-                    `${selectedClip.title} regenerated with updated motion directive`,
+                    t.timeline.regenToastTitle,
+                    formatMessage(t.timeline.regenToastSub, { title: selectedClip.title }),
                     'success'
                   )
                 }
                 className="px-2.5 py-1.5 rounded bg-secondary-container text-on-secondary-container font-label-caps flex items-center gap-1 shrink-0 active:scale-95 transition-all cursor-pointer"
               >
                 <span className="material-symbols-outlined text-[13px]">refresh</span>
-                <span>Regen</span>
+                <span>{t.timeline.regenBtn}</span>
               </button>
             </div>
           </div>
@@ -348,15 +361,15 @@ export function TimelineEditorView() {
               {/* TRACK 1: AI Video Canvas */}
               <div className="w-full bg-surface-container-lowest rounded-lg p-2 flex flex-col gap-1.5">
                 <div className="flex items-center justify-between text-on-surface-variant px-1">
-                  <div className="flex items-center gap-1.5">
-                    <span className="material-symbols-outlined text-[14px] text-primary">
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <span className="material-symbols-outlined text-[14px] text-primary shrink-0">
                       videocam
                     </span>
-                    <span className="font-label-caps uppercase text-on-surface">
-                      V1 • AI Video Canvas
+                    <span className="font-label-caps uppercase text-on-surface truncate">
+                      {t.timeline.tracks.videoCanvas}
                     </span>
                   </div>
-                  <span className="font-label-code-sm text-outline">4K UHD</span>
+                  <span className="font-label-code-sm text-outline shrink-0">4K UHD</span>
                 </div>
 
                 <div className="w-full h-14 flex gap-1.5 rounded overflow-hidden">
@@ -388,7 +401,7 @@ export function TimelineEditorView() {
                         {active && (
                           <div className="absolute top-1 left-1.5 flex items-center gap-1 px-1.5 py-0.5 rounded bg-primary text-on-primary font-label-caps text-[8.5px] font-semibold">
                             <span className="w-1 h-1 rounded-full bg-on-primary" />
-                            <span>ACTIVE CLIP</span>
+                            <span>{t.timeline.activeClipBadge}</span>
                           </div>
                         )}
                         <div
@@ -406,21 +419,21 @@ export function TimelineEditorView() {
 
               {/* TRACK 2: Vocal Pitch & Lyrics */}
               <div className="w-full bg-surface-container-lowest rounded-lg p-2 flex flex-col gap-1.5">
-                <div className="flex items-center justify-between text-on-surface-variant px-1">
-                  <div className="flex items-center gap-1.5">
-                    <span className="material-symbols-outlined text-[14px] text-secondary">
+                <div className="flex items-center justify-between text-on-surface-variant px-1 gap-2">
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <span className="material-symbols-outlined text-[14px] text-secondary shrink-0">
                       mic
                     </span>
-                    <span className="font-label-caps uppercase text-secondary">
-                      A1 • Vocal Pitch &amp; Lyrics
+                    <span className="font-label-caps uppercase text-secondary truncate">
+                      {t.timeline.tracks.vocalPitchLyrics}
                     </span>
                   </div>
                   <button
                     type="button"
                     onClick={() => setScreen('lyrics-studio')}
-                    className="font-label-code-sm text-secondary hover:underline cursor-pointer"
+                    className="font-label-code-sm text-secondary hover:underline cursor-pointer shrink-0"
                   >
-                    Autotune Key: F#m →
+                    {t.timeline.autotuneKeyLink}
                   </button>
                 </div>
 
@@ -466,22 +479,22 @@ export function TimelineEditorView() {
 
               {/* TRACK 3: Master Stem Waveform */}
               <div className="w-full bg-surface-container-lowest rounded-lg p-2 flex flex-col gap-1.5">
-                <div className="flex items-center justify-between text-on-surface-variant px-1">
-                  <div className="flex items-center gap-1.5">
-                    <span className="material-symbols-outlined text-[14px] text-tertiary">
+                <div className="flex items-center justify-between text-on-surface-variant px-1 gap-2">
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <span className="material-symbols-outlined text-[14px] text-tertiary shrink-0">
                       graphic_eq
                     </span>
-                    <span className="font-label-caps uppercase text-on-surface">
-                      A2 • Master Stem Waveform
+                    <span className="font-label-caps uppercase text-on-surface truncate">
+                      {t.timeline.tracks.masterWaveform}
                     </span>
                   </div>
                   <button
                     type="button"
                     onClick={() => setScreen('music-analyzer')}
-                    className="flex items-center gap-2 font-label-code-sm hover:underline cursor-pointer"
+                    className="flex items-center gap-2 font-label-code-sm hover:underline cursor-pointer shrink-0"
                   >
-                    <span className="text-primary font-medium">BASS/DRUMS</span>
-                    <span className="text-secondary font-medium">SYNTH/LEAD</span>
+                    <span className="text-primary font-medium">{t.timeline.stemsLinkBass}</span>
+                    <span className="text-secondary font-medium">{t.timeline.stemsLinkSynth}</span>
                   </button>
                 </div>
 
@@ -519,34 +532,34 @@ export function TimelineEditorView() {
                     />
                   </svg>
                   <span className="absolute bottom-0.5 left-5 px-1 rounded bg-primary-container text-on-primary-container font-label-code-sm text-[9px] font-bold">
-                    KICK
+                    {t.fxBeats.kickLabel}
                   </span>
                   <span className="absolute bottom-0.5 left-[37.4%] px-1 rounded bg-primary text-on-primary font-label-code-sm text-[9px] font-bold shadow-sm">
-                    DROP
+                    {t.fxBeats.dropLabel}
                   </span>
                   <span className="absolute bottom-0.5 right-12 px-1 rounded bg-primary-container text-on-primary-container font-label-code-sm text-[9px] font-bold">
-                    SNARE
+                    {t.fxBeats.snareLabel}
                   </span>
                 </div>
               </div>
 
               {/* TRACK 4: Neural Modifiers */}
               <div className="w-full bg-surface-container-lowest rounded-lg p-2 flex flex-col gap-1.5">
-                <div className="flex items-center justify-between text-on-surface-variant px-1">
-                  <div className="flex items-center gap-1.5">
-                    <span className="material-symbols-outlined text-[14px] text-tertiary-container">
+                <div className="flex items-center justify-between text-on-surface-variant px-1 gap-2">
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <span className="material-symbols-outlined text-[14px] text-tertiary-container shrink-0">
                       flare
                     </span>
-                    <span className="font-label-caps uppercase text-on-surface">
-                      FX • Neural Modifiers
+                    <span className="font-label-caps uppercase text-on-surface truncate">
+                      {t.timeline.tracks.fxModifiers}
                     </span>
                   </div>
                   <button
                     type="button"
                     onClick={() => setScreen('fx-beats')}
-                    className="font-label-code-sm text-tertiary-fixed-dim hover:underline cursor-pointer"
+                    className="font-label-code-sm text-tertiary-fixed-dim hover:underline cursor-pointer shrink-0"
                   >
-                    3 Active Nodes →
+                    {t.timeline.activeNodesLink}
                   </button>
                 </div>
 
@@ -557,7 +570,7 @@ export function TimelineEditorView() {
                     className="h-6 px-2.5 rounded-full bg-surface-container-high text-on-surface flex items-center gap-1.5 shrink-0 cursor-pointer"
                   >
                     <span className="w-2 h-2 rotate-45 bg-primary" />
-                    <span className="font-label-code-sm">Optical Flow 60p</span>
+                    <span className="font-label-code-sm">{t.timeline.modifierOptical}</span>
                   </button>
                   <button
                     type="button"
@@ -565,7 +578,9 @@ export function TimelineEditorView() {
                     className="h-6 px-2.5 rounded-full bg-secondary-container text-on-secondary-container flex items-center gap-1.5 shrink-0 cursor-pointer"
                   >
                     <span className="w-2 h-2 rotate-45 bg-secondary" />
-                    <span className="font-label-code-sm font-semibold">Beat Shifter 1/4</span>
+                    <span className="font-label-code-sm font-semibold">
+                      {t.timeline.modifierShifter}
+                    </span>
                     <span className="material-symbols-outlined text-[11px] text-secondary">
                       tune
                     </span>
@@ -576,7 +591,7 @@ export function TimelineEditorView() {
                     className="h-6 px-2.5 rounded-full bg-surface-container-high text-on-surface flex items-center gap-1.5 shrink-0 cursor-pointer"
                   >
                     <span className="w-2 h-2 rotate-45 bg-tertiary" />
-                    <span className="font-label-code-sm">Glitch Warp 18%</span>
+                    <span className="font-label-code-sm">{t.timeline.modifierGlitch}</span>
                   </button>
                 </div>
               </div>
@@ -590,36 +605,45 @@ export function TimelineEditorView() {
                 type="button"
                 onClick={() =>
                   pushToast(
-                    'Clip Split at Playhead',
-                    `${formatTimecode(playheadPct)} clean cut in ${selectedClip.label}`,
+                    t.timeline.splitToastTitle,
+                    formatMessage(t.timeline.splitToastSub, {
+                      timecode: formatTimecode(playheadPct),
+                      clip: selectedClip.label,
+                    }),
                     'info'
                   )
                 }
                 className="flex flex-col items-center justify-center p-2 rounded-lg bg-surface-container hover:bg-surface-container-high active:scale-95 text-on-surface transition-all cursor-pointer"
               >
                 <span className="material-symbols-outlined text-[18px]">content_cut</span>
-                <span className="font-label-caps text-on-surface-variant">Split</span>
+                <span className="font-label-caps text-on-surface-variant truncate max-w-full">
+                  {t.timeline.splitBtn}
+                </span>
               </button>
               <button
                 type="button"
                 onClick={() =>
                   pushToast(
-                    'Smart Beat Trim Applied',
-                    'Clip tails quantized to nearest 128 BPM 1/4 transient',
+                    t.timeline.trimToastTitle,
+                    formatMessage(t.timeline.trimToastSub, {
+                      bpm: formatNumber(activeProject.bpm, language),
+                    }),
                     'info'
                   )
                 }
                 className="flex flex-col items-center justify-center p-2 rounded-lg bg-surface-container hover:bg-surface-container-high active:scale-95 text-on-surface transition-all cursor-pointer"
               >
                 <span className="material-symbols-outlined text-[18px]">transform</span>
-                <span className="font-label-caps text-on-surface-variant">Trim</span>
+                <span className="font-label-caps text-on-surface-variant truncate max-w-full">
+                  {t.timeline.trimBtn}
+                </span>
               </button>
               <button
                 type="button"
                 onClick={() =>
                   pushToast(
-                    'AI Extend +4 Seconds',
-                    `Veo-4 seamless tail generated for ${selectedClip.title}`,
+                    t.timeline.extendToastTitle,
+                    formatMessage(t.timeline.extendToastSub, { title: selectedClip.title }),
                     'success'
                   )
                 }
@@ -628,7 +652,9 @@ export function TimelineEditorView() {
                 <span className="material-symbols-outlined text-[18px] text-secondary">
                   smart_display
                 </span>
-                <span className="font-label-caps text-secondary">AI Extend</span>
+                <span className="font-label-caps text-secondary truncate max-w-full">
+                  {t.timeline.aiExtendBtn}
+                </span>
               </button>
               <button
                 type="button"
@@ -648,8 +674,8 @@ export function TimelineEditorView() {
                 }`}
               >
                 <span className="material-symbols-outlined text-[18px]">volume_down</span>
-                <span className="font-label-caps">
-                  {duckingOn ? 'Duck: ON' : 'Ducking'}
+                <span className="font-label-caps truncate max-w-full">
+                  {duckingOn ? t.timeline.duckingOnBtn : t.timeline.duckingBtn}
                 </span>
               </button>
               <button
@@ -658,16 +684,18 @@ export function TimelineEditorView() {
                 className="flex flex-col items-center justify-center p-2 rounded-lg bg-surface-container hover:bg-surface-container-high active:scale-95 text-primary transition-all cursor-pointer"
               >
                 <span className="material-symbols-outlined text-[18px]">palette</span>
-                <span className="font-label-caps text-primary">{LUTS[lutIdx]}</span>
+                <span className="font-label-caps text-primary truncate max-w-full">
+                  {LUTS[lutIdx]}
+                </span>
               </button>
             </div>
 
             {/* Stereo VU Meters */}
             <div className="flex items-center justify-between gap-4 px-3 py-2 bg-surface-container-lowest rounded-xl border border-white/5">
               <div className="flex items-center gap-2 font-label-code-sm">
-                <span className="text-outline font-semibold">OUTPUT:</span>
-                <span className="text-tertiary font-medium">
-                  {duckingOn ? '-5.4 dBFS (Ducked)' : '-3.2 dBFS'}
+                <span className="text-outline font-semibold">{t.timeline.outputLabel}</span>
+                <span className="text-tertiary font-medium tabular-nums">
+                  {duckingOn ? `-5.4 dBFS (${t.timeline.duckedSuffix})` : '-3.2 dBFS'}
                 </span>
               </div>
               <div className="flex-1 flex flex-col gap-1 max-w-[240px]">

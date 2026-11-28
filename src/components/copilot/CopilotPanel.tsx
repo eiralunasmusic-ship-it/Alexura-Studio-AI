@@ -1,15 +1,11 @@
 import React, { useState } from 'react';
-import type { CopilotMessage } from '../../types/studio';
+import { en } from '../../i18n/en';
+import type { TranslationBundle } from '../../i18n/types';
+import type { CopilotMessage, SupportedLanguage } from '../../types/studio';
 import { cn } from '../../utils/cn';
+import { formatMessage, formatNumber } from '../../utils/format';
 import { Button } from '../buttons/Button';
 import { ErrorState } from '../feedback/ErrorState';
-
-const QUICK_PROMPTS = [
-  'Tighten 35mm dolly on snare transient at 01:02:14',
-  'Shift volumetric rain fog to Cyan #4DC9E8',
-  'Add whip-pan transition on sub-808 drop',
-  'Balance neon speculars and keep skin highlights neutral',
-];
 
 export interface CopilotPanelProps {
   messages: CopilotMessage[];
@@ -18,6 +14,8 @@ export interface CopilotPanelProps {
   sending: boolean;
   errorMsg: string | null;
   userName: string;
+  locale?: SupportedLanguage;
+  labels?: TranslationBundle['copilot'];
   onSendPrompt: (prompt: string) => void;
   onApproveProposal: (messageId: string) => void;
   onDeclineProposal: (messageId: string) => void;
@@ -31,6 +29,8 @@ export function CopilotPanel({
   sending,
   errorMsg,
   userName,
+  locale = 'en',
+  labels = en.copilot,
   onSendPrompt,
   onApproveProposal,
   onDeclineProposal,
@@ -48,22 +48,24 @@ export function CopilotPanel({
 
   return (
     <div className="rounded-2xl bg-surface-container-low border border-outline-variant/25 flex flex-col h-[640px] overflow-hidden">
-      <div className="px-4 py-3 bg-surface-container border-b border-outline-variant/20 flex items-center justify-between shrink-0">
-        <div className="flex items-center gap-2">
-          <span className="material-symbols-outlined text-secondary text-[20px]" aria-hidden="true">
+      <div className="px-4 py-3 bg-surface-container border-b border-outline-variant/20 flex items-center justify-between shrink-0 gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="material-symbols-outlined text-secondary text-[20px] shrink-0" aria-hidden="true">
             auto_awesome
           </span>
-          <div>
-            <h2 className="font-headline-sm text-[14px] text-on-surface">
-              Alexura Copilot
+          <div className="min-w-0">
+            <h2 className="font-headline-sm text-[14px] text-on-surface truncate">
+              {labels.brandName}
             </h2>
-            <div className="font-label-code-sm text-[10px] text-tertiary">
-              Gemini 4 Hydrogen • Timeline Aware
+            <div className="font-label-code-sm text-[10px] text-tertiary truncate">
+              {labels.modelSubtitle}
             </div>
           </div>
         </div>
-        <span className="px-2 py-0.5 rounded bg-secondary/15 text-secondary font-label-code-sm text-[10px] tabular-nums">
-          {lockedCuesCount} Cues Locked
+        <span className="px-2 py-0.5 rounded bg-secondary/15 text-secondary font-label-code-sm text-[10px] tabular-nums shrink-0">
+          {formatMessage(labels.cuesLockedCount, {
+            count: formatNumber(lockedCuesCount, locale),
+          })}
         </span>
       </div>
 
@@ -86,7 +88,7 @@ export function CopilotPanel({
               )}
             >
               <div className="flex items-center justify-between gap-3 mb-1 font-label-code-sm text-[10px] text-on-surface-variant">
-                <span>{msg.role === 'user' ? userName : 'Alexura Copilot'}</span>
+                <span>{msg.role === 'user' ? userName : labels.brandName}</span>
                 <span>{msg.timestamp}</span>
               </div>
               <p>{msg.text}</p>
@@ -95,22 +97,22 @@ export function CopilotPanel({
             {msg.proposal && (
               <div className="w-full rounded-xl bg-surface-container-high border border-secondary/35 p-3.5 space-y-2.5">
                 <div className="flex items-start justify-between gap-2">
-                  <div>
+                  <div className="min-w-0">
                     <div className="font-label-caps text-[9.5px] text-secondary">
-                      Proposed Timeline Cue • {msg.proposal.timecode}
+                      {labels.proposedCuePrefix} • {msg.proposal.timecode}
                     </div>
                     <div className="font-headline-sm text-[13.5px] text-on-surface mt-0.5">
                       {msg.proposal.title}
                     </div>
                   </div>
                   {msg.proposalState === 'approved' && (
-                    <span className="px-2 py-0.5 rounded bg-tertiary/20 text-tertiary font-label-code-sm text-[10px] font-bold">
-                      APPLIED ✓
+                    <span className="px-2 py-0.5 rounded bg-tertiary/20 text-tertiary font-label-code-sm text-[10px] font-bold shrink-0">
+                      {labels.approvedBadge} ✓
                     </span>
                   )}
                   {msg.proposalState === 'declined' && (
-                    <span className="px-2 py-0.5 rounded bg-surface-container text-on-surface-variant font-label-code-sm text-[10px]">
-                      DECLINED
+                    <span className="px-2 py-0.5 rounded bg-surface-container text-on-surface-variant font-label-code-sm text-[10px] shrink-0">
+                      {labels.declinedBadge}
                     </span>
                   )}
                 </div>
@@ -136,14 +138,14 @@ export function CopilotPanel({
                       className="flex-1"
                       onClick={() => onApproveProposal(msg.id)}
                     >
-                      Approve & Apply to Timeline
+                      {labels.approveBtn}
                     </Button>
                     <Button
                       variant="secondary"
                       size="sm"
                       onClick={() => onDeclineProposal(msg.id)}
                     >
-                      Decline
+                      {labels.declineBtn}
                     </Button>
                   </div>
                 )}
@@ -161,17 +163,23 @@ export function CopilotPanel({
             <span className="material-symbols-outlined text-[17px] animate-spin" aria-hidden="true">
               sync
             </span>
-            <span>Analyzing beat transients & camera kinematics...</span>
+            <span>{labels.thinkingStatus}</span>
           </div>
         )}
 
-        {errorMsg && <ErrorState title="Copilot Error" message={errorMsg} onDismiss={onDismissError} />}
+        {errorMsg && (
+          <ErrorState
+            title={labels.errorTitle}
+            message={errorMsg}
+            onDismiss={onDismissError}
+          />
+        )}
       </div>
 
       {/* Suggested Quick Actions + Input */}
       <div className="p-3.5 border-t border-outline-variant/20 bg-surface-container space-y-2.5 shrink-0">
         <div className="flex gap-1.5 overflow-x-auto pb-1">
-          {QUICK_PROMPTS.map((qp) => (
+          {labels.quickPromptsList.map((qp) => (
             <button
               key={qp}
               type="button"
@@ -189,10 +197,12 @@ export function CopilotPanel({
             type="text"
             value={promptInput}
             onChange={(e) => setPromptInput(e.target.value)}
-            placeholder={`Direct timeline at ${activeTimecode}...`}
-            aria-label="Copilot directorial prompt"
+            placeholder={formatMessage(labels.promptAtTimecodePlaceholder, {
+              timecode: activeTimecode,
+            })}
+            aria-label={labels.promptLabel}
             disabled={sending}
-            className="flex-1 px-3.5 py-2.5 rounded-xl bg-surface-container-lowest border border-outline-variant/30 text-[13px] text-on-surface focus:outline-none focus:border-primary"
+            className="flex-1 min-w-0 px-3.5 py-2.5 rounded-xl bg-surface-container-lowest border border-outline-variant/30 text-[13px] text-on-surface focus:outline-none focus:border-primary"
           />
           <Button
             type="submit"
@@ -201,7 +211,7 @@ export function CopilotPanel({
             leftIcon="send"
             disabled={sending || !promptInput.trim()}
           >
-            Direct
+            {labels.directBtn}
           </Button>
         </form>
       </div>

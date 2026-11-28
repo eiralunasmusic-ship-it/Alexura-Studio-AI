@@ -4,9 +4,23 @@ import { CopilotPanel } from '../components/copilot/CopilotPanel';
 import { PageHeader } from '../components/layout/PageHeader';
 import { STUDIO_IMAGES } from '../data/studioMockData';
 import { useStudio } from '../hooks/useStudio';
+import { formatMessage, formatNumber, formatTime } from '../utils/format';
 import { AI_ENGINE_REGISTRY } from '../services/aiEngineContracts';
-import type { CopilotMessage } from '../types/studio';
+import type { CopilotMessage, ScreenId } from '../types/studio';
 import { cn } from '../utils/cn';
+
+const ENGINE_NAME_KEYS: Partial<
+  Record<ScreenId, keyof ReturnType<typeof useStudio>['t']['copilot']['engineModules']>
+> = {
+  'music-analyzer': 'musicAnalyzer',
+  'lyrics-studio': 'lyricsStudio',
+  'ai-director': 'aiDirector',
+  'character-studio': 'characterStudio',
+  'environment-studio': 'environmentStudio',
+  'motion-studio': 'motionStudio',
+  'visualizer-studio': 'visualizerStudio',
+  'montage-studio': 'montageStudio',
+};
 
 export function AICopilotView() {
   const {
@@ -20,6 +34,7 @@ export function AICopilotView() {
     authToken,
     setAiUsage,
     setScreen,
+    language,
     t,
   } = useStudio();
 
@@ -45,11 +60,7 @@ export function AICopilotView() {
       id: `msg-${Date.now()}`,
       role: 'user',
       text: clean,
-      timestamp: new Date().toLocaleTimeString([], {
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit',
-      }),
+      timestamp: formatTime(new Date(), language),
     };
     appendCopilotMessage(userMessage);
     setSending(true);
@@ -79,7 +90,7 @@ export function AICopilotView() {
 
       const data = await response.json();
       if (!response.ok) {
-        throw new Error(data.error || 'Gemini Copilot request failed.');
+        throw new Error(data.error || t.copilot.errorTitle);
       }
       if (data.aiUsage) {
         setAiUsage(data.aiUsage);
@@ -89,20 +100,16 @@ export function AICopilotView() {
         id: `msg-${Date.now()}-ai`,
         role: 'assistant',
         text: data.reply,
-        timestamp: new Date().toLocaleTimeString([], {
-          hour: '2-digit',
-          minute: '2-digit',
-          second: '2-digit',
-        }),
+        timestamp: formatTime(new Date(), language),
         proposal: data.proposal || null,
         proposalState: data.proposal ? 'pending' : undefined,
       };
       appendCopilotMessage(aiMessage);
     } catch (err) {
       const msg =
-        err instanceof Error ? err.message : 'Unable to reach AI Copilot backend.';
+        err instanceof Error ? err.message : t.copilot.errorTitle;
       setErrorMsg(msg);
-      pushToast('AI Copilot Error', msg, 'error');
+      pushToast(t.copilot.errorTitle, msg, 'error');
     } finally {
       setSending(false);
     }
@@ -117,7 +124,9 @@ export function AICopilotView() {
         actions={
           <>
             <span className="px-3 py-1.5 rounded-lg bg-surface-container-low border border-outline-variant/25 font-label-code-sm text-[11px] text-tertiary">
-              {activeProject.bpm} BPM Beat Lock
+              {formatMessage(t.copilot.bpmBeatLock, {
+                bpm: formatNumber(activeProject.bpm, language),
+              })}
             </span>
             <span className="px-3 py-1.5 rounded-lg bg-surface-container-low border border-outline-variant/25 font-label-code-sm text-[11px] text-primary">
               {activeProject.colorSpace}
@@ -132,22 +141,26 @@ export function AICopilotView() {
           {t.copilot.serviceStatusTitle}:
         </span>
         <div className="flex flex-wrap items-center gap-1.5">
-          {AI_ENGINE_REGISTRY.slice(0, 5).map((eng) => (
-            <button
-              key={eng.id}
-              type="button"
-              onClick={() => setScreen(eng.id)}
-              title={`${eng.capabilitySummary} (${eng.providerLabel})`}
-              className={cn(
-                'px-2 py-1 rounded-md font-label-code-sm text-[10px] border cursor-pointer transition-colors',
-                eng.status === 'live'
-                  ? 'bg-tertiary/15 border-tertiary/40 text-tertiary'
-                  : 'bg-surface-container border-outline-variant/25 text-on-surface-variant hover:text-on-surface'
-              )}
-            >
-              {eng.name}: {eng.status === 'live' ? t.copilot.liveBadge : t.copilot.contractBadge}
-            </button>
-          ))}
+          {AI_ENGINE_REGISTRY.slice(0, 5).map((eng) => {
+            const nameKey = ENGINE_NAME_KEYS[eng.id];
+            const engLabel = nameKey ? t.copilot.engineModules[nameKey] : t.nav[eng.id] || eng.name;
+            return (
+              <button
+                key={eng.id}
+                type="button"
+                onClick={() => setScreen(eng.id)}
+                title={`${eng.capabilitySummary} (${eng.providerLabel})`}
+                className={cn(
+                  'px-2 py-1 rounded-md font-label-code-sm text-[10px] border cursor-pointer transition-colors',
+                  eng.status === 'live'
+                    ? 'bg-tertiary/15 border-tertiary/40 text-tertiary'
+                    : 'bg-surface-container border-outline-variant/25 text-on-surface-variant hover:text-on-surface'
+                )}
+              >
+                {engLabel}: {eng.status === 'live' ? t.copilot.liveBadge : t.copilot.contractBadge}
+              </button>
+            );
+          })}
         </div>
       </div>
 
@@ -158,7 +171,7 @@ export function AICopilotView() {
             <div className="px-4 py-2.5 bg-surface-container border-b border-outline-variant/20 flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2 font-label-code-sm text-[11px]">
                 <span className="w-2 h-2 rounded-full bg-tertiary animate-pulse" />
-                <span className="text-on-surface font-semibold">4K MASTER PREVIEW</span>
+                <span className="text-on-surface font-semibold">{t.copilot.previewHeader}</span>
                 <span className="text-on-surface-variant">({activeProject.aspectRatio})</span>
               </div>
 
@@ -173,7 +186,7 @@ export function AICopilotView() {
                       : 'bg-surface-container-high text-on-surface-variant'
                   )}
                 >
-                  Rule of 3rds
+                  {t.copilot.ruleOfThirds}
                 </button>
                 <button
                   type="button"
@@ -185,14 +198,14 @@ export function AICopilotView() {
                       : 'bg-surface-container-high text-on-surface-variant'
                   )}
                 >
-                  Dolly Target
+                  {t.copilot.dollyTarget}
                 </button>
                 <button
                   type="button"
                   onClick={() => setIsFullscreen((v) => !v)}
                   className="p-1 rounded-lg bg-surface-container-high text-on-surface-variant hover:text-on-surface cursor-pointer"
-                  title="Toggle wide viewport"
-                  aria-label="Toggle wide viewport"
+                  title={t.copilot.toggleFullscreenAria}
+                  aria-label={t.copilot.toggleFullscreenAria}
                 >
                   <span className="material-symbols-outlined text-[17px]">
                     {isFullscreen ? 'close_fullscreen' : 'open_in_full'}
@@ -204,9 +217,9 @@ export function AICopilotView() {
             <div className="aspect-video relative bg-surface-container-lowest overflow-hidden">
               <StudioImage
                 src={STUDIO_IMAGES.copilotViewport}
-                alt="4K Master Preview Viewport"
+                alt={t.copilot.previewHeader}
                 className="w-full h-full object-cover"
-                fallbackLabel="4K MASTER VIEWPORT"
+                fallbackLabel={t.copilot.previewHeader}
               />
 
               {showGrid && (
@@ -223,7 +236,7 @@ export function AICopilotView() {
                     <div className="w-2 h-2 rounded-full bg-tertiary" />
                   </div>
                   <span className="px-2 py-0.5 rounded bg-surface-container-lowest/85 backdrop-blur-md font-label-code-sm text-[10px] text-primary border border-primary/30">
-                    35mm Dolly Focus • Wet Neon
+                    {t.copilot.dollyFocusBadge}
                   </span>
                 </div>
               )}
@@ -240,8 +253,8 @@ export function AICopilotView() {
                     type="button"
                     onClick={() => setPlayheadPercent((p) => Math.max(0, p - 4))}
                     className="p-2 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface cursor-pointer"
-                    title="Step back"
-                    aria-label="Step back"
+                    title={t.copilot.stepBack}
+                    aria-label={t.copilot.stepBack}
                   >
                     <span className="material-symbols-outlined text-[18px]">
                       skip_previous
@@ -251,8 +264,8 @@ export function AICopilotView() {
                     type="button"
                     onClick={() => setIsPlaying((p) => !p)}
                     className="w-10 h-10 rounded-full bg-primary hover:bg-primary-container text-on-primary flex items-center justify-center cursor-pointer transition-colors"
-                    title={isPlaying ? 'Pause' : 'Play'}
-                    aria-label={isPlaying ? 'Pause preview' : 'Play preview'}
+                    title={isPlaying ? t.copilot.pausePreview : t.copilot.playPreview}
+                    aria-label={isPlaying ? t.copilot.pausePreview : t.copilot.playPreview}
                   >
                     <span className="material-symbols-outlined text-[22px]">
                       {isPlaying ? 'pause' : 'play_arrow'}
@@ -262,8 +275,8 @@ export function AICopilotView() {
                     type="button"
                     onClick={() => setPlayheadPercent((p) => Math.min(100, p + 4))}
                     className="p-2 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface cursor-pointer"
-                    title="Step forward"
-                    aria-label="Step forward"
+                    title={t.copilot.stepForward}
+                    aria-label={t.copilot.stepForward}
                   >
                     <span className="material-symbols-outlined text-[18px]">
                       skip_next
@@ -291,7 +304,10 @@ export function AICopilotView() {
                         onClick={() => setPlayheadPercent(cue.positionPercent)}
                         style={{ left: `${cue.positionPercent}%` }}
                         title={`${cue.label} (${cue.timecode})`}
-                        aria-label={`Jump to ${cue.label} at ${cue.timecode}`}
+                        aria-label={formatMessage(t.copilot.jumpToCueAria, {
+                          label: cue.label,
+                          timecode: cue.timecode,
+                        })}
                         className={cn(
                           'absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-3 h-3 rounded-full border cursor-pointer transition-transform hover:scale-125',
                           cue.approved
@@ -308,7 +324,7 @@ export function AICopilotView() {
                     value={playheadPercent}
                     onChange={(e) => setPlayheadPercent(Number(e.target.value))}
                     className="w-full mt-1.5 accent-primary cursor-pointer"
-                    aria-label="Timeline playhead"
+                    aria-label={t.copilot.timelinePlayheadAria}
                   />
                 </div>
 
@@ -342,6 +358,8 @@ export function AICopilotView() {
             sending={sending}
             errorMsg={errorMsg}
             userName={currentUser.name}
+            locale={language}
+            labels={t.copilot}
             onSendPrompt={(prompt) => void sendPrompt(prompt)}
             onApproveProposal={(id) => setProposalDecision(id, 'approved')}
             onDeclineProposal={(id) => setProposalDecision(id, 'declined')}

@@ -33,6 +33,8 @@ export interface User {
   createdAt: string;
 }
 
+export type WorkspaceRole = 'owner' | 'admin' | 'editor' | 'viewer';
+
 export interface Workspace {
   id: string;
   name: string;
@@ -41,6 +43,15 @@ export interface Workspace {
   storageLimitGb: number;
   storageUsedGb: number;
   creditsRemaining: number;
+  createdAt?: string;
+}
+
+export interface WorkspaceMember {
+  id: string;
+  workspaceId: string;
+  userId: string;
+  role: WorkspaceRole;
+  createdAt: string;
 }
 
 export interface MultilingualPipelineConfig {
@@ -52,6 +63,7 @@ export interface MultilingualPipelineConfig {
 export interface StudioProject {
   id: string;
   guid: string;
+  ownerId?: string;
   workspaceId?: string;
   title: string;
   description?: string;
@@ -136,12 +148,14 @@ export interface ProjectSettings {
 }
 
 export interface UserPreferences {
+  userId?: string;
   language: SupportedLanguage;
   gpuAcceleration: boolean;
   proxyResolution: string;
   audioBuffer: string;
   timecodeFormat: string;
   autosaveDefault: boolean;
+  updatedAt?: string;
 }
 
 export interface AIUsage {
@@ -155,6 +169,7 @@ export interface AIUsage {
 
 export interface Notification {
   id: string;
+  userId?: string;
   title: string;
   message: string;
   category: 'copilot' | 'media' | 'lifecycle' | 'render' | 'system';
@@ -166,6 +181,8 @@ export interface Notification {
 
 export interface RenderJob {
   id: string;
+  ownerId?: string;
+  workspaceId?: string;
   projectId?: string;
   projectTitle: string;
   sequence: string;
@@ -186,6 +203,8 @@ export type MediaCategory =
 
 export interface MediaAsset {
   id: string;
+  ownerId?: string;
+  workspaceId?: string;
   projectId?: string;
   name: string;
   category: Exclude<MediaCategory, 'All'>;
@@ -196,6 +215,7 @@ export interface MediaAsset {
   fileSizeBytes?: number;
   mimeType?: string;
   storageUrl?: string;
+  storageKey?: string;
   status: 'Synced' | 'Transcoding' | 'Warning' | 'Error';
   errorNote?: string;
   thumbnail?: string;
@@ -284,3 +304,13 @@ export interface ToastNotification {
   subtitle?: string;
   tone: 'info' | 'success' | 'warning' | 'error';
 }
+
+export type {
+  InterfaceLocale,
+  CanonicalProjectStatus,
+  CanonicalProjectSettings,
+  CanonicalProject,
+  CanonicalMediaAsset,
+  CanonicalRenderJob,
+} from './canonical';
+

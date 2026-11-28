@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { Button } from '../../components/buttons/Button';
 import { ErrorState } from '../../components/feedback/ErrorState';
 import { SelectField, TextAreaField, TextField } from '../../components/forms/FormField';
+import { en } from '../../i18n/en';
+import { formatMessage, LANGUAGE_LABELS, normalizeLocale } from '../../i18n/translations';
 import type { TranslationBundle } from '../../i18n/types';
 import type { CreateProjectDTO } from '../../repositories/types';
 import { validateMediaFile } from '../../schemas/media.schema';
@@ -9,51 +11,29 @@ import {
   SUPPORTED_FPS_OPTIONS,
   validateCreateProjectInput,
 } from '../../schemas/project.schema';
-import { RESOLUTION_OPTIONS } from '../../schemas/settings.schema';
-import type { MediaAsset, StudioProject } from '../../types/studio';
+import {
+  CREATIVE_LANGUAGE_CODES,
+  OUTPUT_SUBTITLE_LANGUAGE_CODES,
+  RESOLUTION_OPTIONS,
+} from '../../schemas/settings.schema';
+import type { MediaAsset, StudioProject, SupportedLanguage } from '../../types/studio';
 import { cn } from '../../utils/cn';
-import { slugifyTitle } from '../../utils/format';
-
-const PARADIGMS: {
-  id: StudioProject['paradigm'];
-  title: string;
-  desc: string;
-  icon: string;
-}[] = [
-  {
-    id: 'Music Video',
-    title: 'Music Video',
-    desc: 'Beat-locked narrative & performance reels synced to stem transients',
-    icon: 'music_video',
-  },
-  {
-    id: 'Narrative Short',
-    title: 'Narrative Short',
-    desc: 'Scene-by-scene continuity with anamorphic camera & character lock',
-    icon: 'theaters',
-  },
-  {
-    id: 'Audio Visualizer',
-    title: 'Audio Visualizer',
-    desc: 'Reactive 3D shaders driven directly by sub-bass & vocal envelopes',
-    icon: 'waves',
-  },
-  {
-    id: 'Live Concert Visuals',
-    title: 'Live Concert Visuals',
-    desc: 'Ultra-wide LED stage loops calibrated to FOH timecode',
-    icon: 'stadium',
-  },
-];
+import { formatNumber, slugifyTitle } from '../../utils/format';
 
 const ASPECT_RATIOS = [
-  { ratio: '2.39:1', label: 'Anamorphic Scope', dims: '3840 × 1606' },
-  { ratio: '16:9', label: '4K UHD Widescreen', dims: '3840 × 2160' },
-  { ratio: '9:16', label: 'Social Vertical', dims: '2160 × 3840' },
-  { ratio: '1:1', label: 'Album Canvas', dims: '2160 × 2160' },
-  { ratio: '4:3', label: 'Academy Classic', dims: '2880 × 2160' },
-  { ratio: '21:9', label: 'LED Stage Wide', dims: '5120 × 2160' },
+  { ratio: '2.39:1', dims: '3840 × 1606', key: 'cinemaScope' as const },
+  { ratio: '16:9', dims: '3840 × 2160', key: 'uhdWide' as const },
+  { ratio: '9:16', dims: '2160 × 3840', key: 'socialVertical' as const },
+  { ratio: '1:1', dims: '2160 × 2160', key: 'squareAlbum' as const },
+  { ratio: '4:3', dims: '2880 × 2160', key: 'academy' as const },
+  { ratio: '21:9', dims: '5120 × 2160', key: 'ledWide' as const },
 ];
+
+const WIZARD_FPS_OPTIONS = [
+  ...SUPPORTED_FPS_OPTIONS,
+  '25.000 FPS',
+  '50.000 FPS',
+] as const;
 
 const PRESET_STEMS = [
   { name: 'Cyberpunk_Overture_Master.wav', bpm: 128, duration: '03:48', assetId: 'asset-01' },
@@ -63,7 +43,10 @@ const PRESET_STEMS = [
 
 export interface ProjectWizardProps {
   defaultLanguage: string;
+  locale?: SupportedLanguage;
   labels: TranslationBundle['wizard'];
+  creativeLanguages?: TranslationBundle['creativeLanguages'];
+  validationMessages?: TranslationBundle['validation'];
   onUploadAudio: (
     file: File,
     onProgress: (pct: number) => void
@@ -75,18 +58,24 @@ export interface ProjectWizardProps {
 
 export function ProjectWizard({
   defaultLanguage,
+  locale,
   labels,
+  creativeLanguages = en.creativeLanguages,
+  validationMessages = en.validation,
   onUploadAudio,
   resolveMediaUrl,
   onCreateProject,
   onCancel,
 }: ProjectWizardProps) {
+  const activeUiLocale = normalizeLocale(locale || defaultLanguage);
   const [title, setTitle] = useState('Chromatica Nocturne');
   const [description, setDescription] = useState(
     'Rain-slicked neo-noir music video locked to 128 BPM snare transients with cyan volumetric lighting.'
   );
   const [customSlug, setCustomSlug] = useState('');
-  const [projectLang, setProjectLang] = useState<string>(defaultLanguage);
+  const [songLanguage, setSongLanguage] = useState<string>(defaultLanguage || 'en');
+  const [lyricsLanguage, setLyricsLanguage] = useState<string>(defaultLanguage || 'en');
+  const [outputSubtitleLanguage, setOutputSubtitleLanguage] = useState<string>(activeUiLocale);
   const [seed, setSeed] = useState(84920411);
   const [selectedStem, setSelectedStem] = useState<{
     name: string;
@@ -108,15 +97,56 @@ export function ProjectWizard({
 
   const computedSlug = customSlug || slugifyTitle(title);
 
+  const paradigms: {
+    id: StudioProject['paradigm'];
+    title: string;
+    desc: string;
+    icon: string;
+  }[] = [
+    {
+      id: 'Music Video',
+      title: labels.paradigms.musicVideo.label,
+      desc: labels.paradigms.musicVideo.desc,
+      icon: 'music_video',
+    },
+    {
+      id: 'Narrative Short',
+      title: labels.paradigms.narrativeShort.label,
+      desc: labels.paradigms.narrativeShort.desc,
+      icon: 'theaters',
+    },
+    {
+      id: 'Audio Visualizer',
+      title: labels.paradigms.audioVisualizer.label,
+      desc: labels.paradigms.audioVisualizer.desc,
+      icon: 'waves',
+    },
+    {
+      id: 'Live Concert Visuals',
+      title: labels.paradigms.liveConcert.label,
+      desc: labels.paradigms.liveConcert.desc,
+      icon: 'stadium',
+    },
+  ];
+
+  const getAspectLabel = (ar: (typeof ASPECT_RATIOS)[number]) => {
+    if (ar.key === 'academy') return '4:3 Academy';
+    if (ar.key === 'ledWide') return '21:9 LED Stage';
+    return labels.aspectLabels[ar.key];
+  };
+
   const handleAudioFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     e.target.value = '';
     setUploadError(null);
 
-    const validation = validateMediaFile(file, { audioOnly: true });
+    const validation = validateMediaFile(file, {
+      audioOnly: true,
+      messages: validationMessages,
+    });
     if (!validation.valid) {
-      setUploadError(validation.error || 'Unsupported audio format.');
+      setUploadError(validation.error || validationMessages.mediaUnsupported);
       return;
     }
 
@@ -132,7 +162,7 @@ export function ProjectWizard({
         storageUrl: uploaded.storageUrl,
       });
     } catch (err) {
-      setUploadError(err instanceof Error ? err.message : 'Audio upload failed.');
+      setUploadError(err instanceof Error ? err.message : validationMessages.mediaUnsupported);
     } finally {
       setUploadingAudio(false);
     }
@@ -146,7 +176,11 @@ export function ProjectWizard({
       title,
       description,
       slug: computedSlug,
-      language: projectLang,
+      language: activeUiLocale,
+      interface_locale: activeUiLocale,
+      song_language: songLanguage,
+      lyrics_language: lyricsLanguage,
+      output_subtitle_language: outputSubtitleLanguage,
       seed,
       audioTrack: selectedStem.name,
       audioAssetId: selectedStem.assetId,
@@ -158,7 +192,7 @@ export function ProjectWizard({
       fps,
     };
 
-    const validated = validateCreateProjectInput(payload);
+    const validated = validateCreateProjectInput(payload, validationMessages);
     if (!validated.valid || !validated.data) {
       setFormErrors(validated.errors);
       return;
@@ -183,12 +217,12 @@ export function ProjectWizard({
       className="p-4 sm:p-6 lg:p-8 max-w-6xl mx-auto space-y-6"
     >
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
+        <div className="min-w-0">
           <div className="font-label-caps text-[10px] text-primary mb-1">
             {labels.eyebrow}
           </div>
           <h1 className="font-headline-lg text-on-surface">{labels.title}</h1>
-          <p className="font-label-code-sm text-[11.5px] text-tertiary mt-1">
+          <p className="font-label-code-sm text-[11.5px] text-tertiary mt-1 truncate">
             alexura://studio/projects/{computedSlug}
           </p>
         </div>
@@ -206,13 +240,20 @@ export function ProjectWizard({
         />
       )}
 
-      {/* Section 1: Identity */}
+      {/* Section 1: Identity & Independent Creative Languages */}
       <section className="p-5 sm:p-6 rounded-2xl bg-surface-container-low border border-outline-variant/25 space-y-5">
-        <div className="flex items-center gap-2 border-b border-outline-variant/20 pb-3">
-          <span className="material-symbols-outlined text-primary text-[20px]" aria-hidden="true">
-            badge
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-outline-variant/20 pb-3">
+          <div className="flex items-center gap-2">
+            <span className="material-symbols-outlined text-primary text-[20px]" aria-hidden="true">
+              badge
+            </span>
+            <h2 className="font-headline-sm text-on-surface">{labels.sectionIdentity}</h2>
+          </div>
+          <span className="px-2.5 py-1 rounded-lg bg-tertiary/10 border border-tertiary/30 font-label-code-sm text-[11px] text-tertiary">
+            {formatMessage(labels.interfaceLocaleNotice, {
+              locale: LANGUAGE_LABELS[activeUiLocale].name,
+            })}
           </span>
-          <h2 className="font-headline-sm text-on-surface">{labels.sectionIdentity}</h2>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -220,13 +261,13 @@ export function ProjectWizard({
             label={labels.projectTitle}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="e.g. Neon Horizon - Director's Cut"
+            placeholder={labels.titlePlaceholder}
             error={formErrors.title}
             required
           />
 
           <TextField
-            label="Workspace URI Slug"
+            label="URI Slug"
             value={computedSlug}
             onChange={(e) => setCustomSlug(slugifyTitle(e.target.value))}
             inputClassName="font-label-code-sm text-primary"
@@ -242,17 +283,36 @@ export function ProjectWizard({
           />
 
           <SelectField
-            label={labels.language}
-            value={projectLang}
-            onChange={(e) => setProjectLang(e.target.value)}
-            options={[
-              { value: 'en', label: 'English' },
-              { value: 'fr', label: 'Français' },
-              { value: 'zh-CN', label: '简体中文 (Simplified Chinese)' },
-              { value: 'ja', label: 'Japanese' },
-              { value: 'es', label: 'Spanish' },
-              { value: 'instrumental', label: 'Instrumental / Visual Only' },
-            ]}
+            label={labels.songLanguageLabel}
+            value={songLanguage}
+            onChange={(e) => setSongLanguage(e.target.value)}
+            options={CREATIVE_LANGUAGE_CODES.map((code) => ({
+              value: code,
+              label: creativeLanguages[code],
+            }))}
+          />
+
+          <SelectField
+            label={labels.lyricsLanguageLabel}
+            value={lyricsLanguage}
+            onChange={(e) => setLyricsLanguage(e.target.value)}
+            options={OUTPUT_SUBTITLE_LANGUAGE_CODES.map((code) => ({
+              value: code,
+              label:
+                code === 'none'
+                  ? creativeLanguages.instrumental
+                  : creativeLanguages[code],
+            }))}
+          />
+
+          <SelectField
+            label={labels.outputSubtitleLanguageLabel}
+            value={outputSubtitleLanguage}
+            onChange={(e) => setOutputSubtitleLanguage(e.target.value)}
+            options={OUTPUT_SUBTITLE_LANGUAGE_CODES.map((code) => ({
+              value: code,
+              label: creativeLanguages[code],
+            }))}
           />
 
           <div className="space-y-1.5">
@@ -260,7 +320,7 @@ export function ProjectWizard({
               htmlFor="wizard-seed-input"
               className="block font-label-caps text-[10px] text-on-surface-variant"
             >
-              Deterministic Engine Seed
+              Seed
             </label>
             <div className="flex gap-2">
               <input
@@ -268,14 +328,14 @@ export function ProjectWizard({
                 type="number"
                 value={seed}
                 onChange={(e) => setSeed(Number(e.target.value))}
-                className="flex-1 px-3.5 py-2.5 rounded-xl bg-surface-container border border-outline-variant/30 font-label-code-sm text-[13px] text-secondary focus:outline-none focus:border-primary"
+                className="flex-1 px-3.5 py-2.5 rounded-xl bg-surface-container border border-outline-variant/30 font-label-code-sm text-[13px] text-secondary focus:outline-none focus:border-primary min-w-0"
               />
               <Button
                 variant="secondary"
                 size="md"
                 onClick={() => setSeed(Math.floor(10000000 + Math.random() * 89999999))}
               >
-                Randomize
+                ↻
               </Button>
             </div>
           </div>
@@ -306,10 +366,12 @@ export function ProjectWizard({
           </label>
         </div>
 
+        <p className="font-body-sm text-[12px] text-on-surface-variant">{labels.audioDropHint}</p>
+
         {uploadingAudio && (
           <div className="p-3 rounded-xl bg-surface-container border border-primary/30 space-y-1.5">
             <div className="flex justify-between font-label-code-sm text-[11px] text-primary">
-              <span>Uploading master stem to persistent storage...</span>
+              <span>{labels.audioUploading}</span>
               <span className="tabular-nums">{uploadProgress}%</span>
             </div>
             <div className="h-1.5 rounded-full bg-surface-container-highest overflow-hidden">
@@ -323,7 +385,7 @@ export function ProjectWizard({
 
         {uploadError && (
           <ErrorState
-            title="Audio Validation Error"
+            title={validationMessages.mediaUnsupported}
             message={uploadError}
             onDismiss={() => setUploadError(null)}
           />
@@ -338,7 +400,7 @@ export function ProjectWizard({
                 type="button"
                 onClick={() => setSelectedStem(stem)}
                 className={cn(
-                  'p-3.5 rounded-xl border text-left transition-all cursor-pointer',
+                  'p-3.5 rounded-xl border text-left transition-all cursor-pointer min-w-0',
                   active
                     ? 'bg-primary/15 border-primary/50'
                     : 'bg-surface-container border-outline-variant/20 hover:border-outline-variant/45'
@@ -348,7 +410,7 @@ export function ProjectWizard({
                   {stem.name}
                 </div>
                 <div className="font-label-code-sm text-[11px] text-tertiary mt-1 tabular-nums">
-                  {stem.bpm} BPM • {stem.duration}
+                  {formatNumber(stem.bpm, activeUiLocale)} BPM • {stem.duration}
                 </div>
               </button>
             );
@@ -370,7 +432,9 @@ export function ProjectWizard({
               ))}
             </div>
             <div className="font-label-code-sm text-[11px] text-on-surface-variant shrink-0">
-              Mounted: <span className="text-primary">{selectedStem.name}</span> ({selectedStem.bpm} BPM)
+              {labels.audioUploadedBadge}:{' '}
+              <span className="text-primary">{selectedStem.name}</span> (
+              {formatNumber(selectedStem.bpm, activeUiLocale)} BPM)
             </div>
           </div>
 
@@ -394,7 +458,7 @@ export function ProjectWizard({
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          {PARADIGMS.map((p) => {
+          {paradigms.map((p) => {
             const active = paradigm === p.id;
             return (
               <button
@@ -402,7 +466,7 @@ export function ProjectWizard({
                 type="button"
                 onClick={() => setParadigm(p.id)}
                 className={cn(
-                  'p-4 rounded-xl border text-left transition-all cursor-pointer flex flex-col gap-2',
+                  'p-4 rounded-xl border text-left transition-all cursor-pointer flex flex-col gap-2 min-w-0',
                   active
                     ? 'bg-secondary/15 border-secondary/50'
                     : 'bg-surface-container border-outline-variant/20 hover:border-outline-variant/45'
@@ -448,7 +512,7 @@ export function ProjectWizard({
                   setResolution(ar.dims);
                 }}
                 className={cn(
-                  'p-3 rounded-xl border text-left cursor-pointer transition-all',
+                  'p-3 rounded-xl border text-left cursor-pointer transition-all min-w-0',
                   active
                     ? 'bg-primary/15 border-primary/50 text-primary'
                     : 'bg-surface-container border-outline-variant/20 text-on-surface hover:border-outline-variant/45'
@@ -456,7 +520,7 @@ export function ProjectWizard({
               >
                 <div className="font-headline-sm text-[14px]">{ar.ratio}</div>
                 <div className="font-body-sm text-[11px] text-on-surface-variant truncate">
-                  {ar.label}
+                  {getAspectLabel(ar)}
                 </div>
                 <div className="font-label-code-sm text-[10px] text-tertiary mt-1">
                   {ar.dims}
@@ -468,27 +532,27 @@ export function ProjectWizard({
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
           <SelectField
-            label="Output Resolution"
+            label={labels.resolutionPreviewLabel}
             value={resolution}
             onChange={(e) => setResolution(e.target.value)}
             options={RESOLUTION_OPTIONS.map((r) => ({ value: r, label: r }))}
           />
 
           <SelectField
-            label="SMPTE Frame Rate (FPS)"
+            label={labels.fpsLabel}
             value={fps}
             onChange={(e) => setFps(e.target.value)}
-            options={SUPPORTED_FPS_OPTIONS.map((f) => ({ value: f, label: f }))}
+            options={WIZARD_FPS_OPTIONS.map((f) => ({ value: f, label: f }))}
           />
         </div>
       </section>
 
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-2xl bg-surface-container border border-primary/30">
-        <div>
+        <div className="min-w-0">
           <div className="font-headline-sm text-on-surface">
-            Ready to Persist Master Project
+            {labels.createAction}
           </div>
-          <div className="font-label-code-sm text-[11.5px] text-on-surface-variant mt-0.5">
+          <div className="font-label-code-sm text-[11.5px] text-on-surface-variant mt-0.5 truncate">
             {aspectRatio} • {resolution} • {fps} • {selectedStem.name}
           </div>
         </div>

@@ -31,6 +31,7 @@ export function MediaImportView() {
     resolveMediaUrl,
     setScreen,
     pushToast,
+    language,
     t,
   } = useStudio();
 
@@ -64,9 +65,9 @@ export function MediaImportView() {
 
     const errors: string[] = [];
     for (const file of files) {
-      const check = validateMediaFile(file);
+      const check = validateMediaFile(file, { messages: t.validation });
       if (!check.valid) {
-        errors.push(check.error || `${file.name}: Invalid media file.`);
+        errors.push(check.error || `${file.name}: ${t.validation.mediaUnsupported}`);
         continue;
       }
 
@@ -89,7 +90,7 @@ export function MediaImportView() {
         );
         setSelectedId(asset.id);
       } catch (err) {
-        const msg = err instanceof Error ? err.message : 'Upload failed';
+        const msg = err instanceof Error ? err.message : t.media.validationErrorTitle;
         setUploadTasks((prev) =>
           prev.map((task) =>
             task.id === taskId ? { ...task, status: 'error', error: msg } : task
@@ -110,17 +111,17 @@ export function MediaImportView() {
   };
 
   const handleReplaceFile = async (assetId: string, file: File) => {
-    const check = validateMediaFile(file);
+    const check = validateMediaFile(file, { messages: t.validation });
     if (!check.valid) {
       setValidationErrors([
-        check.error || `Replacement rejected for ${file.name}.`,
+        check.error || `${file.name}: ${t.validation.mediaUnsupported}`,
       ]);
       return;
     }
 
     const taskId = `rep-${Date.now()}`;
     setUploadTasks((prev) => [
-      { id: taskId, fileName: `Replacing → ${file.name}`, progress: 5, status: 'uploading' },
+      { id: taskId, fileName: `${t.media.replaceFile} → ${file.name}`, progress: 5, status: 'uploading' },
       ...prev.slice(0, 5),
     ]);
     try {
@@ -136,7 +137,7 @@ export function MediaImportView() {
       );
       setValidationErrors([]);
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Replacement failed';
+      const msg = err instanceof Error ? err.message : t.media.validationErrorTitle;
       setUploadTasks((prev) =>
         prev.map((task) =>
           task.id === taskId ? { ...task, status: 'error', error: msg } : task
@@ -148,7 +149,7 @@ export function MediaImportView() {
 
   const copyMd5 = (md5: string) => {
     navigator.clipboard?.writeText(md5).catch(() => {});
-    pushToast('MD5 Checksum Copied', md5, 'info');
+    pushToast(t.toasts.checksumCopiedTitle, md5, 'info');
   };
 
   return (
@@ -164,13 +165,13 @@ export function MediaImportView() {
               leftIcon="folder_managed"
               onClick={() =>
                 pushToast(
-                  'Watch Folder Active',
-                  'Media directory synced to persistent server disk store',
+                  t.common.synced,
+                  t.media.eyebrow,
                   'info'
                 )
               }
             >
-              Server Disk Store
+              {t.common.synced}
             </Button>
 
             <label className="px-4 py-2 rounded-xl bg-primary hover:bg-primary-container text-on-primary font-headline-sm text-[13px] flex items-center gap-1.5 cursor-pointer shadow-[0_0_20px_rgba(171,199,255,0.25)] whitespace-nowrap">
@@ -196,6 +197,7 @@ export function MediaImportView() {
         validationErrorTitle={t.media.validationErrorTitle}
         validationErrors={validationErrors}
         uploadTasks={uploadTasks}
+        errorFallbackLabel={t.common.mediaStatuses.Error}
         onFilesSelected={(files) => void processFiles(files)}
         onClearErrors={() => setValidationErrors([])}
       />
@@ -215,7 +217,7 @@ export function MediaImportView() {
                   : 'bg-surface-container-low text-on-surface-variant hover:text-on-surface border border-transparent'
               )}
             >
-              {cat}
+              {t.common.mediaCategories[cat]}
             </button>
           ))}
         </div>
@@ -229,9 +231,9 @@ export function MediaImportView() {
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Filter assets..."
-              aria-label="Filter media assets"
-              className="bg-transparent text-[12.5px] text-on-surface focus:outline-none w-40"
+              placeholder={t.media.searchPlaceholder}
+              aria-label={t.media.searchPlaceholder}
+              className="bg-transparent text-[12.5px] text-on-surface focus:outline-none w-44"
             />
           </div>
 
@@ -245,8 +247,8 @@ export function MediaImportView() {
                   ? 'bg-surface-container-high text-primary'
                   : 'text-on-surface-variant'
               )}
-              title="Table View"
-              aria-label="Table View"
+              title={t.library.listModeLabel}
+              aria-label={t.library.listModeLabel}
               aria-pressed={viewMode === 'table'}
             >
               <span className="material-symbols-outlined text-[18px]">table_rows</span>
@@ -260,8 +262,8 @@ export function MediaImportView() {
                   ? 'bg-surface-container-high text-primary'
                   : 'text-on-surface-variant'
               )}
-              title="Bento Grid View"
-              aria-label="Bento Grid View"
+              title={t.library.gridModeLabel}
+              aria-label={t.library.gridModeLabel}
               aria-pressed={viewMode === 'bento'}
             >
               <span className="material-symbols-outlined text-[18px]">grid_view</span>
@@ -274,13 +276,13 @@ export function MediaImportView() {
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
         <div className="xl:col-span-8 space-y-4">
           {loadingBootstrap ? (
-            <LoadingState variant="skeleton" rows={4} label="Loading media pool..." />
+            <LoadingState variant="skeleton" rows={4} label={t.common.loading} />
           ) : filtered.length === 0 ? (
             <EmptyState
               icon="perm_media"
               title={t.media.noAssets}
-              description="Adjust your category or search filter, or drop audio stems, video plates, and keyframes above."
-              actionLabel={category !== 'All' || search.trim() ? 'Reset Filters' : undefined}
+              description={t.media.noAssetsDesc}
+              actionLabel={category !== 'All' || search.trim() ? t.library.resetFilters : undefined}
               onAction={
                 category !== 'All' || search.trim()
                   ? () => {
@@ -295,11 +297,11 @@ export function MediaImportView() {
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-outline-variant/20 bg-surface-container font-label-caps text-[10px] text-on-surface-variant">
-                    <th className="p-3.5">Asset / Stem</th>
-                    <th className="p-3.5">Codec & Spec</th>
-                    <th className="p-3.5">Telemetry</th>
-                    <th className="p-3.5">Status</th>
-                    <th className="p-3.5 text-right">Actions</th>
+                    <th className="p-3.5">{t.media.tableHeaders.asset}</th>
+                    <th className="p-3.5">{t.media.tableHeaders.spec}</th>
+                    <th className="p-3.5">{t.media.sampleRateLabel}</th>
+                    <th className="p-3.5">{t.media.tableHeaders.status}</th>
+                    <th className="p-3.5 text-right">{t.media.tableHeaders.actions}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-outline-variant/15 text-[12.5px]">
@@ -340,7 +342,7 @@ export function MediaImportView() {
                                 {asset.name}
                               </div>
                               <div className="font-label-code-sm text-[10.5px] text-on-surface-variant">
-                                {asset.category} • {asset.sizeLabel}
+                                {t.common.mediaCategories[asset.category]} • {asset.sizeLabel}
                               </div>
                             </div>
                           </div>
@@ -357,11 +359,11 @@ export function MediaImportView() {
                         <td className="p-3.5">
                           {asset.status === 'Error' ? (
                             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-error-container/35 text-error font-label-code-sm text-[10px] font-semibold">
-                              VFR Error
+                              {t.common.mediaStatuses.Error}
                             </span>
                           ) : (
                             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-tertiary/15 text-tertiary font-label-code-sm text-[10px] font-semibold">
-                              {asset.status}
+                              {t.common.mediaStatuses[asset.status]}
                             </span>
                           )}
                         </td>
@@ -375,7 +377,7 @@ export function MediaImportView() {
                               onClick={() => fixTranscodeAsset(asset.id)}
                               className="px-2.5 py-1 rounded-lg bg-error text-on-error text-[11px] font-semibold cursor-pointer"
                             >
-                              Conform 23.976p
+                              23.976p
                             </button>
                           )}
                           <label
@@ -459,13 +461,13 @@ export function MediaImportView() {
                       </div>
                       <span
                         className={cn(
-                          'px-2 py-0.5 rounded font-label-code-sm text-[10px] font-semibold',
+                          'px-2 py-0.5 rounded font-label-code-sm text-[10px] font-semibold shrink-0',
                           asset.status === 'Error'
                             ? 'bg-error-container/35 text-error'
                             : 'bg-tertiary/15 text-tertiary'
                         )}
                       >
-                        {asset.status}
+                        {t.common.mediaStatuses[asset.status]}
                       </span>
                     </div>
                   </div>
@@ -480,14 +482,21 @@ export function MediaImportView() {
           resolveUrl={resolveMediaUrl}
           replaceLabel={t.media.replaceFile}
           removeLabel={t.media.removeAsset}
+          locale={language}
+          labels={t.media}
+          commonLabels={{
+            none: t.common.none,
+            copy: t.common.copy,
+            mediaCategories: t.common.mediaCategories,
+          }}
           onCopyChecksum={copyMd5}
           onReplaceFile={(assetId, file) => void handleReplaceFile(assetId, file)}
           onDeleteAsset={(assetId) => void deleteMediaAsset(assetId)}
           onNavigateTimeline={() => {
             if (inspectedAsset) {
               pushToast(
-                'Sent to Active Timeline',
-                `${inspectedAsset.name} placed on Track V2/A1`,
+                t.media.sendToTimeline,
+                `${inspectedAsset.name} • V2/A1`,
                 'success'
               );
             }

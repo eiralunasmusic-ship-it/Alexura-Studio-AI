@@ -21,6 +21,7 @@ export interface MediaUploaderProps {
   onClearErrors: () => void;
   accept?: string;
   multiple?: boolean;
+  errorFallbackLabel?: string;
 }
 
 export function MediaUploader({
@@ -34,6 +35,7 @@ export function MediaUploader({
   onClearErrors,
   accept,
   multiple = true,
+  errorFallbackLabel = 'Error',
 }: MediaUploaderProps) {
   const [isDragging, setIsDragging] = useState(false);
 
@@ -119,7 +121,7 @@ export function MediaUploader({
                           : 'text-primary'
                     )}
                   >
-                    {task.status === 'error' ? task.error || 'Error' : `${task.progress}%`}
+                    {task.status === 'error' ? task.error || errorFallbackLabel : `${task.progress}%`}
                   </span>
                 </div>
                 <div className="h-1.5 rounded-full bg-surface-container-highest overflow-hidden">

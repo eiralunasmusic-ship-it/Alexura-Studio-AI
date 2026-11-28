@@ -2,13 +2,20 @@ import { en } from '../i18n/en';
 import type { TranslationBundle } from '../i18n/types';
 import type { ProjectSettings } from '../types/studio';
 
+export const CANONICAL_ASPECT_RATIOS = ['16:9', '9:16', '1:1'] as const;
+export const CANONICAL_RESOLUTIONS = ['1080p', '4K'] as const;
+export const CANONICAL_FRAME_RATES = [24, 25, 30, 50, 60] as const;
+
 export const RESOLUTION_OPTIONS = [
   '3840 × 1606',
   '3840 × 2160',
   '4096 × 1716',
   '2160 × 3840',
+  '1920 × 1080',
   '2048 × 1080',
   '5120 × 2160',
+  '1080p',
+  '4K',
 ] as const;
 
 export const EXPORT_FORMAT_OPTIONS = [
@@ -17,6 +24,7 @@ export const EXPORT_FORMAT_OPTIONS = [
   'H.265 HEVC 10-bit 4:2:2',
   'Dolby Vision Mezzanine Package',
   'Social 9:16 MP4 + Loudness Norm (-14 LUFS)',
+  'MP4 (H.264 / AAC Master)',
 ] as const;
 
 export const COLOR_SPACE_OPTIONS = [
@@ -71,7 +79,6 @@ export function validateProjectSettings(
     errors.autoArchiveDays = messages.autoArchiveDaysRange;
   }
   if (settings.warningLeadDays < 1 || settings.warningLeadDays >= settings.autoArchiveDays) {
-    errors.warningLeadInvalid;
     errors.warningLeadDays = messages.warningLeadInvalid;
   }
   return { valid: Object.keys(errors).length === 0, errors };

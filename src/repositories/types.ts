@@ -67,6 +67,7 @@ export interface IStudioRepository {
     studioName: string;
   }): Promise<{ token: string; user: User }>;
   loginDemoWorkspace(email?: string): Promise<{ token: string; user: User }>;
+  loginWithFirebaseIdToken(idToken: string): Promise<{ user: User; workspace: Workspace }>;
   logout(): Promise<void>;
   bootstrap(): Promise<BootstrapPayload>;
 

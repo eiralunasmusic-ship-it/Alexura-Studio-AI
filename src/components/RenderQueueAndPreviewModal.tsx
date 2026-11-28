@@ -18,13 +18,16 @@ import {
   type WaveformZoomLevel,
 } from '../utils/spatialDetentAudio';
 import { StudioImage } from './StudioImage';
+import { formatDecimal, formatMessage, formatNumber, formatPercent } from '../utils/format';
+
+type PendingQueueKind = 'vertical' | 'wav' | 'youtube';
 
 const ZOOM_LEVELS: WaveformZoomLevel[] = ['1x', '2x', '4x', '8x'];
 const ZOOM_RANGES: Record<WaveformZoomLevel, string> = {
-  '1x': 'VIEWPORT: 00:00:00 - 00:03:45',
-  '2x': 'VIEWPORT: 00:00:45 - 00:02:15',
-  '4x': 'VIEWPORT: 00:01:08 - 00:01:16',
-  '8x': 'VIEWPORT: 00:01:10 - 00:01:14',
+  '1x': '00:00:00 - 00:03:45',
+  '2x': '00:00:45 - 00:02:15',
+  '4x': '00:01:08 - 00:01:16',
+  '8x': '00:01:10 - 00:01:14',
 };
 const MINIMAP_BOUNDS: Record<WaveformZoomLevel, { left: string; width: string }> = {
   '1x': { left: '5%', width: '90%' },
@@ -93,28 +96,36 @@ export function RenderQueueAndPreviewModal() {
     activeProject,
     enqueueRenderJob,
     pushToast,
+    t,
+    language,
   } = useStudio();
 
   // Render queue state
   const [progress, setProgress] = useState<number>(68);
   const [paused, setPaused] = useState<boolean>(false);
   const [showCompleteBanner, setShowCompleteBanner] = useState<boolean>(true);
-  const [pendingQueue, setPendingQueue] = useState([
+  const [pendingQueue, setPendingQueue] = useState<
+    Array<{
+      id: string;
+      kind: PendingQueueKind;
+      badge: string;
+      icon: string;
+      tone: 'secondary' | 'tertiary';
+    }>
+  >([
     {
       id: 'q1',
-      title: 'TikTok & Reels 9:16',
+      kind: 'vertical',
       badge: '1080×1920',
-      subtitle: 'Smart Reframe • Syllable Lyric Burn-in',
       icon: 'stay_current_portrait',
-      tone: 'secondary' as const,
+      tone: 'secondary',
     },
     {
       id: 'q2',
-      title: 'Stems Master Archive (.WAV)',
+      kind: 'wav',
       badge: '32-BIT',
-      subtitle: '5 Discrete Stem Tracks • Compressed Zip',
       icon: 'audio_file',
-      tone: 'tertiary' as const,
+      tone: 'tertiary',
     },
   ]);
 
@@ -381,10 +392,18 @@ export function RenderQueueAndPreviewModal() {
   const panPct = Math.round(coords.rawPan * 100);
   const panDescriptor =
     panPct < -2
-      ? `PAN: L ${Math.abs(panPct)}% (${coords.rawPan.toFixed(2)})`
+      ? formatMessage(t.renderModal.panSideLabel, {
+          side: 'L',
+          pct: Math.abs(panPct),
+          val: coords.rawPan.toFixed(2),
+        })
       : panPct > 2
-        ? `PAN: R ${panPct}% (+${coords.rawPan.toFixed(2)})`
-        : 'PAN: CENTER (0.00)';
+        ? formatMessage(t.renderModal.panSideLabel, {
+            side: 'R',
+            pct: panPct,
+            val: `+${coords.rawPan.toFixed(2)}`,
+          })
+        : t.renderModal.panCenterLabel;
   const microBadgeText =
     panPct < -2
       ? `${spatialMode === 'stereo' ? 'STEREO' : spatialMode === 'hrtf' ? 'HRTF 3D' : 'ATMOS'}: L ${Math.abs(panPct)}%`
@@ -409,49 +428,80 @@ export function RenderQueueAndPreviewModal() {
   const totalFrames = 3240;
   const renderedFrames = Math.round((progress / 100) * totalFrames);
   const estSecondsLeft = Math.max(0, Math.round((100 - progress) * 0.78));
-  const peakGainDisplay = ((volumePercent / 100) * 0.466).toFixed(2);
+  const peakGainDisplay = formatDecimal((volumePercent / 100) * 0.466, language, 2);
   const hasSolos = soloedChannels.size > 0;
   const activeChannelCount = ATMOS_CHANNELS.filter(
     (ch) => (!hasSolos || soloedChannels.has(ch.id)) && !mutedChannels.has(ch.id)
   ).length;
 
+  const binauralLabels = [
+    t.renderModal.binauralModes.nearField,
+    t.renderModal.binauralModes.midRoom,
+    t.renderModal.binauralModes.farHall,
+  ];
+  const pendingItemText: Record<PendingQueueKind, { title: string; subtitle: string }> = {
+    vertical: {
+      title: t.renderModal.pendingItems.verticalTitle,
+      subtitle: t.renderModal.pendingItems.verticalSubtitle,
+    },
+    wav: {
+      title: t.renderModal.pendingItems.wavTitle,
+      subtitle: t.renderModal.pendingItems.wavSubtitle,
+    },
+    youtube: {
+      title: t.renderModal.pendingItems.youtubeTitle,
+      subtitle: t.renderModal.pendingItems.youtubeSubtitle,
+    },
+  };
+
   const stages = [
     {
-      num: '1. AI Stem Demux & Phase Clean',
-      status: progress >= 28 ? '100% Done' : `${Math.round((progress / 28) * 100)}% • Active`,
+      num: t.renderModal.stage1,
+      status:
+        progress >= 28
+          ? t.renderModal.stageDone
+          : formatMessage(t.renderModal.stageActiveSuffix, {
+              pct: Math.round((progress / 28) * 100),
+            }),
       done: progress >= 28,
       active: progress < 28,
     },
     {
-      num: '2. Neural Frame Interpolation (60fps)',
+      num: t.renderModal.stage2,
       status:
         progress >= 78
-          ? '100% Done'
+          ? t.renderModal.stageDone
           : progress >= 28
-            ? `${Math.round(((progress - 28) / 50) * 100)}% • Active`
-            : 'Queued',
+            ? formatMessage(t.renderModal.stageActiveSuffix, {
+                pct: Math.round(((progress - 28) / 50) * 100),
+              })
+            : t.renderModal.stageQueued,
       done: progress >= 78,
       active: progress >= 28 && progress < 78,
     },
     {
-      num: '3. Dolby Vision PQ & 10-Bit Color Pass',
+      num: t.renderModal.stage3,
       status:
         progress >= 92
-          ? '100% Done'
+          ? t.renderModal.stageDone
           : progress >= 78
-            ? `${Math.round(((progress - 78) / 14) * 100)}% • Active`
-            : 'Queued',
+            ? formatMessage(t.renderModal.stageActiveSuffix, {
+                pct: Math.round(((progress - 78) / 14) * 100),
+              })
+            : t.renderModal.stageQueued,
       done: progress >= 92,
       active: progress >= 78 && progress < 92,
     },
     {
-      num: '4. Container Mux & Audio Spatial Mix',
+      num: t.renderModal.stage4,
       status:
         progress >= 100
-          ? '100% Done'
+          ? t.renderModal.stageDone
           : progress >= 92
-            ? `${Math.round(((progress - 92) / 8) * 100)}% • Active`
-            : 'Queued',
+            ? formatMessage(t.renderModal.stageActiveSuffix, {
+                pct: Math.round(((progress - 92) / 8) * 100),
+              })
+            : t.renderModal.stageQueued,
       done: progress >= 100,
       active: progress >= 92 && progress < 100,
     },
@@ -466,26 +516,30 @@ export function RenderQueueAndPreviewModal() {
             <div className="w-10 h-1 rounded-full bg-white/20" />
           </div>
 
-          <div className="px-5 py-3 border-b border-white/5 flex items-center justify-between shrink-0">
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 className="font-headline-sm text-on-surface font-semibold tracking-tight">
-                  Render Queue &amp; Live Export
+          <div className="px-5 py-3 border-b border-white/5 flex items-center justify-between shrink-0 gap-2">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h2 className="font-headline-sm text-on-surface font-semibold tracking-tight truncate">
+                  {t.renderModal.modalTitle}
                 </h2>
-                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-tertiary/10 text-tertiary font-label-caps text-[10px] tracking-wider border border-tertiary/20">
+                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-tertiary/10 text-tertiary font-label-caps text-[10px] tracking-wider border border-tertiary/20 shrink-0">
                   <span className="w-1.5 h-1.5 rounded-full bg-tertiary animate-pulse" />
-                  {progress >= 100 ? 'PASS 3/3 COMPLETE' : paused ? 'PAUSED' : 'PASS 2/3'}
+                  {progress >= 100
+                    ? t.renderModal.passComplete
+                    : paused
+                      ? t.renderModal.passPaused
+                      : t.renderModal.passActive}
                 </span>
               </div>
-              <p className="font-label-code-sm text-on-surface-variant mt-0.5">
-                Metal 3 Neural Accelerated Pipeline
+              <p className="font-label-code-sm text-on-surface-variant mt-0.5 truncate">
+                {t.renderModal.pipelineSubtitle}
               </p>
             </div>
             <button
               type="button"
               onClick={() => setRenderModalOpen(false)}
-              className="w-8 h-8 rounded-full bg-surface-container-high flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-variant transition-colors cursor-pointer"
-              aria-label="Close render queue modal"
+              className="w-8 h-8 rounded-full bg-surface-container-high flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-variant transition-colors shrink-0 cursor-pointer"
+              aria-label={t.renderModal.closeBtn}
             >
               <span className="material-symbols-outlined text-[18px]">close</span>
             </button>
@@ -509,14 +563,14 @@ export function RenderQueueAndPreviewModal() {
                     <div className="flex flex-col min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <h3 className="font-headline-sm text-on-surface font-semibold truncate">
-                          Export Complete • {activeProject.title}
+                          {t.renderModal.exportCompletePrefix} • {activeProject.title}
                         </h3>
                         <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-tertiary/15 text-tertiary font-label-caps text-[9px] border border-tertiary/30 shrink-0">
                           <span className="w-1.5 h-1.5 rounded-full bg-tertiary" />
-                          100% Rendered
+                          {t.renderModal.renderedBadge}
                         </span>
                         <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-surface-container-highest text-primary font-label-caps text-[9px] border border-white/5 shrink-0">
-                          Lossless Master
+                          {t.renderModal.losslessMasterBadge}
                         </span>
                       </div>
                       <p className="font-label-code-sm text-on-surface-variant mt-1">
@@ -528,17 +582,18 @@ export function RenderQueueAndPreviewModal() {
                     type="button"
                     onClick={() => setShowCompleteBanner(false)}
                     className="w-7 h-7 rounded-full bg-surface-container-highest/60 hover:bg-surface-variant text-on-surface-variant hover:text-on-surface flex items-center justify-center shrink-0 transition-colors cursor-pointer"
-                    title="Dismiss banner"
+                    aria-label={t.common.dismissItem}
+                    title={t.common.dismissItem}
                   >
                     <span className="material-symbols-outlined text-[16px]">close</span>
                   </button>
                 </div>
 
-                <div className="flex items-center gap-2 mt-3 pt-3 border-t border-white/5">
+                <div className="flex items-center gap-2 mt-3 pt-3 border-t border-white/5 flex-wrap">
                   <button
                     type="button"
                     onClick={() => setPreviewSheetOpen(true)}
-                    className="flex-1 h-9 px-3 rounded-lg bg-tertiary text-on-tertiary font-body-medium font-semibold flex items-center justify-center gap-1.5 active:scale-95 transition-all shadow-[0_0_12px_rgba(100,220,171,0.3)] cursor-pointer"
+                    className="flex-1 min-w-[160px] h-9 px-3 rounded-lg bg-tertiary text-on-tertiary font-body-medium font-semibold flex items-center justify-center gap-1.5 active:scale-95 transition-all shadow-[0_0_12px_rgba(100,220,171,0.3)] cursor-pointer"
                   >
                     <span
                       className="material-symbols-outlined text-[18px]"
@@ -546,23 +601,25 @@ export function RenderQueueAndPreviewModal() {
                     >
                       play_arrow
                     </span>
-                    <span>Preview 4K &amp; Atmos 7.1.4</span>
+                    <span className="truncate">{t.renderModal.previewAtmosBtn}</span>
                   </button>
                   <button
                     type="button"
                     onClick={() =>
                       pushToast(
-                        'AirDrop / Share Sheet Ready',
-                        `${activeProject.title} packaged with SHA-256 checksum`,
+                        t.renderModal.airdropShareToastTitle,
+                        formatMessage(t.renderModal.airdropShareToastSub, {
+                          title: activeProject.title,
+                        }),
                         'success'
                       )
                     }
-                    className="flex-1 h-9 px-3 rounded-lg bg-surface-container-highest hover:bg-surface-variant text-on-surface font-body-medium flex items-center justify-center gap-1.5 active:scale-95 transition-all border border-white/5 cursor-pointer"
+                    className="flex-1 min-w-[140px] h-9 px-3 rounded-lg bg-surface-container-highest hover:bg-surface-variant text-on-surface font-body-medium flex items-center justify-center gap-1.5 active:scale-95 transition-all border border-white/5 cursor-pointer"
                   >
                     <span className="material-symbols-outlined text-[18px] text-primary">
                       ios_share
                     </span>
-                    <span>AirDrop / Share</span>
+                    <span className="truncate">{t.renderModal.shareBtn}</span>
                   </button>
                 </div>
               </div>
@@ -580,8 +637,12 @@ export function RenderQueueAndPreviewModal() {
                       <h3 className="font-headline-sm text-on-surface font-semibold truncate">
                         {activeRenderSpec.title}
                       </h3>
-                      <span className="px-1.5 py-0.5 rounded bg-primary/20 text-primary font-label-caps text-[9px] font-bold border border-primary/30">
-                        {progress >= 100 ? 'DONE' : paused ? 'PAUSED' : 'ACTIVE'}
+                      <span className="px-1.5 py-0.5 rounded bg-primary/20 text-primary font-label-caps text-[9px] font-bold border border-primary/30 shrink-0">
+                        {progress >= 100
+                          ? t.renderModal.doneBadge
+                          : paused
+                            ? t.renderModal.passPaused
+                            : t.renderModal.activeBadge}
                       </span>
                     </div>
                     <p className="font-body-sm text-on-surface-variant mt-0.5 truncate">
@@ -591,10 +652,10 @@ export function RenderQueueAndPreviewModal() {
                 </div>
                 <div className="text-right shrink-0">
                   <span className="font-label-code-lg text-primary font-bold tabular-nums">
-                    {progress}%
+                    {formatPercent(progress, language)}
                   </span>
                   <div className="font-label-code-sm text-tertiary font-medium">
-                    4.8× Neural
+                    {t.renderModal.neuralSpeedBadge}
                   </div>
                 </div>
               </div>
@@ -610,15 +671,19 @@ export function RenderQueueAndPreviewModal() {
                     )}
                   </div>
                 </div>
-                <div className="flex justify-between items-center text-on-surface-variant font-label-code-sm px-0.5">
+                <div className="flex justify-between items-center text-on-surface-variant font-label-code-sm px-0.5 flex-wrap gap-1">
                   <span>
-                    Elapsed: <strong className="text-on-surface font-semibold">00:00:28</strong>
+                    {t.renderModal.elapsedLabel}{' '}
+                    <strong className="text-on-surface font-semibold">00:00:28</strong>
                   </span>
                   <span className="text-primary font-medium tabular-nums">
-                    Frame: {renderedFrames.toLocaleString()} / {totalFrames.toLocaleString()}
+                    {formatMessage(t.renderModal.frameProgressLabel, {
+                      rendered: formatNumber(renderedFrames, language),
+                      total: formatNumber(totalFrames, language),
+                    })}
                   </span>
                   <span>
-                    Est. Left:{' '}
+                    {t.renderModal.estLeftLabel}{' '}
                     <strong className="text-on-surface font-semibold tabular-nums">
                       00:00:{estSecondsLeft.toString().padStart(2, '0')}
                     </strong>
@@ -629,7 +694,7 @@ export function RenderQueueAndPreviewModal() {
               {/* 4 Neural Synthesis Stages */}
               <div className="space-y-2 pt-1 border-t border-white/5">
                 <span className="font-label-caps text-on-surface-variant tracking-wider uppercase">
-                  Neural Synthesis Stages
+                  {t.renderModal.stagesHeading}
                 </span>
                 <div className="space-y-1.5">
                   {stages.map((st) => (
@@ -686,31 +751,41 @@ export function RenderQueueAndPreviewModal() {
               {/* Hardware Load Strip */}
               <div className="grid grid-cols-3 gap-2 p-2.5 rounded-lg bg-surface-container-lowest text-center font-label-code-sm border border-white/5">
                 <div className="flex flex-col">
-                  <span className="text-on-surface-variant text-[10px] uppercase">GPU Load</span>
+                  <span className="text-on-surface-variant text-[10px] uppercase">
+                    {t.renderModal.gpuLoadLabel}
+                  </span>
                   <span className="text-tertiary font-semibold">
-                    {paused ? '14% (Idle)' : '92% (Metal 3)'}
+                    {paused ? t.renderModal.gpuIdle : t.renderModal.gpuBusy}
                   </span>
                 </div>
                 <div className="flex flex-col border-x border-white/5">
-                  <span className="text-on-surface-variant text-[10px] uppercase">VRAM</span>
+                  <span className="text-on-surface-variant text-[10px] uppercase">
+                    {t.renderModal.vramLabel}
+                  </span>
                   <span className="text-primary font-semibold">14.2 / 16 GB</span>
                 </div>
                 <div className="flex flex-col">
-                  <span className="text-on-surface-variant text-[10px] uppercase">Thermal</span>
-                  <span className="text-on-surface font-semibold">64°C Cool</span>
+                  <span className="text-on-surface-variant text-[10px] uppercase">
+                    {t.renderModal.thermalLabel}
+                  </span>
+                  <span className="text-on-surface font-semibold">
+                    {t.renderModal.thermalCool}
+                  </span>
                 </div>
               </div>
             </div>
 
             {/* Export Queue List */}
             <div className="space-y-2.5">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-1.5">
-                  <span className="material-symbols-outlined text-primary text-[16px]">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <span className="material-symbols-outlined text-primary text-[16px] shrink-0">
                     queue
                   </span>
-                  <span className="font-headline-sm text-on-surface font-medium">
-                    Export Queue ({pendingQueue.length} pending)
+                  <span className="font-headline-sm text-on-surface font-medium truncate">
+                    {formatMessage(t.renderModal.exportQueueCount, {
+                      count: pendingQueue.length,
+                    })}
                   </span>
                 </div>
                 <button
@@ -721,65 +796,67 @@ export function RenderQueueAndPreviewModal() {
                       ...prev,
                       {
                         id,
-                        title: 'YouTube 4K HDR10 Trim',
+                        kind: 'youtube',
                         badge: 'HEVC 10-BIT',
-                        subtitle: '3840×2160 • -14.0 LUFS Loudness Normalized',
                         icon: 'smart_display',
                         tone: 'secondary',
                       },
                     ]);
                     enqueueRenderJob(
                       activeProject.title,
-                      'YouTube 4K HDR10 Trim',
+                      t.renderModal.pendingItems.youtubeTitle,
                       'H.265 Main 10'
                     );
                   }}
-                  className="flex items-center gap-1 px-2.5 py-1 rounded bg-surface-container-high hover:bg-surface-variant text-primary font-label-code-sm transition-colors cursor-pointer"
+                  className="flex items-center gap-1 px-2.5 py-1 rounded bg-surface-container-high hover:bg-surface-variant text-primary font-label-code-sm transition-colors shrink-0 cursor-pointer"
                 >
                   <span className="material-symbols-outlined text-[14px]">add</span>
-                  <span>Add Preset</span>
+                  <span>{t.renderModal.addPresetBtn}</span>
                 </button>
               </div>
 
               <div className="space-y-2">
-                {pendingQueue.map((item) => (
-                  <div
-                    key={item.id}
-                    className="p-3 rounded-xl bg-surface-container flex items-center justify-between border border-white/5 hover:bg-surface-container-high transition-colors"
-                  >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div
-                        className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
-                          item.tone === 'secondary'
-                            ? 'bg-secondary-container/30 text-secondary'
-                            : 'bg-surface-container-highest text-tertiary'
-                        }`}
-                      >
-                        <span className="material-symbols-outlined text-[18px]">
-                          {item.icon}
-                        </span>
-                      </div>
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2">
-                          <span className="font-body-medium text-on-surface font-medium truncate">
-                            {item.title}
-                          </span>
-                          <span className="px-1.5 py-0.5 rounded bg-surface-container-highest text-on-surface-variant text-[9px] font-label-caps shrink-0">
-                            {item.badge}
+                {pendingQueue.map((item) => {
+                  const text = pendingItemText[item.kind];
+                  return (
+                    <div
+                      key={item.id}
+                      className="p-3 rounded-xl bg-surface-container flex items-center justify-between gap-2 border border-white/5 hover:bg-surface-container-high transition-colors"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div
+                          className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
+                            item.tone === 'secondary'
+                              ? 'bg-secondary-container/30 text-secondary'
+                              : 'bg-surface-container-highest text-tertiary'
+                          }`}
+                        >
+                          <span className="material-symbols-outlined text-[18px]">
+                            {item.icon}
                           </span>
                         </div>
-                        <p className="font-body-sm text-on-surface-variant truncate">
-                          {item.subtitle}
-                        </p>
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2">
+                            <span className="font-body-medium text-on-surface font-medium truncate">
+                              {text.title}
+                            </span>
+                            <span className="px-1.5 py-0.5 rounded bg-surface-container-highest text-on-surface-variant text-[9px] font-label-caps shrink-0">
+                              {item.badge}
+                            </span>
+                          </div>
+                          <p className="font-body-sm text-on-surface-variant truncate">
+                            {text.subtitle}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <span className="px-2 py-0.5 rounded bg-surface-container-highest text-on-surface-variant font-label-code-sm">
+                          {t.renderModal.inQueueBadge}
+                        </span>
                       </div>
                     </div>
-                    <div className="flex items-center gap-2 shrink-0">
-                      <span className="px-2 py-0.5 rounded bg-surface-container-highest text-on-surface-variant font-label-code-sm">
-                        In Queue
-                      </span>
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
           </div>
@@ -789,42 +866,49 @@ export function RenderQueueAndPreviewModal() {
               <button
                 type="button"
                 onClick={() => setPaused((p) => !p)}
-                className="flex-1 h-11 rounded-xl bg-surface-container-high hover:bg-surface-variant text-on-surface font-body-medium flex items-center justify-center gap-1.5 transition-colors border border-white/5 cursor-pointer"
+                className="flex-1 h-11 px-3 rounded-xl bg-surface-container-high hover:bg-surface-variant text-on-surface font-body-medium flex items-center justify-center gap-1.5 transition-colors border border-white/5 cursor-pointer"
               >
                 <span className="material-symbols-outlined text-[18px]">
                   {paused ? 'play_arrow' : 'pause'}
                 </span>
-                <span>{paused ? 'Resume Render' : 'Pause Render'}</span>
+                <span className="truncate">
+                  {paused ? t.renderModal.resumeRenderBtn : t.renderModal.pauseRenderBtn}
+                </span>
               </button>
               <button
                 type="button"
                 onClick={() => {
                   pushToast(
-                    'Dispatched to Alexura Cloud Cluster',
-                    '4× H100 nodes synced via encrypted NVMe stream',
+                    t.renderModal.cloudToastTitle,
+                    t.renderModal.cloudToastSub,
                     'success'
                   );
                 }}
-                className="flex-1 h-11 rounded-xl bg-surface-container-high hover:bg-surface-variant text-primary font-body-medium flex items-center justify-center gap-1.5 transition-colors border border-white/5 cursor-pointer"
+                className="flex-1 h-11 px-3 rounded-xl bg-surface-container-high hover:bg-surface-variant text-primary font-body-medium flex items-center justify-center gap-1.5 transition-colors border border-white/5 cursor-pointer"
               >
                 <span className="material-symbols-outlined text-[18px]">cloud_upload</span>
-                <span>Send to Cloud</span>
+                <span className="truncate">{t.renderModal.sendCloudBtn}</span>
               </button>
               <button
                 type="button"
                 onClick={() => {
                   setRenderModalOpen(false);
-                  pushToast('Render Pass Cancelled', 'Intermediate Metal 3 cache preserved', 'warning');
+                  pushToast(
+                    t.renderModal.cancelToastTitle,
+                    t.renderModal.cancelToastSub,
+                    'warning'
+                  );
                 }}
                 className="w-11 h-11 rounded-xl bg-error/10 hover:bg-error/20 text-error flex items-center justify-center transition-colors border border-error/20 shrink-0 cursor-pointer"
-                title="Cancel Render"
+                title={t.renderModal.cancelRenderTitle}
+                aria-label={t.renderModal.cancelRenderTitle}
               >
                 <span className="material-symbols-outlined text-[20px]">cancel</span>
               </button>
             </div>
             <div className="flex items-center justify-center gap-1.5 text-on-surface-variant font-label-code-sm text-center pt-1">
               <span className="material-symbols-outlined text-[13px] text-tertiary">check</span>
-              <span>Auto-saves to Files &amp; Photos • Background notifications active</span>
+              <span>{t.renderModal.autoSaveFooter}</span>
             </div>
           </div>
         </div>
@@ -841,7 +925,7 @@ export function RenderQueueAndPreviewModal() {
             <div className="px-5 py-3 border-b border-white/5 flex items-center justify-between shrink-0">
               <div className="min-w-0 pr-2">
                 <h2 className="font-headline-sm text-on-surface font-semibold tracking-tight truncate">
-                  4K Master Preview • {activeProject.title}
+                  {t.renderModal.previewHeaderTitle} • {activeProject.title}
                 </h2>
                 <div className="flex flex-wrap items-center gap-1.5 mt-1">
                   <span className="px-1.5 py-0.5 rounded bg-primary/15 text-primary font-label-caps text-[9px] border border-primary/25">
@@ -859,7 +943,8 @@ export function RenderQueueAndPreviewModal() {
                 type="button"
                 onClick={() => setPreviewSheetOpen(false)}
                 className="w-8 h-8 rounded-full bg-surface-container-high flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-variant transition-colors shrink-0 cursor-pointer"
-                title="Close Preview"
+                title={t.renderModal.closePreviewTitle}
+                aria-label={t.renderModal.closePreviewTitle}
               >
                 <span className="material-symbols-outlined text-[18px]">close</span>
               </button>
@@ -870,9 +955,9 @@ export function RenderQueueAndPreviewModal() {
               <div className="relative w-full aspect-video rounded-xl overflow-hidden bg-surface-container-lowest border border-white/10 shadow-[0_0_24px_rgba(0,0,0,0.6)]">
                 <StudioImage
                   src={STUDIO_IMAGES.renderMasterPreview}
-                  alt="4K Master Preview Frame"
+                  alt={t.renderModal.previewHeaderTitle}
                   className="w-full h-full object-cover transition-all duration-300"
-                  fallbackLabel="4K Master Preview"
+                  fallbackLabel={t.renderModal.previewHeaderTitle}
                   style={{
                     filter: logMode
                       ? 'saturate(0.45) contrast(0.78) brightness(1.08)'
@@ -885,7 +970,7 @@ export function RenderQueueAndPreviewModal() {
                     type="button"
                     onClick={() => setIsPlaying((p) => !p)}
                     className="w-12 h-12 rounded-full bg-surface-container-lowest/80 backdrop-blur-md border border-white/15 flex items-center justify-center text-primary hover:scale-105 active:scale-95 transition-all shadow-[0_0_20px_rgba(120,169,255,0.3)] cursor-pointer"
-                    aria-label={isPlaying ? 'Pause preview' : 'Play preview'}
+                    aria-label={isPlaying ? t.renderModal.pauseJob : t.renderModal.resumeJob}
                   >
                     <span
                       className="material-symbols-outlined text-[26px]"
@@ -1091,17 +1176,17 @@ export function RenderQueueAndPreviewModal() {
                 {/* Expandable Detent Audio & HRTF 3D / Atmos 7.1.4 Spatial Calibrator */}
                 {calibratorOpen && (
                   <div className="rounded-xl bg-surface-container-lowest/90 border border-primary/25 p-3 space-y-2.5">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-1.5">
-                        <span className="material-symbols-outlined text-[15px] text-primary">
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <span className="material-symbols-outlined text-[15px] text-primary shrink-0">
                           tune
                         </span>
-                        <span className="font-label-caps text-primary tracking-wider uppercase">
-                          Detent Audio &amp; HRTF Spatial Calibrator
+                        <span className="font-label-caps text-primary tracking-wider uppercase truncate">
+                          {t.renderModal.audioCalibratorTitle}
                         </span>
-                        <span className="w-1.5 h-1.5 rounded-full bg-tertiary animate-pulse" />
+                        <span className="w-1.5 h-1.5 rounded-full bg-tertiary animate-pulse shrink-0" />
                       </div>
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2 shrink-0">
                         <div className="flex items-end gap-0.5 h-4 px-1.5 py-0.5 rounded bg-surface-container-high border border-white/5">
                           {[6, 8, 12, 14, 8].map((h, i) => (
                             <div
@@ -1121,7 +1206,7 @@ export function RenderQueueAndPreviewModal() {
                           type="button"
                           onClick={() => {
                             fireDetentAudio(1, 1.1);
-                            showHudFeedback('Audition Detent Click');
+                            showHudFeedback(t.renderModal.testClickBtn);
                           }}
                           className="px-2 py-0.5 rounded bg-primary text-on-primary text-[10px] font-label-code-sm font-semibold flex items-center gap-1 active:scale-95 shadow-sm transition-all cursor-pointer"
                         >
@@ -1131,7 +1216,7 @@ export function RenderQueueAndPreviewModal() {
                           >
                             play_arrow
                           </span>
-                          <span>Test Click</span>
+                          <span>{t.renderModal.testClickBtn}</span>
                         </button>
                       </div>
                     </div>
@@ -1139,12 +1224,12 @@ export function RenderQueueAndPreviewModal() {
                     {/* Volume & Tone Presets */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] font-label-code-sm">
                       <div className="flex flex-col gap-1 bg-surface-container-high/40 p-2 rounded-lg border border-white/5">
-                        <div className="flex items-center justify-between text-on-surface-variant">
-                          <span className="text-on-surface font-medium">
-                            Output Volume (Peak Gain)
+                        <div className="flex items-center justify-between text-on-surface-variant gap-2">
+                          <span className="text-on-surface font-medium truncate">
+                            {t.renderModal.outputVolumeLabel}
                           </span>
-                          <span className="text-primary font-bold">
-                            {volumePercent}% ({peakGainDisplay} gain)
+                          <span className="text-primary font-bold shrink-0">
+                            {volumePercent}% ({peakGainDisplay})
                           </span>
                         </div>
                         <input
@@ -1155,6 +1240,7 @@ export function RenderQueueAndPreviewModal() {
                           value={volumePercent}
                           onChange={(e) => setVolumePercent(Number(e.target.value))}
                           className="w-full h-1.5 bg-surface-container-highest rounded-lg appearance-none cursor-pointer accent-primary"
+                          aria-label={t.renderModal.outputVolumeLabel}
                         />
                         <div className="flex items-center justify-between gap-1 pt-0.5">
                           {[25, 50, 75, 100].map((v) => (
@@ -1175,18 +1261,22 @@ export function RenderQueueAndPreviewModal() {
                       </div>
 
                       <div className="flex flex-col gap-1 bg-surface-container-high/40 p-2 rounded-lg border border-white/5">
-                        <div className="flex items-center justify-between text-on-surface-variant">
-                          <span className="text-on-surface font-medium">
-                            Frequency Detent Profile
+                        <div className="flex items-center justify-between text-on-surface-variant gap-2">
+                          <span className="text-on-surface font-medium truncate">
+                            {t.renderModal.freqProfileLabel}
                           </span>
-                          <span className="text-tertiary font-bold">
-                            {TONE_PRESETS[tonePreset].label}
+                          <span className="text-tertiary font-bold shrink-0">
+                            {TONE_PRESETS[tonePreset].text}
                           </span>
                         </div>
                         <div className="grid grid-cols-3 gap-1 pt-1">
                           {(Object.keys(TONE_PRESETS) as TonePresetKey[]).map((key) => {
                             const preset = TONE_PRESETS[key];
                             const active = tonePreset === key;
+                            const toneLabel =
+                              key === 'deep'
+                                ? t.renderModal.toneLabels.warm
+                                : t.renderModal.toneLabels[key];
                             return (
                               <button
                                 key={key}
@@ -1215,7 +1305,7 @@ export function RenderQueueAndPreviewModal() {
                                     : 'bg-surface-container-highest text-on-surface-variant hover:text-on-surface'
                                 }`}
                               >
-                                <span className="font-semibold capitalize">{key}</span>
+                                <span className="font-semibold">{toneLabel}</span>
                                 <span className="text-[9px] opacity-80">{preset.subLabel}</span>
                               </button>
                             );
@@ -1228,24 +1318,24 @@ export function RenderQueueAndPreviewModal() {
                     <div className="flex flex-col gap-2.5 bg-surface-container-high/70 p-3 rounded-xl border border-primary/30 text-[11px] font-label-code-sm shadow-md relative overflow-hidden">
                       <div className="absolute -right-8 -top-8 w-28 h-28 bg-primary/10 rounded-full blur-2xl pointer-events-none" />
                       <div className="flex items-center justify-between flex-wrap gap-2 relative z-10">
-                        <div className="flex items-center gap-2">
-                          <div className="w-6 h-6 rounded-md bg-primary/20 border border-primary/40 flex items-center justify-center text-primary shadow-sm">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <div className="w-6 h-6 rounded-md bg-primary/20 border border-primary/40 flex items-center justify-center text-primary shadow-sm shrink-0">
                             <span className="material-symbols-outlined text-[15px]">
                               surround_sound
                             </span>
                           </div>
-                          <div className="flex flex-col">
-                            <div className="flex items-center gap-1.5">
-                              <span className="text-on-surface font-semibold text-xs tracking-tight">
-                                Spatial Audio &amp; Room Bed Engine
+                          <div className="flex flex-col min-w-0">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <span className="text-on-surface font-semibold text-xs tracking-tight truncate">
+                                {t.renderModal.spatialEngineTitle}
                               </span>
-                              <span className="px-1.5 py-0.5 rounded bg-primary/20 text-primary text-[9px] font-bold border border-primary/30 tracking-wider flex items-center gap-1">
+                              <span className="px-1.5 py-0.5 rounded bg-primary/20 text-primary text-[9px] font-bold border border-primary/30 tracking-wider flex items-center gap-1 shrink-0">
                                 <span className="w-1 h-1 rounded-full bg-primary animate-ping" />
                                 ATMOS 7.1.4
                               </span>
                             </div>
-                            <span className="text-[9px] text-tertiary">
-                              Dolby Atmos® 7.1.4 Immersive Bed • Binaural Spatial Renderer
+                            <span className="text-[9px] text-tertiary truncate">
+                              {t.renderModal.spatialEngineSub}
                             </span>
                           </div>
                         </div>
@@ -1256,7 +1346,7 @@ export function RenderQueueAndPreviewModal() {
                               [
                                 { id: 'stereo', label: 'STEREO' },
                                 { id: 'hrtf', label: 'HRTF 3D' },
-                                { id: 'atmos', label: 'ATMOS 7.1.4 BED' },
+                                { id: 'atmos', label: 'ATMOS 7.1.4' },
                               ] as const
                             ).map((m) => (
                               <button
@@ -1265,7 +1355,7 @@ export function RenderQueueAndPreviewModal() {
                                 onClick={() => {
                                   setSpatialMode(m.id);
                                   fireDetentAudio(1, 1.0);
-                                  showHudFeedback(`Spatial Engine: ${m.label}`);
+                                  showHudFeedback(m.label);
                                 }}
                                 className={`px-2 py-0.5 rounded text-[10px] transition-all cursor-pointer ${
                                   spatialMode === m.id
@@ -1289,7 +1379,7 @@ export function RenderQueueAndPreviewModal() {
                             >
                               spatial_audio_off
                             </span>
-                            <span>Audition 7.1.4 Bed Sweep</span>
+                            <span>{t.renderModal.auditionSweepBtn}</span>
                           </button>
 
                           <button
@@ -1300,7 +1390,7 @@ export function RenderQueueAndPreviewModal() {
                             <span className="material-symbols-outlined text-[13px]">
                               360
                             </span>
-                            <span>360° Orbit</span>
+                            <span>{t.renderModal.orbitBtn}</span>
                           </button>
                         </div>
                       </div>
@@ -1309,12 +1399,12 @@ export function RenderQueueAndPreviewModal() {
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 pt-1 relative z-10">
                         {/* Left: Atmos 7.1.4 Virtual Soundstage */}
                         <div className="bg-surface-container-lowest/90 rounded-xl p-2.5 border border-primary/20 flex flex-col gap-2 relative">
-                          <div className="flex items-center justify-between text-[10px]">
-                            <span className="text-on-surface font-semibold flex items-center gap-1">
-                              <span className="material-symbols-outlined text-[13px] text-primary">
+                          <div className="flex items-center justify-between text-[10px] gap-1">
+                            <span className="text-on-surface font-semibold flex items-center gap-1 truncate">
+                              <span className="material-symbols-outlined text-[13px] text-primary shrink-0">
                                 meeting_room
                               </span>
-                              Atmos 7.1.4 Virtual Soundstage
+                              <span className="truncate">{t.renderModal.virtualStageTitle}</span>
                             </span>
                             <span className="px-1.5 py-0.5 rounded bg-surface-container-high text-primary font-bold border border-primary/25 tabular-nums">
                               X: {coords.x >= 0 ? `+${coords.x}` : coords.x} | Y: +{coords.y} | Z:{' '}
@@ -1407,20 +1497,21 @@ export function RenderQueueAndPreviewModal() {
                             </div>
                           </div>
 
-                          <div className="flex items-center justify-between text-[9px] text-on-surface-variant px-0.5">
+                          <div className="flex items-center justify-between text-[9px] text-on-surface-variant px-0.5 flex-wrap gap-1">
                             <span>
-                              Bed: <strong className="text-primary font-semibold">7.1 ITU-R</strong>
+                              {t.renderModal.bedSummaryLabel}{' '}
+                              <strong className="text-primary font-semibold">7.1 ITU-R</strong>
                             </span>
                             <span>
-                              Ceiling:{' '}
+                              {t.renderModal.ceilingSummaryLabel}{' '}
                               <strong className="text-tertiary font-semibold">
-                                4 Discrete Heights
+                                {t.renderModal.ceilingSummaryVal}
                               </strong>
                             </span>
                             <span>
-                              Binaural:{' '}
+                              {t.renderModal.binauralSummaryLabel}{' '}
                               <strong className="text-on-surface font-semibold">
-                                {BINAURAL_MODES[binauralModeIndex]}
+                                {binauralLabels[binauralModeIndex]}
                               </strong>
                             </span>
                           </div>
@@ -1429,27 +1520,27 @@ export function RenderQueueAndPreviewModal() {
                         {/* Right: 12-Channel Live VU Matrix + Height Bleed */}
                         <div className="flex flex-col gap-2">
                           <div className="bg-surface-container-lowest/90 rounded-xl p-2.5 border border-white/5 space-y-1.5">
-                            <div className="flex items-center justify-between text-[10px]">
-                              <span className="text-on-surface font-semibold flex items-center gap-1">
-                                <span className="material-symbols-outlined text-[13px] text-primary">
+                            <div className="flex items-center justify-between text-[10px] gap-1">
+                              <span className="text-on-surface font-semibold flex items-center gap-1 truncate">
+                                <span className="material-symbols-outlined text-[13px] text-primary shrink-0">
                                   equalizer
                                 </span>
-                                Atmos 7.1.4 Live VU
+                                <span className="truncate">{t.renderModal.liveVuTitle}</span>
                               </span>
-                              <div className="flex items-center gap-1.5">
+                              <div className="flex items-center gap-1.5 shrink-0">
                                 <button
                                   type="button"
                                   onClick={() => setSoloedChannels(new Set())}
                                   className="px-1.5 py-0.5 rounded text-[8px] font-bold bg-surface-container-highest text-on-surface-variant hover:text-amber-300 transition-all cursor-pointer"
                                 >
-                                  CLR S
+                                  {t.renderModal.clearSoloBtn}
                                 </button>
                                 <button
                                   type="button"
                                   onClick={() => setMutedChannels(new Set())}
                                   className="px-1.5 py-0.5 rounded text-[8px] font-bold bg-surface-container-highest text-on-surface-variant hover:text-rose-400 transition-all cursor-pointer"
                                 >
-                                  UNMUTE
+                                  {t.renderModal.unmuteAllBtn}
                                 </button>
                                 <span
                                   className={`px-1.5 py-0.5 rounded text-[9px] font-bold border ${
@@ -1461,10 +1552,14 @@ export function RenderQueueAndPreviewModal() {
                                   }`}
                                 >
                                   {hasSolos
-                                    ? `${activeChannelCount}/12 SOLO`
+                                    ? formatMessage(t.renderModal.channelsSoloCount, {
+                                        count: activeChannelCount,
+                                      })
                                     : mutedChannels.size > 0
-                                      ? `${activeChannelCount}/12 MUTED`
-                                      : '12/12 ACTIVE'}
+                                      ? formatMessage(t.renderModal.channelsMutedCount, {
+                                          count: activeChannelCount,
+                                        })
+                                      : t.renderModal.channelsAllActive}
                                 </span>
                               </div>
                             </div>
@@ -1554,15 +1649,15 @@ export function RenderQueueAndPreviewModal() {
 
                           {/* Height Bleed & LFE Crossover */}
                           <div className="bg-surface-container-lowest/90 rounded-xl p-2.5 border border-white/5 space-y-1.5">
-                            <div className="flex items-center justify-between text-[10px]">
-                              <span className="text-on-surface font-semibold flex items-center gap-1">
-                                <span className="material-symbols-outlined text-[13px] text-tertiary">
+                            <div className="flex items-center justify-between text-[10px] gap-1">
+                              <span className="text-on-surface font-semibold flex items-center gap-1 truncate">
+                                <span className="material-symbols-outlined text-[13px] text-tertiary shrink-0">
                                   vertical_align_top
                                 </span>
-                                Height Bed Divergence
+                                <span className="truncate">{t.renderModal.heightDivergenceLabel}</span>
                               </span>
-                              <span className="text-primary font-bold">
-                                {heightBleed}% (+{((heightBleed / 100) * 7.2).toFixed(1)} dB)
+                              <span className="text-primary font-bold shrink-0">
+                                {heightBleed}% (+{formatDecimal((heightBleed / 100) * 7.2, language, 1)} dB)
                               </span>
                             </div>
                             <input
@@ -1573,8 +1668,9 @@ export function RenderQueueAndPreviewModal() {
                               value={heightBleed}
                               onChange={(e) => setHeightBleed(Number(e.target.value))}
                               className="w-full h-1.5 bg-surface-container-highest rounded-lg appearance-none cursor-pointer accent-tertiary"
+                              aria-label={t.renderModal.heightDivergenceLabel}
                             />
-                            <div className="flex items-center justify-between gap-1 pt-0.5">
+                            <div className="flex items-center justify-between gap-1 pt-0.5 flex-wrap">
                               <div className="flex items-center gap-1">
                                 <span className="text-on-surface-variant text-[10px]">LFE:</span>
                                 <button
@@ -1591,7 +1687,7 @@ export function RenderQueueAndPreviewModal() {
                               </div>
                               <div className="flex items-center gap-1">
                                 <span className="text-on-surface-variant text-[10px]">
-                                  Atmos Binaural:
+                                  {t.renderModal.atmosBinauralLabel}
                                 </span>
                                 <button
                                   type="button"
@@ -1600,7 +1696,7 @@ export function RenderQueueAndPreviewModal() {
                                   }
                                   className="px-1.5 py-0.5 rounded text-[9px] bg-surface-container-highest text-on-surface hover:text-primary transition-all cursor-pointer"
                                 >
-                                  {BINAURAL_MODES[binauralModeIndex]}
+                                  {binauralLabels[binauralModeIndex]}
                                 </button>
                               </div>
                             </div>
@@ -1611,11 +1707,11 @@ export function RenderQueueAndPreviewModal() {
                       {/* Headphone Reference Profiles + Pinna Crossfeed */}
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-2 relative z-10">
                         <div className="bg-surface-container-lowest/80 p-2 rounded-lg border border-white/5 space-y-1.5">
-                          <div className="flex items-center justify-between text-[10px]">
-                            <span className="text-on-surface font-medium">
-                              Headphone Reference Profile
+                          <div className="flex items-center justify-between text-[10px] gap-1">
+                            <span className="text-on-surface font-medium truncate">
+                              {t.renderModal.headphoneProfileLabel}
                             </span>
-                            <span className="text-primary font-bold">
+                            <span className="text-primary font-bold shrink-0">
                               {HEADPHONE_PROFILES[headphoneProfile].label}
                             </span>
                           </div>
@@ -1631,7 +1727,7 @@ export function RenderQueueAndPreviewModal() {
                                     onClick={() => {
                                       setHeadphoneProfile(key);
                                       fireDetentAudio(1, 1.0);
-                                      showHudFeedback(`Headphone: ${p.label}`);
+                                      showHudFeedback(p.label);
                                     }}
                                     className={`py-1 px-1.5 rounded text-[9.5px] flex items-center justify-between border transition-all cursor-pointer ${
                                       active
@@ -1649,19 +1745,19 @@ export function RenderQueueAndPreviewModal() {
                         </div>
 
                         <div className="bg-surface-container-lowest/80 p-2 rounded-lg border border-white/5 flex flex-col justify-between gap-1.5">
-                          <div className="flex items-center justify-between text-[10px]">
-                            <span className="text-on-surface font-medium">
-                              Pinna Crossfeed Compensation
+                          <div className="flex items-center justify-between text-[10px] gap-1">
+                            <span className="text-on-surface font-medium truncate">
+                              {t.renderModal.pinnaCompLabel}
                             </span>
-                            <span className="text-tertiary font-bold">
+                            <span className="text-tertiary font-bold shrink-0">
                               {pinnaCrossfeed}% (
                               {pinnaCrossfeed < 20
-                                ? 'Bypassed'
+                                ? t.renderModal.pinnaStates.bypassed
                                 : pinnaCrossfeed < 60
-                                  ? 'Subtle'
+                                  ? t.renderModal.pinnaStates.subtle
                                   : pinnaCrossfeed > 85
-                                    ? 'Dense Pinna'
-                                    : 'Natural'}
+                                    ? t.renderModal.pinnaStates.dense
+                                    : t.renderModal.pinnaStates.natural}
                               )
                             </span>
                           </div>
@@ -1673,16 +1769,17 @@ export function RenderQueueAndPreviewModal() {
                             value={pinnaCrossfeed}
                             onChange={(e) => setPinnaCrossfeed(Number(e.target.value))}
                             className="w-full h-1.5 bg-surface-container-highest rounded-lg appearance-none cursor-pointer accent-primary"
+                            aria-label={t.renderModal.pinnaCompLabel}
                           />
                           <div className="flex items-center justify-between gap-1">
                             <span className="text-on-surface-variant text-[9.5px]">
-                              Bed Width:
+                              {t.renderModal.bedWidthLabel}
                             </span>
                             <div className="flex items-center gap-1">
                               {[
                                 { w: 0.5, label: '50%' },
                                 { w: 1.0, label: '100%' },
-                                { w: 1.5, label: '150% WIDE' },
+                                { w: 1.5, label: '150%' },
                               ].map((opt) => (
                                 <button
                                   key={opt.w}
@@ -1745,18 +1842,18 @@ export function RenderQueueAndPreviewModal() {
                             speed
                           </span>
                           <span className="text-on-surface font-medium">
-                            Velocity Pitch Ramp
+                            {t.renderModal.velocityRampTitle}
                           </span>
                           <span className="px-1.5 py-0.5 rounded bg-tertiary/15 text-tertiary text-[9px] font-bold border border-tertiary/30">
-                            DYNAMIC GLIDE
+                            {t.renderModal.dynamicGlideBadge}
                           </span>
                         </div>
                         <div className="flex items-center gap-1 text-[10px]">
                           <span className="px-1.5 py-0.5 rounded bg-surface-container-lowest text-primary border border-white/5 font-semibold">
-                            VEL: {velocityRate.toFixed(1)}×/s
+                            VEL: {formatDecimal(velocityRate, language, 1)}×/s
                           </span>
                           <span className="px-1.5 py-0.5 rounded bg-surface-container-lowest text-tertiary border border-white/5 font-semibold">
-                            RAMP: +{dynamicRampHz}Hz ({(lastClickFreq / 1000).toFixed(1)}kHz)
+                            +{dynamicRampHz}Hz ({formatDecimal(lastClickFreq / 1000, language, 1)}kHz)
                           </span>
                         </div>
                       </div>
@@ -1765,6 +1862,14 @@ export function RenderQueueAndPreviewModal() {
                           (key) => {
                             const item = RAMP_SENSITIVITIES[key];
                             const active = rampSensitivity === key;
+                            const labelText =
+                              key === 'off'
+                                ? t.renderModal.offLabel
+                                : key === 'moderate'
+                                  ? t.renderModal.rampLabels.subtle
+                                  : key === 'high'
+                                    ? t.renderModal.rampLabels.standard
+                                    : t.renderModal.rampLabels.high;
                             return (
                               <button
                                 key={key}
@@ -1775,17 +1880,18 @@ export function RenderQueueAndPreviewModal() {
                                     ? 'bg-tertiary text-on-tertiary font-bold shadow-sm'
                                     : 'bg-surface-container-highest text-on-surface-variant hover:text-on-surface'
                                 }`}
+                                title={item.description}
                               >
-                                {item.label}
+                                {labelText}
                               </button>
                             );
                           }
                         )}
                       </div>
-                      <div className="flex items-center justify-between text-[10px] text-on-surface-variant pt-0.5 px-0.5">
+                      <div className="flex items-center justify-between text-[10px] text-on-surface-variant pt-0.5 px-0.5 flex-wrap gap-1">
                         <span className="flex items-center gap-1">
                           <span className="w-1.5 h-1.5 rounded-full bg-tertiary" />
-                          <span>Glides dynamically up to 4.5 kHz on fast scrubs</span>
+                          <span>{t.renderModal.rampGlideNote}</span>
                         </span>
                         <span className="text-primary font-medium">
                           {RAMP_SENSITIVITIES[rampSensitivity].description}
@@ -1832,10 +1938,12 @@ export function RenderQueueAndPreviewModal() {
                   }}
                   className="rounded-xl bg-surface-container-lowest p-2 border border-white/5 space-y-1.5 relative overflow-hidden select-none"
                 >
-                  <div className="flex items-center justify-between text-on-surface-variant font-label-code-sm px-1">
-                    <span>CH L / R • 32-BIT MASTER</span>
-                    <span className="text-tertiary">-0.8 dBFS PEAK</span>
-                    <span>{ZOOM_RANGES[zoomLevel]}</span>
+                  <div className="flex items-center justify-between text-on-surface-variant font-label-code-sm px-1 flex-wrap gap-1">
+                    <span>{t.renderModal.chMasterHeader}</span>
+                    <span className="text-tertiary">{t.renderModal.peakDbfsLabel}</span>
+                    <span>
+                      {t.renderModal.zoomViewportPrefix} {ZOOM_RANGES[zoomLevel]}
+                    </span>
                   </div>
 
                   <div
@@ -1914,7 +2022,9 @@ export function RenderQueueAndPreviewModal() {
                       }}
                     >
                       <span className="text-[8px] font-label-code-sm text-primary font-bold">
-                        {zoomLevel.toUpperCase()} ZOOM
+                        {formatMessage(t.renderModal.zoomSuffix, {
+                          zoom: zoomLevel.toUpperCase(),
+                        })}
                       </span>
                     </div>
                     <div
@@ -1954,7 +2064,9 @@ export function RenderQueueAndPreviewModal() {
                     <span>-1F</span>
                   </button>
                   <span className="font-label-code-sm text-primary font-semibold tracking-wider tabular-nums">
-                    FRAME {currentFrame.toLocaleString()} / 13,500
+                    {formatMessage(t.renderModal.frameCounter, {
+                      current: formatNumber(currentFrame, language),
+                    })}
                   </span>
                   <button
                     type="button"
@@ -1975,31 +2087,33 @@ export function RenderQueueAndPreviewModal() {
                 type="button"
                 onClick={() =>
                   pushToast(
-                    'Share Sheet Opened',
-                    `${activeProject.title} (${activeRenderSpec.codec}) ready for AirDrop`,
+                    t.renderModal.shareToastTitle,
+                    formatMessage(t.renderModal.airdropShareToastSub, {
+                      title: `${activeProject.title} (${activeRenderSpec.codec})`,
+                    }),
                     'info'
                   )
                 }
-                className="flex-1 h-11 rounded-xl bg-surface-container-high hover:bg-surface-variant text-on-surface font-body-medium flex items-center justify-center gap-1.5 active:scale-95 transition-all border border-white/5 cursor-pointer"
+                className="flex-1 h-11 px-3 rounded-xl bg-surface-container-high hover:bg-surface-variant text-on-surface font-body-medium flex items-center justify-center gap-1.5 active:scale-95 transition-all border border-white/5 cursor-pointer"
               >
-                <span className="material-symbols-outlined text-[18px] text-primary">
+                <span className="material-symbols-outlined text-[18px] text-primary shrink-0">
                   ios_share
                 </span>
-                <span>AirDrop / Share</span>
+                <span className="truncate">{t.renderModal.shareBtn}</span>
               </button>
               <button
                 type="button"
                 onClick={() => {
                   pushToast(
-                    'Saved to Local Master Vault',
-                    `${activeProject.title}_4K_Master.mov written cleanly`,
+                    t.renderModal.saveToastTitle,
+                    `${activeProject.title}_4K_Master.mov`,
                     'success'
                   );
                 }}
-                className="flex-1 h-11 rounded-xl bg-tertiary text-on-tertiary font-body-medium font-semibold flex items-center justify-center gap-1.5 active:scale-95 transition-all shadow-[0_0_12px_rgba(100,220,171,0.25)] cursor-pointer"
+                className="flex-1 h-11 px-3 rounded-xl bg-tertiary text-on-tertiary font-body-medium font-semibold flex items-center justify-center gap-1.5 active:scale-95 transition-all shadow-[0_0_12px_rgba(100,220,171,0.25)] cursor-pointer"
               >
-                <span className="material-symbols-outlined text-[18px]">folder_open</span>
-                <span>Save to Files</span>
+                <span className="material-symbols-outlined text-[18px] shrink-0">folder_open</span>
+                <span className="truncate">{t.renderModal.saveFilesBtn}</span>
               </button>
             </div>
           </div>

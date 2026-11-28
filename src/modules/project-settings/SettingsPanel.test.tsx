@@ -6,6 +6,10 @@ import { SettingsPanel } from './SettingsPanel';
 const SAMPLE_SETTINGS: ProjectSettings = {
   projectId: 'proj-1',
   language: 'en',
+  interface_locale: 'en',
+  song_language: 'en',
+  lyrics_language: 'en',
+  output_subtitle_language: 'fr',
   resolution: '3840 × 1606',
   aspectRatio: '2.39:1',
   fps: '23.976 FPS',

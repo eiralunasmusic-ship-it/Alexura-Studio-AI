@@ -1,17 +1,20 @@
 import { ProjectCard, type ProjectCardLabels } from '../../components/cards/ProjectCard';
 import { EmptyState } from '../../components/feedback/EmptyState';
 import { LoadingState } from '../../components/feedback/LoadingState';
-import type { StudioProject } from '../../types/studio';
+import { en } from '../../i18n/en';
+import type { StudioProject, SupportedLanguage } from '../../types/studio';
 
 export interface ProjectGridProps {
   projects: StudioProject[];
   selectedIds: string[];
   openMenuId: string | null;
   loading?: boolean;
+  loadingLabel?: string;
   emptyTitle: string;
   emptyBody: string;
   resetLabel: string;
   cardLabels: ProjectCardLabels;
+  locale?: SupportedLanguage;
   onResetFilters: () => void;
   onToggleSelect: (id: string) => void;
   onToggleMenu: (id: string) => void;
@@ -30,10 +33,12 @@ export function ProjectGrid({
   selectedIds,
   openMenuId,
   loading = false,
+  loadingLabel = en.library.loadingProjectsLabel,
   emptyTitle,
   emptyBody,
   resetLabel,
   cardLabels,
+  locale = 'en',
   onResetFilters,
   onToggleSelect,
   onToggleMenu,
@@ -47,7 +52,7 @@ export function ProjectGrid({
   onDelete,
 }: ProjectGridProps) {
   if (loading) {
-    return <LoadingState variant="skeleton" rows={3} label="Loading projects..." />;
+    return <LoadingState variant="skeleton" rows={3} label={loadingLabel} />;
   }
 
   if (projects.length === 0) {
@@ -71,6 +76,7 @@ export function ProjectGrid({
           selected={selectedIds.includes(proj.id)}
           menuOpen={openMenuId === proj.id}
           labels={cardLabels}
+          locale={locale}
           onToggleSelect={onToggleSelect}
           onToggleMenu={onToggleMenu}
           onOpenCopilot={onOpenCopilot}

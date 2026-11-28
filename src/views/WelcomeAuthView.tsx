@@ -10,6 +10,7 @@ export function WelcomeAuthView() {
     signInWithCredentials,
     registerAccount,
     signInDemo,
+    signInWithGoogle,
     pushToast,
     language,
     setLanguage,
@@ -30,7 +31,11 @@ export function WelcomeAuthView() {
     setAuthError(null);
     setLoadingMethod(method);
     try {
-      await signInDemo(target, email);
+      if (method === 'google') {
+        await signInWithGoogle(target);
+      } else {
+        await signInDemo(target, email);
+      }
       pushToast(
         t.toasts.signedInTitle,
         formatMessage(t.toasts.signedInSub, { name: fullName || email }),

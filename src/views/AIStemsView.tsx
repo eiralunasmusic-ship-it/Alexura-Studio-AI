@@ -3,89 +3,69 @@ import { StudioImage } from '../components/StudioImage';
 import { WorkstationTabBar } from '../components/WorkstationTabBar';
 import { useStudio } from '../context/StudioContext';
 import { STUDIO_IMAGES } from '../data/studioMockData';
+import { formatMessage } from '../i18n/translations';
+import { formatDecimal, formatNumber, formatPercent } from '../utils/format';
 
-interface StemDef {
-  id: string;
-  name: string;
-  isoBadge: string;
-  subText: string;
+type StemKey = 'vocals' | 'drums' | 'bass' | 'synths' | 'fx';
+
+interface StemLayout {
+  id: StemKey;
+  isoPct: number;
   icon: string;
   accent: 'secondary' | 'primary' | 'primary-fixed' | 'tertiary' | 'secondary-fixed';
   defaultVol: number;
-  dbLabel: string;
-  motionLink: string;
   svgPath: string;
   stroke: string;
   dashed?: boolean;
 }
 
-const INITIAL_STEMS: StemDef[] = [
+const INITIAL_STEM_LAYOUTS: StemLayout[] = [
   {
     id: 'vocals',
-    name: 'Lead Vocals',
-    isoBadge: '99.4% ISO',
-    subText: 'Center Pan • High-pass 95Hz',
+    isoPct: 99.4,
     icon: 'record_voice_over',
     accent: 'secondary',
     defaultVol: 82,
-    dbLabel: '-1.4 dB',
-    motionLink: 'Lip-Sync & Blend',
     svgPath:
       'M0 12 L5 12 L10 7 L15 17 L20 12 L25 12 L30 5 L35 19 L40 9 L45 15 L50 4 L55 20 L60 8 L65 16 L70 3 L75 21 L80 12 L85 12 L90 6 L95 18 L100 8 L105 16 L110 5 L115 19 L120 7 L125 17 L130 12 L135 12 L140 3 L145 21 L150 7 L155 17 L160 5 L165 19 L170 12 L175 12 L180 8 L185 16 L190 4 L195 20 L200 9 L205 15 L210 12 L215 12 L220 5 L225 19 L230 7 L235 17 L240 12 L245 12 L250 4 L255 20 L260 9 L265 15 L270 12 L275 12 L280 6 L285 18 L290 12 L295 12 L300 12',
     stroke: '#cdbdff',
   },
   {
     id: 'drums',
-    name: 'Drums & Percussion',
-    isoBadge: '98.9% ISO',
-    subText: 'Transient Punch +3.5dB • Tight Transient',
+    isoPct: 98.9,
     icon: 'album',
     accent: 'primary',
     defaultVol: 88,
-    dbLabel: '+0.2 dB',
-    motionLink: 'Camera Shake Pulse',
     svgPath:
       'M0 12 L10 12 L12 2 L14 22 L16 8 L18 16 L20 12 L40 12 L42 2 L44 22 L46 9 L48 15 L50 12 L70 12 L72 3 L74 21 L76 7 L78 17 L80 12 L100 12 L102 2 L104 22 L106 8 L108 16 L110 12 L130 12 L132 2 L134 22 L136 7 L138 17 L140 12 L160 12 L162 3 L164 21 L166 9 L168 15 L170 12 L190 12 L192 2 L194 22 L196 8 L198 16 L200 12 L220 12 L222 2 L224 22 L226 7 L228 17 L230 12 L250 12 L252 2 L254 22 L256 8 L258 16 L260 12 L280 12 L282 3 L284 21 L286 9 L288 15 L290 12 L300 12',
     stroke: '#78A9FF',
   },
   {
     id: 'bass',
-    name: 'Sub-Bass & Reese',
-    isoBadge: '97.8% ISO',
-    subText: 'Mono Summed below 110Hz',
+    isoPct: 97.8,
     icon: 'graphic_eq',
     accent: 'primary-fixed',
     defaultVol: 76,
-    dbLabel: '-2.0 dB',
-    motionLink: 'Depth of Field Blur',
     svgPath:
       'M0 12 Q 15 2 30 12 T 60 12 T 90 12 T 120 12 T 150 12 T 180 12 T 210 12 T 240 12 T 270 12 T 300 12',
     stroke: '#abc7ff',
   },
   {
     id: 'synths',
-    name: 'Synths & Harmony',
-    isoBadge: '98.1% ISO',
-    subText: 'Stereo Spread 140% • Sidechain Active',
+    isoPct: 98.1,
     icon: 'piano',
     accent: 'tertiary',
     defaultVol: 70,
-    dbLabel: '-3.1 dB',
-    motionLink: 'Volumetric Glow Intensity',
     svgPath:
       'M0 12 C 10 7, 20 17, 30 12 C 40 5, 50 19, 60 12 C 70 8, 80 16, 90 12 C 100 4, 110 20, 120 12 C 130 9, 140 15, 150 12 C 160 5, 170 19, 180 12 C 190 7, 200 17, 210 12 C 220 3, 230 21, 240 12 C 250 8, 260 16, 270 12 C 280 6, 290 18, 300 12',
     stroke: '#64dcab',
   },
   {
     id: 'fx',
-    name: 'Cinematic FX & Ambience',
-    isoBadge: '96.5% ISO',
-    subText: 'Reverb Tail Isolation • Spectral Riser',
+    isoPct: 96.5,
     icon: 'auto_fix_high',
     accent: 'secondary-fixed',
     defaultVol: 64,
-    dbLabel: '-4.8 dB',
-    motionLink: 'Glitch Shutter Rate',
     svgPath:
       'M0 12 L20 12 L40 11 L60 13 L80 10 L100 14 L120 9 L140 15 L160 8 L180 16 L200 6 L220 18 L240 4 L260 20 L270 3 L280 22 L290 2 L300 12',
     stroke: '#e7deff',
@@ -94,7 +74,7 @@ const INITIAL_STEMS: StemDef[] = [
 ];
 
 export function AIStemsView() {
-  const { activeProject, setScreen, pushToast } = useStudio();
+  const { activeProject, setScreen, pushToast, t, language } = useStudio();
   const [isPlaying, setIsPlaying] = useState(false);
   const [playheadPct, setPlayheadPct] = useState(38);
   const [bleedSuppress, setBleedSuppress] = useState(true);
@@ -102,7 +82,7 @@ export function AIStemsView() {
   const [reanalyzing, setReanalyzing] = useState(false);
 
   const [volumes, setVolumes] = useState<Record<string, number>>(() =>
-    Object.fromEntries(INITIAL_STEMS.map((s) => [s.id, s.defaultVol]))
+    Object.fromEntries(INITIAL_STEM_LAYOUTS.map((s) => [s.id, s.defaultVol]))
   );
   const [solos, setSolos] = useState<Set<string>>(() => new Set());
   const [mutes, setMutes] = useState<Set<string>>(() => new Set());
@@ -140,8 +120,8 @@ export function AIStemsView() {
     window.setTimeout(() => {
       setReanalyzing(false);
       pushToast(
-        'Demucs v4.2 Stem Pass Complete',
-        '99.2% isolation purity locked with -38 dB spectral bleed suppress',
+        t.stems.reanalyzeToastTitle,
+        t.stems.reanalyzeToastSub,
         'success'
       );
     }, 750);
@@ -155,26 +135,26 @@ export function AIStemsView() {
       <div className="px-4 py-3 bg-surface-container-lowest rounded-2xl border border-outline-variant/20 flex flex-col sm:flex-row sm:items-center justify-between gap-2 shadow-md">
         <div className="flex items-center gap-2 overflow-hidden flex-wrap">
           <span className="w-2 h-2 rounded-full bg-tertiary-fixed animate-ping" />
-          <span className="font-label-code-base text-on-surface font-semibold">
-            {activeProject.bpm}.0 BPM
+          <span className="font-label-code-base text-on-surface font-semibold tabular-nums">
+            {formatNumber(activeProject.bpm, language)} BPM
           </span>
           <span className="text-outline-variant font-label-code-sm">•</span>
           <span className="font-label-code-base text-tertiary-fixed">F# MIN</span>
           <span className="text-outline-variant font-label-code-sm">•</span>
-          <span className="font-label-code-sm text-on-surface-variant">
+          <span className="font-label-code-sm text-on-surface-variant truncate">
             44.1kHz / 24-bit • {activeProject.audioTrack}
           </span>
         </div>
 
-        <div className="flex items-center gap-3 shrink-0">
+        <div className="flex flex-wrap items-center gap-3 shrink-0">
           <div className="flex items-center gap-1.5 text-on-surface-variant font-label-code-sm">
             <span className="material-symbols-outlined text-[14px] text-tertiary">
               check_circle
             </span>
-            <span>Neural Stem Rig: Active</span>
+            <span>{t.stems.rigActive}</span>
           </div>
-          <span className="text-primary font-label-code-sm font-semibold">
-            Iso Conf: 98.4%
+          <span className="text-primary font-label-code-sm font-semibold tabular-nums">
+            {t.stems.isoConf}
           </span>
           <div className="flex items-center gap-1 bg-surface-container-high px-2 py-0.5 rounded">
             <span className="material-symbols-outlined text-[12px] text-secondary">
@@ -189,11 +169,12 @@ export function AIStemsView() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         {/* Master Mini Transport & Audio Waveform */}
         <div className="lg:col-span-7 p-4 bg-surface-container-low rounded-2xl border border-outline-variant/20 shadow-lg flex flex-col gap-3">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
               <button
                 type="button"
                 onClick={() => setIsPlaying((p) => !p)}
+                aria-label={isPlaying ? t.timeline.pauseBtn : t.timeline.playBtn}
                 className="w-9 h-9 rounded-full bg-primary text-on-primary flex items-center justify-center active:scale-90 transition-transform shadow-[0_0_12px_rgba(120,169,255,0.4)] cursor-pointer"
               >
                 <span
@@ -209,6 +190,7 @@ export function AIStemsView() {
                   setIsPlaying(false);
                   setPlayheadPct(0);
                 }}
+                aria-label={t.lyrics.stopAria}
                 className="w-8 h-8 rounded-lg bg-surface-container-high text-on-surface-variant hover:text-on-surface flex items-center justify-center active:scale-95 cursor-pointer"
               >
                 <span className="material-symbols-outlined text-[16px]">stop</span>
@@ -226,10 +208,10 @@ export function AIStemsView() {
             </div>
             <div className="flex items-center gap-2">
               <span className="px-2 py-0.5 rounded bg-surface-container-highest font-label-caps text-on-surface-variant tracking-wider">
-                MASTER BUS
+                {t.stems.masterBus}
               </span>
-              <span className="font-label-code-sm text-tertiary-fixed font-medium">
-                -0.2 dB
+              <span className="font-label-code-sm text-tertiary-fixed font-medium tabular-nums">
+                -{formatDecimal(0.2, language, 1)} dB
               </span>
             </div>
           </div>
@@ -288,19 +270,19 @@ export function AIStemsView() {
 
         {/* Neural Separation Pipeline */}
         <div className="lg:col-span-5 p-4 bg-surface-container rounded-2xl border border-outline-variant/20 shadow-sm flex flex-col justify-between gap-3">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <span className="material-symbols-outlined text-[18px] text-secondary">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="material-symbols-outlined text-[18px] text-secondary shrink-0">
                 tune
               </span>
-              <span className="font-headline-sm text-on-surface">
-                Separation Pipeline
+              <span className="font-headline-sm text-on-surface truncate">
+                {t.stems.pipelineTitle}
               </span>
             </div>
             <button
               type="button"
               onClick={handleReanalyze}
-              className="px-2.5 py-1 rounded bg-surface-container-highest text-secondary-fixed font-label-code-sm flex items-center gap-1 active:scale-95 transition-all cursor-pointer"
+              className="px-2.5 py-1 rounded bg-surface-container-highest text-secondary-fixed font-label-code-sm flex items-center gap-1 active:scale-95 transition-all cursor-pointer shrink-0"
             >
               <span
                 className={`material-symbols-outlined text-[13px] text-secondary-fixed ${
@@ -309,21 +291,21 @@ export function AIStemsView() {
               >
                 refresh
               </span>
-              <span>{reanalyzing ? 'Analyzing...' : 'Re-Analyze'}</span>
+              <span>{reanalyzing ? t.stems.analyzingBtn : t.stems.reanalyzeBtn}</span>
             </button>
           </div>
 
-          <div className="flex items-center justify-between bg-surface-container-lowest px-3 py-2 rounded-lg">
-            <div className="flex flex-col">
+          <div className="flex items-center justify-between bg-surface-container-lowest px-3 py-2 rounded-lg gap-2">
+            <div className="flex flex-col min-w-0">
               <span className="font-label-caps text-on-surface-variant">
-                MODEL PROFILE
+                {t.stems.modelProfileLabel}
               </span>
-              <span className="font-body-medium text-on-surface">
-                5-Stem Ultra Neural Clarity
+              <span className="font-body-medium text-on-surface truncate">
+                {t.stems.modelProfileValue}
               </span>
             </div>
-            <span className="font-label-code-sm text-tertiary-fixed bg-tertiary/10 px-2 py-0.5 rounded font-semibold">
-              24-BIT STEMS
+            <span className="font-label-code-sm text-tertiary-fixed bg-tertiary/10 px-2 py-0.5 rounded font-semibold shrink-0">
+              {t.stems.bitDepthBadge}
             </span>
           </div>
 
@@ -331,18 +313,18 @@ export function AIStemsView() {
             <button
               type="button"
               onClick={() => setBleedSuppress((b) => !b)}
-              className="p-2.5 bg-surface-container-low rounded-lg flex items-center justify-between text-left cursor-pointer"
+              className="p-2.5 bg-surface-container-low rounded-lg flex items-center justify-between text-left cursor-pointer gap-2"
             >
-              <div className="flex flex-col">
-                <span className="font-label-code-sm text-on-surface font-medium">
-                  Bleed Suppress
+              <div className="flex flex-col min-w-0">
+                <span className="font-label-code-sm text-on-surface font-medium truncate">
+                  {t.stems.bleedSuppress}
                 </span>
-                <span className="font-label-code-sm text-outline">
-                  {bleedSuppress ? '-38 dB Spectral' : 'Bypassed'}
+                <span className="font-label-code-sm text-outline truncate">
+                  {bleedSuppress ? t.stems.bleedOn : t.stems.bleedOff}
                 </span>
               </div>
               <div
-                className={`w-8 h-4 rounded-full flex items-center px-0.5 transition-colors ${
+                className={`w-8 h-4 rounded-full flex items-center px-0.5 transition-colors shrink-0 ${
                   bleedSuppress ? 'bg-secondary-container justify-end' : 'bg-surface-container-highest justify-start'
                 }`}
               >
@@ -357,18 +339,18 @@ export function AIStemsView() {
             <button
               type="button"
               onClick={() => setPhaseInvert((p) => !p)}
-              className="p-2.5 bg-surface-container-low rounded-lg flex items-center justify-between text-left cursor-pointer"
+              className="p-2.5 bg-surface-container-low rounded-lg flex items-center justify-between text-left cursor-pointer gap-2"
             >
-              <div className="flex flex-col">
-                <span className="font-label-code-sm text-on-surface font-medium">
-                  Phase Invert Clean
+              <div className="flex flex-col min-w-0">
+                <span className="font-label-code-sm text-on-surface font-medium truncate">
+                  {t.stems.phaseInvert}
                 </span>
-                <span className="font-label-code-sm text-tertiary">
-                  {phaseInvert ? 'Zero Artifact' : 'Standard'}
+                <span className="font-label-code-sm text-tertiary truncate">
+                  {phaseInvert ? t.stems.phaseOn : t.stems.phaseOff}
                 </span>
               </div>
               <div
-                className={`w-8 h-4 rounded-full flex items-center px-0.5 transition-colors ${
+                className={`w-8 h-4 rounded-full flex items-center px-0.5 transition-colors shrink-0 ${
                   phaseInvert ? 'bg-tertiary-container justify-end' : 'bg-surface-container-highest justify-start'
                 }`}
               >
@@ -387,27 +369,29 @@ export function AIStemsView() {
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
         {/* 5 Isolated Audio Stem Cards */}
         <div className="xl:col-span-7 space-y-3">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <span className="font-headline-sm text-on-surface tracking-tight">
-                Isolated Audio Stems
+                {t.stems.isolatedHeading}
               </span>
-              <span className="w-5 h-5 rounded-full bg-surface-container-high text-on-surface-variant font-label-code-sm flex items-center justify-center font-bold">
-                5
+              <span className="w-5 h-5 rounded-full bg-surface-container-high text-on-surface-variant font-label-code-sm flex items-center justify-center font-bold tabular-nums">
+                {formatNumber(5, language)}
               </span>
             </div>
             <span className="font-label-code-sm text-on-surface-variant">
-              Tap S/M or drag volume fader
+              {t.stems.faderHint}
             </span>
           </div>
 
           <div className="space-y-2.5">
-            {INITIAL_STEMS.map((stem) => {
+            {INITIAL_STEM_LAYOUTS.map((stem) => {
               const isSolo = solos.has(stem.id);
               const isMute = mutes.has(stem.id);
               const isAudible = (!hasSolos || isSolo) && !isMute;
               const vol = volumes[stem.id] ?? stem.defaultVol;
-              const computedDb = ((vol - 85) * 0.16).toFixed(1);
+              const computedDbNum = (vol - 85) * 0.16;
+              const stemName = t.stems.stemsList[stem.id];
+              const stemDetail = t.stems.stemDetails[stem.id];
 
               return (
                 <div
@@ -426,14 +410,14 @@ export function AIStemsView() {
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
                           <span className="font-body-medium text-on-surface font-semibold truncate">
-                            {stem.name}
+                            {stemName}
                           </span>
-                          <span className="font-label-code-sm text-secondary-fixed bg-secondary-container/30 px-1.5 rounded shrink-0">
-                            {stem.isoBadge}
+                          <span className="font-label-code-sm text-secondary-fixed bg-secondary-container/30 px-1.5 rounded shrink-0 tabular-nums">
+                            {formatPercent(stem.isoPct, language)} ISO
                           </span>
                         </div>
                         <span className="font-label-code-sm text-on-surface-variant truncate block">
-                          {stem.subText}
+                          {stemDetail.sub}
                         </span>
                       </div>
                     </div>
@@ -442,24 +426,26 @@ export function AIStemsView() {
                       <button
                         type="button"
                         onClick={() => toggleSolo(stem.id)}
-                        className={`w-7 h-7 rounded font-label-code-sm font-bold flex items-center justify-center active:scale-90 transition-all cursor-pointer ${
+                        aria-label={formatMessage(t.stems.soloAria, { name: stemName })}
+                        className={`px-2 h-7 rounded font-label-code-sm font-bold flex items-center justify-center active:scale-90 transition-all cursor-pointer ${
                           isSolo
                             ? 'bg-primary text-on-primary shadow-[0_0_8px_#78A9FF]'
                             : 'bg-surface-container-high text-outline hover:text-on-surface'
                         }`}
                       >
-                        S
+                        {t.stems.soloBtn}
                       </button>
                       <button
                         type="button"
                         onClick={() => toggleMute(stem.id)}
-                        className={`w-7 h-7 rounded font-label-code-sm font-bold flex items-center justify-center active:scale-90 transition-all cursor-pointer ${
+                        aria-label={formatMessage(t.stems.muteAria, { name: stemName })}
+                        className={`px-2 h-7 rounded font-label-code-sm font-bold flex items-center justify-center active:scale-90 transition-all cursor-pointer ${
                           isMute
                             ? 'bg-error text-on-error shadow-[0_0_8px_#ffb4ab]'
                             : 'bg-surface-container-high text-outline hover:text-on-surface'
                         }`}
                       >
-                        M
+                        {t.stems.muteBtn}
                       </button>
                     </div>
                   </div>
@@ -489,12 +475,13 @@ export function AIStemsView() {
                   {/* Volume Fader & Motion Link Badge */}
                   <div className="flex items-center justify-between gap-3 pt-0.5">
                     <div className="flex items-center gap-2 flex-1">
-                      <span className="font-label-code-sm text-outline">VOL</span>
+                      <span className="font-label-code-sm text-outline">{t.stems.volLabel}</span>
                       <input
                         type="range"
                         min={0}
                         max={100}
                         value={vol}
+                        aria-label={`${stemName} ${t.stems.volLabel}`}
                         onChange={(e) =>
                           setVolumes((prev) => ({
                             ...prev,
@@ -503,8 +490,8 @@ export function AIStemsView() {
                         }
                         className="flex-1 h-1.5 bg-surface-container-high rounded-full appearance-none cursor-pointer accent-primary"
                       />
-                      <span className="font-label-code-sm text-on-surface font-medium min-w-[44px] text-right tabular-nums">
-                        {Number(computedDb) >= 0 ? `+${computedDb}` : computedDb} dB
+                      <span className="font-label-code-sm text-on-surface font-medium min-w-[48px] text-right tabular-nums">
+                        {computedDbNum >= 0 ? `+${formatDecimal(computedDbNum, language, 1)}` : formatDecimal(computedDbNum, language, 1)} dB
                       </span>
                     </div>
                     <button
@@ -516,7 +503,7 @@ export function AIStemsView() {
                         movie_creation
                       </span>
                       <span className="font-label-code-sm text-secondary-fixed">
-                        {stem.motionLink}
+                        {stemDetail.link}
                       </span>
                     </button>
                   </div>
@@ -529,22 +516,22 @@ export function AIStemsView() {
         {/* Right Column: Neural Vocal Trajectory + Motion Link + Actions */}
         <div className="xl:col-span-5 space-y-4">
           <div className="p-4 bg-surface-container-low rounded-2xl border border-outline-variant/20 shadow-lg flex flex-col gap-3">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <div className="w-2 h-2 rounded-full bg-tertiary-fixed" />
-                <span className="font-headline-sm text-on-surface">
-                  Neural Vocal Trajectory &amp; Pitch
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <div className="w-2 h-2 rounded-full bg-tertiary-fixed shrink-0" />
+                <span className="font-headline-sm text-on-surface truncate">
+                  {t.stems.pitchCardTitle}
                 </span>
               </div>
-              <span className="font-label-code-sm text-tertiary-fixed bg-tertiary/10 px-2 py-0.5 rounded font-mono">
-                PHONEMES: 847 DETECTED
+              <span className="font-label-code-sm text-tertiary-fixed bg-tertiary/10 px-2 py-0.5 rounded font-mono shrink-0">
+                {t.stems.phonemesBadge}
               </span>
             </div>
 
             <div className="relative w-full h-28 bg-surface-container-lowest rounded-xl p-2.5 flex flex-col justify-between overflow-hidden">
               <div className="flex justify-between font-label-code-sm text-outline z-10">
                 <span>G4 [392 Hz]</span>
-                <span className="text-tertiary font-semibold">Tuned (432Hz Mode)</span>
+                <span className="text-tertiary font-semibold">{t.stems.tunedMode}</span>
                 <span>C3 [130 Hz]</span>
               </div>
 
@@ -565,7 +552,7 @@ export function AIStemsView() {
                 <circle cx="240" cy="8" fill="#82f9c6" r="3" />
               </svg>
 
-              <div className="flex items-center justify-between text-on-surface-variant font-label-code-sm z-10">
+              <div className="flex items-center justify-between text-on-surface-variant font-label-code-sm z-10 gap-2">
                 <div className="flex gap-1.5">
                   <span className="text-secondary-fixed bg-secondary-container/30 px-1.5 rounded">
                     /naɪt/
@@ -577,22 +564,22 @@ export function AIStemsView() {
                     /gloʊ/
                   </span>
                 </div>
-                <span className="text-primary font-mono">Autotune: 0ms Retune Speed</span>
+                <span className="text-primary font-mono truncate">{t.stems.autotuneSpeed}</span>
               </div>
             </div>
 
-            <div className="flex items-center justify-between bg-surface-container px-3 py-2 rounded-lg">
-              <div className="flex flex-col">
-                <span className="font-body-medium text-on-surface font-semibold">
-                  Overall Separation Purity
+            <div className="flex items-center justify-between bg-surface-container px-3 py-2 rounded-lg gap-2">
+              <div className="flex flex-col min-w-0">
+                <span className="font-body-medium text-on-surface font-semibold truncate">
+                  {t.stems.purityTitle}
                 </span>
-                <span className="font-label-code-sm text-outline">
-                  Bleed: &lt; 0.08% • Phase coherence 99.8%
+                <span className="font-label-code-sm text-outline truncate">
+                  {t.stems.purityDetail}
                 </span>
               </div>
-              <div className="flex items-center gap-1.5">
-                <span className="font-headline-sm text-tertiary-fixed font-bold font-mono">
-                  99.2%
+              <div className="flex items-center gap-1.5 shrink-0">
+                <span className="font-headline-sm text-tertiary-fixed font-bold font-mono tabular-nums">
+                  {formatPercent(99.2, language)}
                 </span>
                 <span className="material-symbols-outlined text-[18px] text-tertiary-fixed">
                   verified
@@ -606,9 +593,9 @@ export function AIStemsView() {
             <div className="w-16 h-16 rounded-xl bg-surface-container-highest overflow-hidden relative shrink-0">
               <StudioImage
                 src={STUDIO_IMAGES.stemsMotionLink}
-                alt="Audio-Visual Motion Link"
+                alt={t.stems.motionLinkTitle}
                 className="w-full h-full object-cover"
-                fallbackLabel="Motion Link"
+                fallbackLabel={t.stems.motionLinkTitle}
               />
               <span className="absolute bottom-1 right-1 material-symbols-outlined text-[13px] text-primary">
                 play_circle
@@ -617,19 +604,19 @@ export function AIStemsView() {
             <div className="flex flex-col min-w-0 flex-1">
               <div className="flex items-center justify-between gap-2">
                 <span className="font-headline-sm text-on-surface truncate">
-                  Audio-Visual Motion Link
+                  {t.stems.motionLinkTitle}
                 </span>
                 <span className="font-label-caps text-primary bg-primary/10 px-1.5 py-0.5 rounded shrink-0">
-                  SYNC ON
+                  {t.stems.syncOnBadge}
                 </span>
               </div>
               <span className="font-body-sm text-on-surface-variant">
-                5 Stem parameters driving 12 cinema camera &amp; shader tracks in real time.
+                {t.stems.motionLinkDesc}
               </span>
               <div className="flex items-center gap-1.5 mt-1">
                 <span className="w-1.5 h-1.5 rounded-full bg-tertiary-fixed" />
                 <span className="font-label-code-sm text-tertiary-fixed font-medium">
-                  Ready to Render (Timeline Sync)
+                  {t.stems.readyToRender}
                 </span>
               </div>
             </div>
@@ -641,32 +628,32 @@ export function AIStemsView() {
               type="button"
               onClick={() => {
                 pushToast(
-                  '5 Isolated Stems Synced to Timeline',
-                  'Camera shake & bloom modifiers mapped to A2 waveform transients',
+                  t.stems.syncToastTitle,
+                  t.stems.syncToastSub,
                   'success'
                 );
                 setScreen('timeline');
               }}
               className="h-11 px-3 rounded-xl bg-primary text-on-primary font-headline-sm flex items-center justify-center gap-1.5 active:scale-95 transition-all shadow-[0_0_16px_rgba(120,169,255,0.3)] cursor-pointer"
             >
-              <span className="material-symbols-outlined text-[18px]">sync_alt</span>
-              <span>Sync to Timeline</span>
+              <span className="material-symbols-outlined text-[18px] shrink-0">sync_alt</span>
+              <span className="truncate">{t.stems.syncTimelineBtn}</span>
             </button>
             <button
               type="button"
               onClick={() =>
                 pushToast(
-                  'Stems Master Archive (.WAV) Queued',
-                  '32-bit float 5-stem discrete package exported',
+                  t.stems.exportToastTitle,
+                  t.stems.exportToastSub,
                   'success'
                 )
               }
               className="h-11 px-3 rounded-xl bg-surface-container-high hover:bg-surface-container-highest text-on-surface font-headline-sm flex items-center justify-center gap-1.5 active:scale-95 transition-all border border-outline-variant/25 cursor-pointer"
             >
-              <span className="material-symbols-outlined text-[18px] text-secondary">
+              <span className="material-symbols-outlined text-[18px] text-secondary shrink-0">
                 file_download
               </span>
-              <span>Export Stems (.WAV)</span>
+              <span className="truncate">{t.stems.exportWavBtn}</span>
             </button>
           </div>
 
@@ -674,26 +661,26 @@ export function AIStemsView() {
             <button
               type="button"
               onClick={() =>
-                pushToast('Batch Spatial Reverb Applied', 'Dolby Atmos height bed convolution active', 'info')
+                pushToast(t.stems.reverbToastTitle, t.stems.reverbToastSub, 'info')
               }
-              className="flex-1 py-2 rounded-xl bg-surface-container hover:bg-surface-container-high text-on-surface-variant font-label-code-sm flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+              className="flex-1 py-2 px-2 rounded-xl bg-surface-container hover:bg-surface-container-high text-on-surface-variant font-label-code-sm flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
             >
-              <span className="material-symbols-outlined text-[14px] text-tertiary">
+              <span className="material-symbols-outlined text-[14px] text-tertiary shrink-0">
                 spatial_audio
               </span>
-              <span>Batch Spatial Reverb</span>
+              <span className="truncate">{t.stems.batchReverbBtn}</span>
             </button>
             <button
               type="button"
               onClick={() =>
-                pushToast('AI Vocal De-Harsh Active', 'Dynamic 4.8 kHz – 7.2 kHz sibilance tamed', 'success')
+                pushToast(t.stems.deHarshToastTitle, t.stems.deHarshToastSub, 'success')
               }
-              className="flex-1 py-2 rounded-xl bg-surface-container hover:bg-surface-container-high text-on-surface-variant font-label-code-sm flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+              className="flex-1 py-2 px-2 rounded-xl bg-surface-container hover:bg-surface-container-high text-on-surface-variant font-label-code-sm flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
             >
-              <span className="material-symbols-outlined text-[14px] text-secondary">
+              <span className="material-symbols-outlined text-[14px] text-secondary shrink-0">
                 auto_fix
               </span>
-              <span>AI Vocal De-Harsh</span>
+              <span className="truncate">{t.stems.deHarshBtn}</span>
             </button>
           </div>
         </div>

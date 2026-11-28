@@ -1,11 +1,15 @@
 import { Button } from '../../components/buttons/Button';
 import { ErrorState } from '../../components/feedback/ErrorState';
 import { SelectField, TextField, ToggleSwitch } from '../../components/forms/FormField';
+import { en } from '../../i18n/en';
 import { LANGUAGE_LABELS } from '../../i18n/translations';
+import type { TranslationBundle } from '../../i18n/types';
 import { SUPPORTED_ASPECT_RATIOS, SUPPORTED_FPS_OPTIONS } from '../../schemas/project.schema';
 import {
   COLOR_SPACE_OPTIONS,
+  CREATIVE_LANGUAGE_CODES,
   EXPORT_FORMAT_OPTIONS,
+  OUTPUT_SUBTITLE_LANGUAGE_CODES,
   RESOLUTION_OPTIONS,
   VIEWING_LUT_OPTIONS,
 } from '../../schemas/settings.schema';
@@ -44,6 +48,9 @@ export interface SettingsPanelProps {
     autosaveInterval: string;
     userPreferencesTab: string;
   };
+  bundle?: TranslationBundle['settings'];
+  creativeLanguages?: TranslationBundle['creativeLanguages'];
+  commonLabels?: TranslationBundle['common'];
   validationErrors?: Record<string, string>;
   onChangeTitle: (title: string) => void;
   onChangeSettings: (patch: Partial<ProjectSettings>) => void;
@@ -55,6 +62,12 @@ export interface SettingsPanelProps {
   onOpenRegisterKey: () => void;
 }
 
+const SETTINGS_FPS_OPTIONS = [
+  ...SUPPORTED_FPS_OPTIONS,
+  '25.000 FPS',
+  '50.000 FPS',
+] as const;
+
 export function SettingsPanel({
   category,
   projectTitle,
@@ -64,6 +77,9 @@ export function SettingsPanel({
   collaborators,
   hardwareKeys,
   labels,
+  bundle = en.settings,
+  creativeLanguages = en.creativeLanguages,
+  commonLabels = en.common,
   validationErrors = {},
   onChangeTitle,
   onChangeSettings,
@@ -75,46 +91,145 @@ export function SettingsPanel({
   onOpenRegisterKey,
 }: SettingsPanelProps) {
   const errorMessages = Object.values(validationErrors).filter(Boolean);
+  const pipeline = settings.multilingualPipeline || {
+    autoTranscribe: true,
+    autoTranslateSubtitles:
+      settings.output_subtitle_language !== settings.lyrics_language &&
+      settings.output_subtitle_language !== 'none',
+    preserveOriginalLyrics: true,
+  };
 
   return (
     <section className="space-y-5">
       {errorMessages.length > 0 && (
         <ErrorState
-          title="Configuration Validation Error"
+          title={bundle.eyebrow}
           message={errorMessages.join(' ')}
         />
       )}
 
       {category === 'identity' && (
-        <div className="p-6 rounded-2xl bg-surface-container-low border border-outline-variant/25 space-y-4">
-          <h2 className="font-headline-md text-on-surface">
-            Identity, Language & Production Metadata
-          </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <TextField
-              label="Master Project Title"
-              value={projectTitle}
-              onChange={(e) => onChangeTitle(e.target.value)}
-              error={validationErrors.title}
-            />
-            <TextField
-              label="Immutable Production GUID"
-              value={projectGuid}
-              readOnly
-              inputClassName="bg-surface-container-lowest border-outline-variant/20 font-label-code-sm text-primary"
-            />
-            <SelectField
-              label={labels.languageLabel}
-              value={settings.language}
-              onChange={(e) =>
-                onChangeSettings({ language: e.target.value as SupportedLanguage })
-              }
-              options={[
-                { value: 'en', label: 'English' },
-                { value: 'fr', label: 'Français' },
-                { value: 'zh-CN', label: '简体中文 (Simplified Chinese)' },
-              ]}
-            />
+        <div className="space-y-5">
+          <div className="p-6 rounded-2xl bg-surface-container-low border border-outline-variant/25 space-y-4">
+            <h2 className="font-headline-md text-on-surface">
+              {bundle.categories.identity}
+            </h2>
+            <p className="font-body-sm text-on-surface-variant">
+              {bundle.interfaceLocaleHelp}
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <TextField
+                label={bundle.fields.projectTitle}
+                value={projectTitle}
+                onChange={(e) => onChangeTitle(e.target.value)}
+                error={validationErrors.title}
+              />
+              <TextField
+                label={bundle.fields.projectGuid}
+                value={projectGuid}
+                readOnly
+                inputClassName="bg-surface-container-lowest border-outline-variant/20 font-label-code-sm text-primary"
+              />
+              <SelectField
+                label={labels.languageLabel}
+                value={settings.language}
+                onChange={(e) =>
+                  onChangeSettings({ language: e.target.value as SupportedLanguage })
+                }
+                options={(['en', 'fr', 'zh-CN'] as SupportedLanguage[]).map((lang) => ({
+                  value: lang,
+                  label: LANGUAGE_LABELS[lang].name,
+                }))}
+              />
+            </div>
+          </div>
+
+          <div className="p-6 rounded-2xl bg-surface-container-low border border-outline-variant/25 space-y-4">
+            <div>
+              <h3 className="font-headline-sm text-on-surface">
+                {bundle.creativeLangHeading}
+              </h3>
+              <p className="font-body-sm text-on-surface-variant mt-0.5">
+                {bundle.creativeLangSubheading}
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <SelectField
+                label={bundle.songLanguageLabel}
+                value={settings.song_language}
+                onChange={(e) => onChangeSettings({ song_language: e.target.value })}
+                options={CREATIVE_LANGUAGE_CODES.map((code) => ({
+                  value: code,
+                  label: creativeLanguages[code],
+                }))}
+              />
+              <SelectField
+                label={bundle.lyricsLanguageLabel}
+                value={settings.lyrics_language}
+                onChange={(e) => onChangeSettings({ lyrics_language: e.target.value })}
+                options={OUTPUT_SUBTITLE_LANGUAGE_CODES.map((code) => ({
+                  value: code,
+                  label:
+                    code === 'none'
+                      ? creativeLanguages.instrumental
+                      : creativeLanguages[code],
+                }))}
+              />
+              <SelectField
+                label={bundle.outputSubtitleLanguageLabel}
+                value={settings.output_subtitle_language}
+                onChange={(e) =>
+                  onChangeSettings({ output_subtitle_language: e.target.value })
+                }
+                options={OUTPUT_SUBTITLE_LANGUAGE_CODES.map((code) => ({
+                  value: code,
+                  label: creativeLanguages[code],
+                }))}
+              />
+            </div>
+
+            <div className="pt-2 border-t border-outline-variant/15 space-y-3">
+              <div className="font-label-caps text-[10px] text-secondary">
+                {bundle.multilingualPipelineHeading}
+              </div>
+              <ToggleSwitch
+                label={bundle.autoTranscribeLabel}
+                description={bundle.autoTranscribeDesc}
+                checked={pipeline.autoTranscribe}
+                onChange={(checked) =>
+                  onChangeSettings({
+                    multilingualPipeline: { ...pipeline, autoTranscribe: checked },
+                  })
+                }
+              />
+              <ToggleSwitch
+                label={bundle.autoTranslateSubtitlesLabel}
+                description={bundle.autoTranslateSubtitlesDesc}
+                checked={pipeline.autoTranslateSubtitles}
+                onChange={(checked) =>
+                  onChangeSettings({
+                    multilingualPipeline: {
+                      ...pipeline,
+                      autoTranslateSubtitles: checked,
+                    },
+                  })
+                }
+              />
+              <ToggleSwitch
+                label={bundle.preserveOriginalLyricsLabel}
+                description={bundle.preserveOriginalLyricsDesc}
+                checked={pipeline.preserveOriginalLyrics}
+                onChange={(checked) =>
+                  onChangeSettings({
+                    multilingualPipeline: {
+                      ...pipeline,
+                      preserveOriginalLyrics: checked,
+                    },
+                  })
+                }
+              />
+            </div>
           </div>
         </div>
       )}
@@ -122,7 +237,7 @@ export function SettingsPanel({
       {category === 'canvas' && (
         <div className="p-6 rounded-2xl bg-surface-container-low border border-outline-variant/25 space-y-5">
           <h2 className="font-headline-md text-on-surface">
-            Canvas Geometry & SMPTE Timebase
+            {bundle.categories.video}
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <SelectField
@@ -144,7 +259,7 @@ export function SettingsPanel({
               value={settings.fps}
               onChange={(e) => onChangeSettings({ fps: e.target.value })}
               selectClassName="font-label-code-sm text-tertiary"
-              options={SUPPORTED_FPS_OPTIONS.map((fps) => ({ value: fps, label: fps }))}
+              options={SETTINGS_FPS_OPTIONS.map((fps) => ({ value: fps, label: fps }))}
             />
           </div>
         </div>
@@ -153,17 +268,17 @@ export function SettingsPanel({
       {category === 'color' && (
         <div className="p-6 rounded-2xl bg-surface-container-low border border-outline-variant/25 space-y-4">
           <h2 className="font-headline-md text-on-surface">
-            Color Science & ACEScct Pipeline
+            {bundle.categories.color}
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <SelectField
-              label="Working Color Space"
+              label={bundle.fields.colorSpace}
               value={settings.colorSpace}
               onChange={(e) => onChangeSettings({ colorSpace: e.target.value })}
               options={COLOR_SPACE_OPTIONS.map((cs) => ({ value: cs, label: cs }))}
             />
             <SelectField
-              label="Default Viewing Show LUT"
+              label={bundle.fields.viewingLut}
               value={settings.viewingLut}
               onChange={(e) => onChangeSettings({ viewingLut: e.target.value })}
               selectClassName="font-label-code-sm text-primary"
@@ -176,7 +291,7 @@ export function SettingsPanel({
       {category === 'export' && (
         <div className="p-6 rounded-2xl bg-surface-container-low border border-outline-variant/25 space-y-4">
           <h2 className="font-headline-md text-on-surface">
-            Master Export & Metal 3 Render Profile
+            {bundle.categories.video}
           </h2>
           <SelectField
             label={labels.defaultExportLabel}
@@ -187,15 +302,17 @@ export function SettingsPanel({
           />
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-[13px]">
             <div className="p-4 rounded-xl bg-surface-container border border-outline-variant/20">
-              <div className="font-semibold text-on-surface">Active Delivery Codec</div>
+              <div className="font-semibold text-on-surface">{labels.defaultExportLabel}</div>
               <div className="font-label-code-sm text-primary mt-1">
                 {settings.defaultExportFormat}
               </div>
             </div>
             <div className="p-4 rounded-xl bg-surface-container border border-outline-variant/20">
-              <div className="font-semibold text-on-surface">Embedded Audio Bus</div>
+              <div className="font-semibold text-on-surface">{bundle.outputSubtitleLanguageLabel}</div>
               <div className="font-label-code-sm text-tertiary mt-1">
-                24-bit / 96 kHz Uncompressed PCM + Stems
+                {creativeLanguages[
+                  settings.output_subtitle_language as keyof typeof creativeLanguages
+                ] || settings.output_subtitle_language}
               </div>
             </div>
           </div>
@@ -205,12 +322,12 @@ export function SettingsPanel({
       {category === 'lifecycle' && (
         <div className="p-6 rounded-2xl bg-surface-container-low border border-outline-variant/25 space-y-5">
           <h2 className="font-headline-md text-on-surface">
-            Autosave, Auto-Archive Lifecycle & Routing Channels
+            {bundle.categories.lifecycle}
           </h2>
 
           <ToggleSwitch
             label={labels.autosaveEnabled}
-            description="Periodically snapshot timeline cues & project metadata to server"
+            description={bundle.autosaveEnabledDesc}
             checked={settings.autosaveEnabled}
             onChange={(checked) => onChangeSettings({ autosaveEnabled: checked })}
           />
@@ -230,7 +347,7 @@ export function SettingsPanel({
               inputClassName="font-label-code-sm disabled:opacity-50"
             />
             <TextField
-              label="Inactivity Auto-Archive (Days)"
+              label={bundle.fields.autoArchiveDays}
               type="number"
               value={settings.autoArchiveDays}
               onChange={(e) =>
@@ -240,7 +357,7 @@ export function SettingsPanel({
               inputClassName="font-label-code-sm"
             />
             <TextField
-              label="Warning Lead-Time (Days)"
+              label={bundle.fields.warningLeadDays}
               type="number"
               value={settings.warningLeadDays}
               onChange={(e) =>
@@ -252,7 +369,7 @@ export function SettingsPanel({
           </div>
 
           <TextField
-            label="Slack / Pipeline Alert Channel"
+            label={bundle.fields.slackChannel}
             value={settings.slackChannel}
             onChange={(e) => onChangeSettings({ slackChannel: e.target.value })}
             inputClassName="font-label-code-sm text-tertiary"
@@ -265,7 +382,7 @@ export function SettingsPanel({
           <h2 className="font-headline-md text-on-surface">{labels.userPreferencesTab}</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <SelectField
-              label="Workspace UI Language"
+              label={bundle.languageLabel}
               value={preferences.language}
               onChange={(e) =>
                 onChangePreferences({ language: e.target.value as SupportedLanguage })
@@ -276,7 +393,7 @@ export function SettingsPanel({
               }))}
             />
             <SelectField
-              label="Timeline Proxy Resolution"
+              label={bundle.fields.proxyResolution}
               value={preferences.proxyResolution}
               onChange={(e) => onChangePreferences({ proxyResolution: e.target.value })}
               options={[
@@ -286,7 +403,7 @@ export function SettingsPanel({
               ]}
             />
             <SelectField
-              label="CoreAudio I/O Buffer"
+              label={bundle.fields.audioBuffer}
               value={preferences.audioBuffer}
               onChange={(e) => onChangePreferences({ audioBuffer: e.target.value })}
               options={[
@@ -296,7 +413,7 @@ export function SettingsPanel({
               ]}
             />
             <SelectField
-              label="SMPTE Display Standard"
+              label={bundle.fields.timecodeFormat}
               value={preferences.timecodeFormat}
               onChange={(e) => onChangePreferences({ timecodeFormat: e.target.value })}
               options={[
@@ -309,12 +426,14 @@ export function SettingsPanel({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <ToggleSwitch
-              label="Metal 3 GPU Acceleration"
+              label={bundle.fields.gpuAcceleration}
+              description={bundle.fields.gpuAccelerationDesc}
               checked={preferences.gpuAcceleration}
               onChange={(checked) => onChangePreferences({ gpuAcceleration: checked })}
             />
             <ToggleSwitch
-              label="Autosave Default on New Projects"
+              label={bundle.fields.autosaveDefault}
+              description={bundle.fields.autosaveDefaultDesc}
               checked={preferences.autosaveDefault}
               onChange={(checked) => onChangePreferences({ autosaveDefault: checked })}
             />
@@ -329,23 +448,23 @@ export function SettingsPanel({
               <div>
                 <div className="flex items-center gap-2">
                   <h2 className="font-headline-sm text-on-surface">
-                    Role-Based Permissions Matrix
+                    {bundle.teamSection.title}
                   </h2>
                   <span className="px-2 py-0.5 rounded bg-secondary/15 text-secondary font-label-code-sm text-[10px]">
-                    v2.4 QUORUM
+                    v2.4
                   </span>
                 </div>
                 <p className="font-body-sm text-on-surface-variant">
-                  Fine-grained export, AI Copilot approval, and Cold Vault controls.
+                  {bundle.teamSection.subtitle}
                 </p>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <Button variant="softPrimary" size="xs" onClick={onOpenExportLedger}>
-                  Export Audit Ledger
+                  {bundle.teamSection.exportLedgerBtn}
                 </Button>
                 <Button variant="softDanger" size="xs" onClick={onOpenEmergencyFailover}>
-                  Emergency Failover
+                  {bundle.teamSection.emergencyFailoverBtn}
                 </Button>
               </div>
             </div>
@@ -354,12 +473,11 @@ export function SettingsPanel({
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-outline-variant/20 font-label-caps text-[10px] text-on-surface-variant bg-surface-container/60">
-                    <th className="p-3.5">Collaborator</th>
-                    <th className="p-3.5">Role Tier</th>
-                    <th className="p-3.5">4K Master</th>
-                    <th className="p-3.5">Copilot Cues</th>
-                    <th className="p-3.5">Hardware Key</th>
-                    <th className="p-3.5 text-right">Override</th>
+                    <th className="p-3.5">{bundle.categories.team}</th>
+                    <th className="p-3.5">{bundle.teamSection.canExport}</th>
+                    <th className="p-3.5">{bundle.teamSection.canApprove}</th>
+                    <th className="p-3.5">{bundle.categories.security}</th>
+                    <th className="p-3.5 text-right">{bundle.teamSection.editOverrideBtn}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-outline-variant/15 text-[12.5px]">
@@ -373,13 +491,10 @@ export function SettingsPanel({
                           <div>
                             <div className="font-semibold text-on-surface">{col.name}</div>
                             <div className="font-label-code-sm text-[10.5px] text-on-surface-variant">
-                              {col.role}
+                              {col.role} • {col.accessLevel}
                             </div>
                           </div>
                         </div>
-                      </td>
-                      <td className="p-3.5 font-label-code-sm text-[11px] text-primary">
-                        {col.accessLevel}
                       </td>
                       <td className="p-3.5">
                         <span
@@ -389,7 +504,7 @@ export function SettingsPanel({
                               : 'text-on-surface-variant'
                           }
                         >
-                          {col.canExportMaster ? 'Allowed' : 'Restricted'}
+                          {col.canExportMaster ? commonLabels.yes : commonLabels.no}
                         </span>
                       </td>
                       <td className="p-3.5">
@@ -400,7 +515,7 @@ export function SettingsPanel({
                               : 'text-on-surface-variant'
                           }
                         >
-                          {col.canApproveCopilot ? 'Allowed' : 'View Only'}
+                          {col.canApproveCopilot ? commonLabels.yes : commonLabels.no}
                         </span>
                       </td>
                       <td className="p-3.5 font-label-code-sm text-[11px] text-secondary">
@@ -412,7 +527,7 @@ export function SettingsPanel({
                           size="xs"
                           onClick={() => onEditOverride(col)}
                         >
-                          Edit Override
+                          {bundle.teamSection.editOverrideBtn}
                         </Button>
                       </td>
                     </tr>
@@ -426,18 +541,18 @@ export function SettingsPanel({
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h3 className="font-headline-sm text-on-surface">
-                  Hardware FIDO2 Security Keys
+                  {bundle.securitySection.title}
                 </h3>
                 <p className="font-body-sm text-on-surface-variant">
-                  Dual-quorum Ed25519-SK tokens required for Cold Vault unlock and audit ledger exports.
+                  {bundle.securitySection.subtitle}
                 </p>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <Button variant="secondary" size="sm" onClick={onOpenGpgVerify}>
-                  Offline GPG Verify
+                  {bundle.teamSection.gpgVerifyBtn}
                 </Button>
                 <Button variant="primary" size="sm" onClick={onOpenRegisterKey}>
-                  + Register Backup Key
+                  + {bundle.securitySection.registerKeyBtn}
                 </Button>
               </div>
             </div>

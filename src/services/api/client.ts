@@ -72,6 +72,41 @@ export class StudioApiClient {
       xhr.send(file);
     });
   }
+
+  uploadToSignedUrl<T>(
+    signedUrl: string,
+    file: File,
+    onProgress?: (percent: number) => void
+  ): Promise<T> {
+    return new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open('PUT', signedUrl, true);
+      xhr.setRequestHeader('Content-Type', file.type || 'application/octet-stream');
+
+      xhr.upload.onprogress = (evt) => {
+        if (evt.lengthComputable && onProgress) {
+          onProgress(Math.min(95, Math.round((evt.loaded / evt.total) * 95)));
+        }
+      };
+
+      xhr.onload = () => {
+        try {
+          const parsed = JSON.parse(xhr.responseText || '{}');
+          if (xhr.status >= 200 && xhr.status < 300) {
+            onProgress?.(98);
+            resolve(parsed as T);
+          } else {
+            reject(new Error(parsed.error || `Signed upload failed (${xhr.status})`));
+          }
+        } catch {
+          reject(new Error(`Signed upload failed (${xhr.status})`));
+        }
+      };
+
+      xhr.onerror = () => reject(new Error('Network error during signed file upload.'));
+      xhr.send(file);
+    });
+  }
 }
 
 export const studioApiClient = new StudioApiClient();

@@ -1,0 +1,279 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isWorkspaceMember(workspaceId) {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/workspaces/$(workspaceId)/members/$(request.auth.uid));
+    }
+
+    function isWorkspaceEditor(workspaceId) {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/workspaces/$(workspaceId)/members/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/workspaces/$(workspaceId)/members/$(request.auth.uid)).data.role in ['owner', 'admin', 'editor'];
+    }
+
+    function isProjectOwner(projectId) {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/projects/$(projectId)) &&
+        get(/databases/$(database)/documents/projects/$(projectId)).data.ownerId == request.auth.uid;
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'name', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'name', 'studioName', 'role', 'initials', 'createdAt', 'updatedAt']) &&
+        data.uid is string && data.uid == request.auth.uid && data.uid.size() <= 128 &&
+        data.email is string && data.email.size() <= 254 &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+        (!('studioName' in data) || (data.studioName is string && data.studioName.size() <= 120)) &&
+        (!('role' in data) || (data.role is string && data.role.size() <= 64)) &&
+        (!('initials' in data) || (data.initials is string && data.initials.size() <= 8)) &&
+        data.createdAt is string && data.createdAt.size() <= 64;
+    }
+
+    function isValidPreference(data) {
+      return data.keys().hasAll(['userId', 'language', 'gpuAcceleration', 'autosaveDefault', 'updatedAt']) &&
+        data.keys().hasOnly(['userId', 'language', 'gpuAcceleration', 'proxyResolution', 'audioBuffer', 'timecodeFormat', 'autosaveDefault', 'updatedAt']) &&
+        data.userId is string && data.userId == request.auth.uid && data.userId.size() <= 128 &&
+        data.language in ['en', 'fr', 'zh-CN'] &&
+        data.gpuAcceleration is bool &&
+        data.autosaveDefault is bool &&
+        (!('proxyResolution' in data) || (data.proxyResolution is string && data.proxyResolution.size() <= 80)) &&
+        (!('audioBuffer' in data) || (data.audioBuffer is string && data.audioBuffer.size() <= 80)) &&
+        (!('timecodeFormat' in data) || (data.timecodeFormat is string && data.timecodeFormat.size() <= 80)) &&
+        data.updatedAt is string && data.updatedAt.size() <= 64;
+    }
+
+    function isValidWorkspace(data) {
+      return data.keys().hasAll(['id', 'name', 'ownerId', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'name', 'ownerId', 'nodeRegion', 'storageLimitGb', 'storageUsedGb', 'creditsRemaining', 'createdAt', 'updatedAt']) &&
+        isValidId(data.id) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+        data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId.size() <= 128 &&
+        (!('nodeRegion' in data) || (data.nodeRegion is string && data.nodeRegion.size() <= 64)) &&
+        data.createdAt is string && data.createdAt.size() <= 64;
+    }
+
+    function isValidProject(data) {
+      return data.keys().hasAll(['id', 'ownerId', 'workspaceId', 'title', 'status', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'id', 'ownerId', 'workspaceId', 'title', 'description', 'slug', 'status',
+          'interfaceLocale', 'songLanguage', 'lyricsLanguage', 'outputSubtitleLanguage',
+          'aspectRatio', 'resolution', 'bpm', 'createdAt', 'updatedAt', 'archivedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId.size() <= 128 &&
+        isValidId(data.workspaceId) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+        (!('description' in data) || (data.description is string && data.description.size() <= 2000)) &&
+        (!('slug' in data) || (data.slug is string && data.slug.size() <= 140)) &&
+        data.status in ['draft', 'uploading', 'ready', 'processing', 'completed', 'failed', 'archived'] &&
+        (!('interfaceLocale' in data) || data.interfaceLocale in ['fr', 'en', 'zh-CN']) &&
+        (!('songLanguage' in data) || (data.songLanguage is string && data.songLanguage.size() <= 32)) &&
+        (!('lyricsLanguage' in data) || (data.lyricsLanguage is string && data.lyricsLanguage.size() <= 32)) &&
+        (!('outputSubtitleLanguage' in data) || (data.outputSubtitleLanguage is string && data.outputSubtitleLanguage.size() <= 32)) &&
+        data.createdAt is string && data.createdAt.size() <= 64 &&
+        data.updatedAt is string && data.updatedAt.size() <= 64;
+    }
+
+    function isValidProjectSettings(data) {
+      return data.keys().hasAll(['projectId', 'ownerId', 'interfaceLocale', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'projectId', 'ownerId', 'interfaceLocale', 'songLanguage', 'lyricsLanguage',
+          'outputSubtitleLanguage', 'aspectRatio', 'resolution', 'frameRate',
+          'exportFormat', 'updatedAt'
+        ]) &&
+        isValidId(data.projectId) &&
+        data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId.size() <= 128 &&
+        data.interfaceLocale in ['fr', 'en', 'zh-CN'] &&
+        data.updatedAt is string && data.updatedAt.size() <= 64;
+    }
+
+    function isValidMediaAsset(data) {
+      return data.keys().hasAll(['id', 'projectId', 'ownerId', 'filename', 'mediaType', 'mimeType', 'sizeBytes', 'storageKey', 'uploadStatus', 'createdAt']) &&
+        data.keys().hasOnly([
+          'id', 'projectId', 'ownerId', 'filename', 'mediaType', 'mimeType',
+          'sizeBytes', 'storageKey', 'uploadStatus', 'durationSeconds', 'md5', 'createdAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.projectId) &&
+        data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId.size() <= 128 &&
+        data.filename is string && data.filename.size() >= 1 && data.filename.size() <= 255 &&
+        data.mediaType in ['audio', 'video', 'image'] &&
+        data.mimeType is string && data.mimeType.size() <= 128 &&
+        data.sizeBytes is number && data.sizeBytes > 0 && data.sizeBytes <= 52428800 &&
+        data.storageKey is string && data.storageKey.size() >= 1 && data.storageKey.size() <= 512 &&
+        data.uploadStatus in ['pending', 'uploading', 'uploaded', 'failed'] &&
+        data.createdAt is string && data.createdAt.size() <= 64;
+    }
+
+    function isValidRenderJob(data) {
+      return data.keys().hasAll(['id', 'projectId', 'ownerId', 'jobType', 'status', 'progress', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'projectId', 'ownerId', 'jobType', 'status', 'progress', 'errorMessage', 'createdAt', 'completedAt']) &&
+        isValidId(data.id) &&
+        isValidId(data.projectId) &&
+        data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId.size() <= 128 &&
+        data.jobType is string && data.jobType.size() <= 160 &&
+        data.status in ['queued', 'running', 'completed', 'failed', 'cancelled'] &&
+        data.progress is number && data.progress >= 0 && data.progress <= 100 &&
+        data.createdAt is string && data.createdAt.size() <= 64;
+    }
+
+    function isValidNotification(data) {
+      return data.keys().hasAll(['id', 'userId', 'title', 'message', 'read', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'userId', 'title', 'message', 'category', 'severity', 'read', 'targetScreen', 'createdAt']) &&
+        isValidId(data.id) &&
+        data.userId is string && data.userId == request.auth.uid && data.userId.size() <= 128 &&
+        data.title is string && data.title.size() <= 160 &&
+        data.message is string && data.message.size() <= 500 &&
+        data.read is bool &&
+        data.createdAt is string && data.createdAt.size() <= 64;
+    }
+
+    // Connection probe document
+    match /test/connection {
+      allow get: if isSignedIn();
+    }
+
+    // User profile (PII strictly owner-only)
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow create: if isVerifiedUser() && isOwner(userId) && isValidUser(incoming());
+      allow update: if isVerifiedUser() && isOwner(userId) && isValidUser(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'studioName', 'initials', 'updatedAt']);
+      allow delete: if isOwner(userId);
+
+      match /preferences/{prefId} {
+        allow get: if isOwner(userId) && isValidId(prefId);
+        allow create, update: if isVerifiedUser() && isOwner(userId) && isValidId(prefId) && isValidPreference(incoming());
+        allow delete: if isOwner(userId) && isValidId(prefId);
+      }
+
+      match /notifications/{notificationId} {
+        allow get: if isOwner(userId) && isValidId(notificationId);
+        allow list: if isOwner(userId) && resource.data.userId == request.auth.uid;
+        allow create: if isVerifiedUser() && isOwner(userId) && isValidId(notificationId) && isValidNotification(incoming());
+        allow update: if isVerifiedUser() && isOwner(userId) && isValidId(notificationId) && isValidNotification(incoming()) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['read']);
+        allow delete: if isOwner(userId) && isValidId(notificationId);
+      }
+    }
+
+    // Workspaces & RBAC members
+    match /workspaces/{workspaceId} {
+      allow get: if isValidId(workspaceId) && (existing().ownerId == request.auth.uid || isWorkspaceMember(workspaceId));
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerifiedUser() && isValidId(workspaceId) && isValidWorkspace(incoming());
+      allow update: if isVerifiedUser() && isValidId(workspaceId) && existing().ownerId == request.auth.uid &&
+        isValidWorkspace(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'nodeRegion', 'storageUsedGb', 'creditsRemaining', 'updatedAt']);
+      allow delete: if isValidId(workspaceId) && existing().ownerId == request.auth.uid;
+
+      match /members/{memberId} {
+        allow get: if isValidId(workspaceId) && isValidId(memberId) && (isOwner(memberId) || get(/databases/$(database)/documents/workspaces/$(workspaceId)).data.ownerId == request.auth.uid);
+        allow list: if isSignedIn() && resource.data.workspaceId == workspaceId && resource.data.userId == request.auth.uid;
+        allow create: if isVerifiedUser() && isValidId(workspaceId) && isValidId(memberId) &&
+          incoming().workspaceId == workspaceId &&
+          incoming().userId is string && incoming().userId.size() <= 128 &&
+          incoming().role in ['owner', 'admin', 'editor', 'viewer'] &&
+          (get(/databases/$(database)/documents/workspaces/$(workspaceId)).data.ownerId == request.auth.uid ||
+            (memberId == request.auth.uid && incoming().userId == request.auth.uid && incoming().role == 'owner'));
+        allow update, delete: if isValidId(workspaceId) && isValidId(memberId) &&
+          get(/databases/$(database)/documents/workspaces/$(workspaceId)).data.ownerId == request.auth.uid;
+      }
+    }
+
+    // Projects & project-scoped subcollections
+    match /projects/{projectId} {
+      allow get: if isValidId(projectId) && (existing().ownerId == request.auth.uid || isWorkspaceMember(existing().workspaceId));
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerifiedUser() && isValidId(projectId) && isValidProject(incoming()) &&
+        exists(/databases/$(database)/documents/workspaces/$(incoming().workspaceId)) &&
+        get(/databases/$(database)/documents/workspaces/$(incoming().workspaceId)).data.ownerId == request.auth.uid;
+      allow update: if isVerifiedUser() && isValidId(projectId) &&
+        (existing().ownerId == request.auth.uid || isWorkspaceEditor(existing().workspaceId)) &&
+        isValidProject(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().workspaceId == existing().workspaceId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'description', 'slug', 'status', 'interfaceLocale',
+          'songLanguage', 'lyricsLanguage', 'outputSubtitleLanguage',
+          'aspectRatio', 'resolution', 'bpm', 'updatedAt', 'archivedAt'
+        ]);
+      allow delete: if isValidId(projectId) && existing().ownerId == request.auth.uid;
+
+      match /settings/{settingId} {
+        allow get: if isValidId(projectId) && isValidId(settingId) && isProjectOwner(projectId);
+        allow create, update: if isVerifiedUser() && isValidId(projectId) && isValidId(settingId) &&
+          isProjectOwner(projectId) && isValidProjectSettings(incoming()) &&
+          incoming().projectId == projectId;
+        allow delete: if isValidId(projectId) && isValidId(settingId) && isProjectOwner(projectId);
+      }
+
+      match /media/{assetId} {
+        allow get: if isValidId(projectId) && isValidId(assetId) && isProjectOwner(projectId);
+        allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid && resource.data.projectId == projectId;
+        allow create: if isVerifiedUser() && isValidId(projectId) && isValidId(assetId) &&
+          isProjectOwner(projectId) && isValidMediaAsset(incoming()) && incoming().projectId == projectId;
+        allow update: if isVerifiedUser() && isValidId(projectId) && isValidId(assetId) &&
+          isProjectOwner(projectId) && isValidMediaAsset(incoming()) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().projectId == existing().projectId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['uploadStatus', 'durationSeconds', 'md5']);
+        allow delete: if isValidId(projectId) && isValidId(assetId) && isProjectOwner(projectId);
+      }
+
+      match /renderJobs/{jobId} {
+        allow get: if isValidId(projectId) && isValidId(jobId) && isProjectOwner(projectId);
+        allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid && resource.data.projectId == projectId;
+        allow create: if isVerifiedUser() && isValidId(projectId) && isValidId(jobId) &&
+          isProjectOwner(projectId) && isValidRenderJob(incoming()) && incoming().projectId == projectId;
+        allow update: if isVerifiedUser() && isValidId(projectId) && isValidId(jobId) &&
+          isProjectOwner(projectId) && isValidRenderJob(incoming()) &&
+          existing().status != 'completed' &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().projectId == existing().projectId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'progress', 'errorMessage', 'completedAt']);
+        allow delete: if isValidId(projectId) && isValidId(jobId) && isProjectOwner(projectId);
+      }
+    }
+  }
+}
