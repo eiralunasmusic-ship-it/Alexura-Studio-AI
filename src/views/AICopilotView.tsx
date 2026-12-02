@@ -36,20 +36,24 @@ export function AICopilotView() {
     setScreen,
     language,
     t,
+    transportPlaying: isPlaying,
+    setTransportPlaying: setIsPlaying,
+    transportPlayheadPct: playheadPercent,
+    setTransportPlayheadPct: setPlayheadPercent,
+    activeTimecode: contextTimecode,
+    stepTransportFrames,
+    createTimelineMarkerAtPlayhead,
   } = useStudio();
 
   const [sending, setSending] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [isPlaying, setIsPlaying] = useState(false);
-  const [playheadPercent, setPlayheadPercent] = useState(48);
   const [showGrid, setShowGrid] = useState(true);
   const [showTarget, setShowTarget] = useState(true);
   const [isFullscreen, setIsFullscreen] = useState(false);
 
   const activeTimecode =
-    timelineCues.find((c) => Math.abs(c.positionPercent - playheadPercent) < 6)
-      ?.timecode ||
-    `01:02:${String(Math.floor((playheadPercent / 100) * 59)).padStart(2, '0')}:09`;
+    timelineCues.find((c) => Math.abs(c.positionPercent - playheadPercent) < 2)
+      ?.timecode || contextTimecode;
 
   const sendPrompt = async (textToSend: string) => {
     const clean = textToSend.trim();
@@ -251,9 +255,9 @@ export function AICopilotView() {
                 <div className="flex items-center gap-1.5">
                   <button
                     type="button"
-                    onClick={() => setPlayheadPercent((p) => Math.max(0, p - 4))}
+                    onClick={() => stepTransportFrames(-1)}
                     className="p-2 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface cursor-pointer"
-                    title={t.copilot.stepBack}
+                    title={t.timeline.stepBackFrameTitle}
                     aria-label={t.copilot.stepBack}
                   >
                     <span className="material-symbols-outlined text-[18px]">
@@ -273,14 +277,23 @@ export function AICopilotView() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => setPlayheadPercent((p) => Math.min(100, p + 4))}
+                    onClick={() => stepTransportFrames(1)}
                     className="p-2 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface cursor-pointer"
-                    title={t.copilot.stepForward}
+                    title={t.timeline.stepForwardFrameTitle}
                     aria-label={t.copilot.stepForward}
                   >
                     <span className="material-symbols-outlined text-[18px]">
                       skip_next
                     </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => createTimelineMarkerAtPlayhead()}
+                    className="ml-1 px-2.5 py-1.5 rounded-lg bg-surface-container hover:bg-surface-container-high border border-outline-variant/25 text-tertiary font-label-code-sm text-[11px] flex items-center gap-1 cursor-pointer"
+                    title={t.shortcuts.actions['timeline-addMarker'].desc}
+                  >
+                    <span className="material-symbols-outlined text-[14px]">bookmark_add</span>
+                    <span>{t.timeline.addMarkerBtn}</span>
                   </button>
                 </div>
 

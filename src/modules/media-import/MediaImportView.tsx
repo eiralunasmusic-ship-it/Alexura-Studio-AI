@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { StudioImage } from '../../components/StudioImage';
 import { Button } from '../../components/buttons/Button';
 import { EmptyState } from '../../components/feedback/EmptyState';
@@ -7,9 +7,10 @@ import { PageHeader } from '../../components/layout/PageHeader';
 import { MediaPreview } from '../../components/media/MediaPreview';
 import { MediaUploader, type MediaUploadTask } from '../../components/media/MediaUploader';
 import { useStudio } from '../../hooks/useStudio';
-import { validateMediaFile } from '../../schemas/media.schema';
+import { extractFileExtension, validateMediaFile } from '../../schemas/media.schema';
 import type { MediaAsset, MediaCategory } from '../../types/studio';
 import { cn } from '../../utils/cn';
+import { formatMessage } from '../../utils/format';
 
 const CATEGORIES: MediaCategory[] = [
   'All',
@@ -26,6 +27,7 @@ export function MediaImportView() {
     loadingBootstrap,
     uploadMediaFile,
     replaceMediaFile,
+    analyzeMediaAsset,
     fixTranscodeAsset,
     deleteMediaAsset,
     resolveMediaUrl,
@@ -39,9 +41,20 @@ export function MediaImportView() {
   const [category, setCategory] = useState<MediaCategory>('All');
   const [search, setSearch] = useState('');
   const [selectedId, setSelectedId] = useState<string>(mediaAssets[0]?.id || '');
+  const [analyzingAssetId, setAnalyzingAssetId] = useState<string | null>(null);
 
   const [uploadTasks, setUploadTasks] = useState<MediaUploadTask[]>([]);
   const [validationErrors, setValidationErrors] = useState<string[]>([]);
+
+  useEffect(() => {
+    if (mediaAssets.length === 0) {
+      if (selectedId !== '') setSelectedId('');
+      return;
+    }
+    if (!mediaAssets.some((a) => a.id === selectedId)) {
+      setSelectedId(mediaAssets[0].id);
+    }
+  }, [mediaAssets, selectedId]);
 
   const filtered = mediaAssets.filter((a) => {
     if (category !== 'All' && a.category !== category) return false;
@@ -50,7 +63,9 @@ export function MediaImportView() {
       return (
         a.name.toLowerCase().includes(q) ||
         a.codec.toLowerCase().includes(q) ||
-        a.category.toLowerCase().includes(q)
+        a.category.toLowerCase().includes(q) ||
+        (a.colorSpace ? a.colorSpace.toLowerCase().includes(q) : false) ||
+        (a.tags ? a.tags.some((tag) => tag.toLowerCase().includes(q)) : false)
       );
     }
     return true;
@@ -67,7 +82,13 @@ export function MediaImportView() {
     for (const file of files) {
       const check = validateMediaFile(file, { messages: t.validation });
       if (!check.valid) {
-        errors.push(check.error || `${file.name}: ${t.validation.mediaUnsupported}`);
+        errors.push(
+          check.error ||
+            formatMessage(t.validation.mediaUnsupported, {
+              name: file.name,
+              ext: extractFileExtension(file.name) || 'unknown',
+            })
+        );
         continue;
       }
 
@@ -114,7 +135,11 @@ export function MediaImportView() {
     const check = validateMediaFile(file, { messages: t.validation });
     if (!check.valid) {
       setValidationErrors([
-        check.error || `${file.name}: ${t.validation.mediaUnsupported}`,
+        check.error ||
+          formatMessage(t.validation.mediaUnsupported, {
+            name: file.name,
+            ext: extractFileExtension(file.name) || 'unknown',
+          }),
       ]);
       return;
     }
@@ -489,9 +514,16 @@ export function MediaImportView() {
             copy: t.common.copy,
             mediaCategories: t.common.mediaCategories,
           }}
+          analyzing={Boolean(inspectedAsset && analyzingAssetId === inspectedAsset.id)}
           onCopyChecksum={copyMd5}
           onReplaceFile={(assetId, file) => void handleReplaceFile(assetId, file)}
           onDeleteAsset={(assetId) => void deleteMediaAsset(assetId)}
+          onAnalyzeAsset={(assetId) => {
+            setAnalyzingAssetId(assetId);
+            void analyzeMediaAsset(assetId, { force: true }).finally(() => {
+              setAnalyzingAssetId((curr) => (curr === assetId ? null : curr));
+            });
+          }}
           onNavigateTimeline={() => {
             if (inspectedAsset) {
               pushToast(

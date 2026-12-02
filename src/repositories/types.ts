@@ -90,6 +90,10 @@ export interface IStudioRepository {
     onProgress?: (percent: number) => void
   ): Promise<{ asset: MediaAsset; workspace: Workspace }>;
   updateMedia(id: string, patch: Partial<MediaAsset>): Promise<MediaAsset>;
+  analyzeMedia(
+    id: string,
+    options?: { force?: boolean; locale?: string }
+  ): Promise<{ asset: MediaAsset; aiUsage: AIUsage; cached?: boolean }>;
   deleteMedia(id: string): Promise<{ workspace: Workspace }>;
 
   saveProjectSettings(projectId: string, settings: ProjectSettings): Promise<ProjectSettings>;

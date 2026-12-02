@@ -102,4 +102,48 @@ describe('MediaUploader & MediaPreview', () => {
     fireEvent.click(screen.getByRole('button', { name: /Send Asset to Timeline Editor/i }));
     expect(onNavigateTimeline).toHaveBeenCalledTimes(1);
   });
+
+  it('displays AI-generated descriptive tags, color space metadata, and triggers AI analysis', () => {
+    const onAnalyzeAsset = vi.fn();
+    const analyzedPlate: MediaAsset = {
+      id: 'asset-plate-99',
+      name: 'Neon_Alley_4K_Plate.mov',
+      category: 'Video Plates',
+      codec: 'Apple ProRes 4444',
+      durationOrRes: '3840 × 1606',
+      sampleRateOrBitdepth: 'ACEScct 16-bit',
+      sizeLabel: '18.40 MB',
+      status: 'Synced',
+      md5: 'cafe1234',
+      colorSpace: 'ACEScct 16-bit HDR',
+      tags: ['neon noir', 'anamorphic', 'rain-slicked'],
+      aiAnalysisSummary: 'High-contrast cyan/amber city plate matched to ACEScct 16-bit HDR.',
+      createdAt: '2026-12-02T14:00:00Z',
+    };
+
+    render(
+      <MediaPreview
+        asset={analyzedPlate}
+        resolveUrl={(u) => u}
+        replaceLabel="Replace"
+        removeLabel="Remove"
+        onCopyChecksum={vi.fn()}
+        onReplaceFile={vi.fn()}
+        onDeleteAsset={vi.fn()}
+        onAnalyzeAsset={onAnalyzeAsset}
+        onNavigateTimeline={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText('ACEScct 16-bit HDR')).toBeInTheDocument();
+    expect(screen.getByText('#neon noir')).toBeInTheDocument();
+    expect(screen.getByText('#anamorphic')).toBeInTheDocument();
+    expect(screen.getByText('#rain-slicked')).toBeInTheDocument();
+    expect(
+      screen.getByText('High-contrast cyan/amber city plate matched to ACEScct 16-bit HDR.')
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Analyze with AI/i }));
+    expect(onAnalyzeAsset).toHaveBeenCalledWith('asset-plate-99');
+  });
 });

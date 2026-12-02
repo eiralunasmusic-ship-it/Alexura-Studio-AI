@@ -19,6 +19,7 @@ import { SettingsPanel, type SettingsCategory } from './SettingsPanel';
 
 export function ProjectSettingsView() {
   const {
+    currentUser,
     activeProject,
     activeProjectSettings,
     saveProjectSettings,
@@ -101,8 +102,8 @@ export function ProjectSettingsView() {
         title: t.toasts.settingsSavedTitle,
         badge: `${settingsDraft.aspectRatio} • ${settingsDraft.fps}`,
         badgeTone: 'primary',
-        collaborator: 'Elena Rostova',
-        authorizer: 'Elena Rostova',
+        collaborator: currentUser.name,
+        authorizer: currentUser.name,
         category: 'lifecycle',
         timestamp: new Date().toISOString(),
         description: `${cleanTitle} (${settingsDraft.defaultExportFormat})`,
@@ -249,9 +250,6 @@ export function ProjectSettingsView() {
             }
             onChangePreferences={(patch) => {
               setPrefsDraft((prev) => ({ ...prev, ...patch }));
-              if (patch.language) {
-                void setLanguage(patch.language, { silent: true });
-              }
             }}
             onEditOverride={(col) => setOverrideMember(col)}
             onOpenExportLedger={() => setExportModalOpen(true)}

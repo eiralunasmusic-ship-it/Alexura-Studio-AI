@@ -2,35 +2,63 @@ import { en } from '../i18n/en';
 import type { TranslationBundle } from '../i18n/types';
 import { formatMessage } from '../utils/format';
 
-export const MAX_MEDIA_FILE_BYTES = 50 * 1024 * 1024; // 50 MB
+export const MAX_AUDIO_FILE_BYTES = 100 * 1024 * 1024; // 100 MB
+export const MAX_MEDIA_FILE_BYTES = 250 * 1024 * 1024; // 250 MB
 
 export const ALLOWED_AUDIO_EXTENSIONS = new Set([
   'wav',
+  'wave',
+  'bwf',
   'mp3',
+  'mpga',
+  'mp2',
   'flac',
   'aiff',
+  'aif',
+  'aifc',
   'm4a',
+  'm4b',
+  'm4r',
+  'alac',
+  'aac',
+  'adts',
   'ogg',
+  'oga',
+  'opus',
+  'spx',
+  'wma',
+  'weba',
+  'webm',
+  'mp4',
+  'caf',
+  'amr',
+  'ac3',
+  'mid',
+  'midi',
 ]);
 
 export const ALLOWED_MEDIA_EXTENSIONS = new Set([
-  'wav',
-  'mp3',
-  'flac',
-  'aiff',
-  'm4a',
-  'ogg',
-  'mp4',
+  ...ALLOWED_AUDIO_EXTENSIONS,
   'mov',
-  'webm',
   'png',
   'jpg',
   'jpeg',
   'webp',
   'tif',
+  'tiff',
   'exr',
   'obj',
   'usdz',
+]);
+
+export const AUDIO_FILE_INPUT_ACCEPT =
+  'audio/*,.wav,.wave,.bwf,.mp3,.mpga,.mp2,.flac,.aiff,.aif,.aifc,.m4a,.m4b,.m4r,.alac,.aac,.adts,.ogg,.oga,.opus,.spx,.wma,.weba,.webm,.mp4,.caf,.amr,.ac3,.mid,.midi';
+
+const AUDIO_MIME_EXTRAS = new Set([
+  'application/ogg',
+  'application/x-ogg',
+  'video/mp4',
+  'video/webm',
 ]);
 
 export interface MediaFileValidationResult {
@@ -45,19 +73,46 @@ export type MediaValidationMessages = Pick<
 >;
 
 export function extractFileExtension(filename: string): string {
-  return filename.split('.').pop()?.toLowerCase() || '';
+  const base = filename.split(/[\\/]/).pop() || filename;
+  const dotIdx = base.lastIndexOf('.');
+  if (dotIdx <= 0 || dotIdx === base.length - 1) return '';
+  return base.slice(dotIdx + 1).toLowerCase();
+}
+
+export function isSupportedAudioMime(mimeType?: string): boolean {
+  const normalized = (mimeType || '').trim().toLowerCase().split(';')[0];
+  if (!normalized) return false;
+  return normalized.startsWith('audio/') || AUDIO_MIME_EXTRAS.has(normalized);
+}
+
+export function isSupportedGeneralMediaMime(mimeType?: string): boolean {
+  const normalized = (mimeType || '').trim().toLowerCase().split(';')[0];
+  if (!normalized) return false;
+  return (
+    normalized.startsWith('audio/') ||
+    normalized.startsWith('video/') ||
+    normalized.startsWith('image/') ||
+    normalized === 'application/ogg' ||
+    normalized === 'application/x-ogg'
+  );
 }
 
 export function validateMediaFile(
-  file: Pick<File, 'name' | 'size'>,
+  file: Pick<File, 'name' | 'size'> & { type?: string },
   options?: { audioOnly?: boolean; maxBytes?: number; messages?: MediaValidationMessages }
 ): MediaFileValidationResult {
   const ext = extractFileExtension(file.name);
   const allowedSet = options?.audioOnly ? ALLOWED_AUDIO_EXTENSIONS : ALLOWED_MEDIA_EXTENSIONS;
-  const maxBytes = options?.maxBytes ?? MAX_MEDIA_FILE_BYTES;
+  const maxBytes =
+    options?.maxBytes ?? (options?.audioOnly ? MAX_AUDIO_FILE_BYTES : MAX_MEDIA_FILE_BYTES);
   const messages = options?.messages ?? en.validation;
 
-  if (!allowedSet.has(ext)) {
+  const hasAllowedExtension = ext !== '' && allowedSet.has(ext);
+  const hasAllowedMime = options?.audioOnly
+    ? isSupportedAudioMime(file.type)
+    : isSupportedGeneralMediaMime(file.type);
+
+  if (!hasAllowedExtension && !hasAllowedMime) {
     return {
       valid: false,
       extension: ext,
@@ -85,5 +140,68 @@ export function validateMediaFile(
     };
   }
 
-  return { valid: true, extension: ext };
+  return { valid: true, extension: ext || 'audio' };
+}
+
+export function formatAudioDurationSeconds(seconds: number): string | null {
+  if (!Number.isFinite(seconds) || seconds <= 0) return null;
+  const total = Math.round(seconds);
+  const hours = Math.floor(total / 3600);
+  const mins = Math.floor((total % 3600) / 60);
+  const secs = total % 60;
+  if (hours > 0) {
+    return `${hours}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+  }
+  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+}
+
+export async function probeAudioDurationLabel(file: File): Promise<string | null> {
+  if (
+    typeof window === 'undefined' ||
+    (typeof navigator !== 'undefined' && /jsdom/i.test(navigator.userAgent)) ||
+    typeof URL === 'undefined' ||
+    typeof URL.createObjectURL !== 'function' ||
+    typeof Audio === 'undefined'
+  ) {
+    return null;
+  }
+
+  let objectUrl = '';
+  try {
+    objectUrl = URL.createObjectURL(file);
+  } catch {
+    return null;
+  }
+
+  return new Promise<string | null>((resolve) => {
+    const audio = new Audio();
+    let settled = false;
+
+    const finish = (value: string | null) => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timer);
+      audio.onloadedmetadata = null;
+      audio.onerror = null;
+      try {
+        audio.src = '';
+      } catch {
+        // ignore cleanup error
+      }
+      if (objectUrl) {
+        try {
+          URL.revokeObjectURL(objectUrl);
+        } catch {
+          // ignore revoke error
+        }
+      }
+      resolve(value);
+    };
+
+    const timer = window.setTimeout(() => finish(null), 500);
+    audio.preload = 'metadata';
+    audio.onloadedmetadata = () => finish(formatAudioDurationSeconds(audio.duration));
+    audio.onerror = () => finish(null);
+    audio.src = objectUrl;
+  });
 }

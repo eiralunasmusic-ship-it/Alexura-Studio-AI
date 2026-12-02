@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export const MAX_UPLOAD_BYTES = 50 * 1024 * 1024; // 50 MB
+export const MAX_UPLOAD_BYTES = 250 * 1024 * 1024; // 250 MB
 
 export const InterfaceLocaleSchema = z.enum(['fr', 'en', 'zh-CN']);
 
@@ -86,6 +86,22 @@ export const CompleteMediaUploadSchema = z.object({
   lufs: z.string().trim().max(40).optional(),
 });
 
+export const InitChunkedUploadSchema = z.object({
+  filename: z.string().trim().min(1).max(255),
+  mimeType: z.string().trim().min(1).max(128).optional(),
+  sizeBytes: z.number().int().positive(),
+  totalChunks: z.number().int().min(1).max(2000),
+  projectId: z.string().trim().min(1).max(128).optional(),
+  replaceAssetId: z.string().trim().min(1).max(128).optional(),
+  durationOrRes: z.string().trim().max(120).optional(),
+});
+
+export const CompleteChunkedUploadSchema = z.object({
+  durationOrRes: z.string().trim().max(120).optional(),
+  bpm: z.number().min(20).max(320).optional(),
+  lufs: z.string().trim().max(40).optional(),
+});
+
 export const PreferencesPatchSchema = z
   .object({
     language: InterfaceLocaleSchema.optional(),
@@ -104,4 +120,172 @@ export const BatchProjectsSchema = z.object({
 
 export const ArchiveProjectSchema = z.object({
   reason: z.string().trim().max(300).optional(),
+});
+
+export const MediaPatchSchema = z
+  .object({
+    status: z.enum(['Synced', 'Transcoding', 'Warning', 'Error']).optional(),
+    errorNote: z.string().trim().max(300).nullable().optional(),
+    durationOrRes: z.string().trim().min(1).max(120).optional(),
+    tags: z.array(z.string().trim().min(1).max(40)).max(12).optional(),
+    colorSpace: z.string().trim().min(1).max(80).optional(),
+  })
+  .strict();
+
+export const AnalyzeMediaAssetSchema = z.object({
+  force: z.boolean().optional(),
+  locale: InterfaceLocaleSchema.optional(),
+});
+
+export const ProjectSettingsPutSchema = z.object({
+  language: InterfaceLocaleSchema.optional(),
+  interface_locale: InterfaceLocaleSchema.optional(),
+  song_language: z.string().trim().min(1).max(32).optional(),
+  lyrics_language: z.string().trim().min(1).max(32).optional(),
+  output_subtitle_language: z.string().trim().min(1).max(32).optional(),
+  multilingualPipeline: z
+    .object({
+      autoTranscribe: z.boolean(),
+      autoTranslateSubtitles: z.boolean(),
+      preserveOriginalLyrics: z.boolean(),
+    })
+    .optional(),
+  resolution: z.string().trim().min(1).max(64).optional(),
+  aspectRatio: z.string().trim().min(1).max(32).optional(),
+  fps: z.string().trim().min(1).max(32).optional(),
+  colorSpace: z.string().trim().min(1).max(64).optional(),
+  viewingLut: z.string().trim().min(1).max(120).optional(),
+  defaultExportFormat: z.string().trim().min(1).max(120).optional(),
+  autosaveEnabled: z.boolean().optional(),
+  autosaveIntervalSec: z.number().int().min(10).max(3600).optional(),
+  autoArchiveDays: z.number().int().min(1).max(365).optional(),
+  warningLeadDays: z.number().int().min(1).max(90).optional(),
+  slackChannel: z.string().trim().max(120).optional(),
+});
+
+export const CanonicalSettingsPatchSchema = z.object({
+  interfaceLocale: InterfaceLocaleSchema.optional(),
+  songLanguage: z.string().trim().max(32).nullable().optional(),
+  lyricsLanguage: z.string().trim().max(32).nullable().optional(),
+  outputSubtitleLanguage: z.string().trim().max(32).nullable().optional(),
+  aspectRatio: z.enum(['16:9', '9:16', '1:1']).optional(),
+  resolution: z.enum(['1080p', '4K']).optional(),
+  frameRate: z.union([z.literal(24), z.literal(25), z.literal(30), z.literal(50), z.literal(60)]).optional(),
+  exportFormat: z.literal('mp4').optional(),
+});
+
+export const CanonicalProjectPatchSchema = z.object({
+  title: z.string().trim().min(1).max(120).optional(),
+  description: z.string().trim().max(2000).optional(),
+  status: z
+    .enum(['draft', 'uploading', 'ready', 'processing', 'completed', 'failed', 'archived'])
+    .optional(),
+  settings: CanonicalSettingsPatchSchema.optional(),
+});
+
+export const CreateRenderJobSchema = z
+  .object({
+    projectId: z.string().trim().min(1).max(128).optional(),
+    projectTitle: z.string().trim().min(1).max(140).optional(),
+    sequence: z.string().trim().min(1).max(140).optional(),
+    codec: z.string().trim().min(1).max(140).optional(),
+  })
+  .strict();
+
+export const UpdateRenderJobSchema = z
+  .object({
+    status: z.enum(['Rendering', 'Queued', 'Paused', 'Completed']).optional(),
+    progress: z.number().min(0).max(100).optional(),
+    eta: z.string().trim().max(64).optional(),
+    fpsSpeed: z.string().trim().max(64).optional(),
+  })
+  .strict();
+
+export const CreateNotificationSchema = z.object({
+  title: z.string().trim().min(1).max(160),
+  message: z.string().trim().max(600).default(''),
+  category: z.enum(['copilot', 'media', 'lifecycle', 'render', 'system']).optional(),
+  severity: z.enum(['info', 'success', 'warning', 'error']).optional(),
+  targetScreen: z.string().trim().max(64).optional(),
+});
+
+export const TimelineCueCreateSchema = z.object({
+  timecode: z.string().trim().min(1).max(32),
+  label: z.string().trim().min(1).max(160),
+  cameraSpec: z.string().trim().min(1).max(120),
+  audioTrigger: z.string().trim().min(1).max(120),
+  positionPercent: z.number().min(0).max(100),
+  approved: z.boolean(),
+});
+
+export const CopilotMessagesPutSchema = z.object({
+  messages: z
+    .array(
+      z.object({
+        id: z.string().trim().min(1).max(128),
+        role: z.enum(['user', 'assistant']),
+        text: z.string().max(8000),
+        timestamp: z.string().max(64),
+        proposalState: z.enum(['pending', 'approved', 'declined']).optional(),
+        proposal: z
+          .object({
+            title: z.string().max(200),
+            timecode: z.string().max(32),
+            summary: z.string().max(1000),
+            cameraSpec: z.string().max(160),
+            audioTrigger: z.string().max(160),
+            actionType: z.literal('timeline.add_cue'),
+          })
+          .optional(),
+      })
+    )
+    .max(50),
+});
+
+export const AuditLogCreateSchema = z.object({
+  title: z.string().trim().min(1).max(200),
+  badge: z.string().trim().max(80).default('EVENT'),
+  badgeTone: z.enum(['primary', 'secondary', 'tertiary', 'error']).default('primary'),
+  collaborator: z.string().trim().min(1).max(120),
+  authorizer: z.string().trim().min(1).max(120),
+  category: z.enum(['override', 'routing', 'lifecycle', 'governance']),
+  timestamp: z.string().trim().max(64),
+  description: z.string().trim().max(600),
+  sig: z.string().trim().max(120),
+});
+
+export const CollaboratorPatchSchema = z
+  .object({
+    accessLevel: z
+      .enum(['Owner / Master', 'Lead Editor', 'Colorist', 'Audio Mixer', 'Reviewer'])
+      .optional(),
+    canExportMaster: z.boolean().optional(),
+    canApproveCopilot: z.boolean().optional(),
+    canArchive: z.boolean().optional(),
+    status: z.enum(['Active', 'MFA Verified', 'Suspended']).optional(),
+  })
+  .strict();
+
+export const HardwareKeyCreateSchema = z.object({
+  label: z.string().trim().min(1).max(120),
+  serial: z.string().trim().min(1).max(64),
+  protocol: z.string().trim().min(1).max(80),
+  status: z.enum(['Active Primary', 'Backup Verified', 'Standby']),
+});
+
+export const CopilotChatSchema = z.object({
+  prompt: z.string().trim().min(1).max(4000),
+  projectTitle: z.string().trim().max(160).optional(),
+  playheadTimecode: z.string().trim().max(32).optional(),
+  bpm: z.number().min(20).max(320).optional(),
+  colorSpace: z.string().trim().max(80).optional(),
+  history: z
+    .array(
+      z.object({
+        role: z.enum(['user', 'assistant']).optional(),
+        text: z.string().max(4000).optional(),
+      })
+    )
+    .max(20)
+    .optional(),
 });

@@ -18,6 +18,8 @@ export function NewProjectWizardView() {
       labels={t.wizard}
       creativeLanguages={t.creativeLanguages}
       validationMessages={t.validation}
+      validationErrorTitle={t.media.validationErrorTitle}
+      dismissErrorAria={t.feedback.dismissErrorAria}
       onUploadAudio={(file, onProgress) => uploadMediaFile(file, undefined, onProgress)}
       resolveMediaUrl={resolveMediaUrl}
       onCreateProject={async (input) => {

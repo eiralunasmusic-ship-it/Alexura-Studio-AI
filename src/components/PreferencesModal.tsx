@@ -9,7 +9,6 @@ export function PreferencesModal() {
     setPreferencesOpen,
     userPreferences,
     saveUserPreferences,
-    setLanguage: setAppLanguage,
     pushToast,
     t,
   } = useStudio();
@@ -23,13 +22,25 @@ export function PreferencesModal() {
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
+    if (!preferencesOpen) return;
     setLanguage(userPreferences.language);
     setGpuAcceleration(userPreferences.gpuAcceleration);
     setProxyResolution(userPreferences.proxyResolution);
     setAudioBuffer(userPreferences.audioBuffer);
     setTimecodeFormat(userPreferences.timecodeFormat);
     setAutosaveDefault(userPreferences.autosaveDefault);
-  }, [userPreferences, preferencesOpen]);
+  }, [preferencesOpen]);
+
+  useEffect(() => {
+    if (!preferencesOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setPreferencesOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [preferencesOpen, setPreferencesOpen]);
 
   if (!preferencesOpen) return null;
 
@@ -63,6 +74,9 @@ export function PreferencesModal() {
       role="dialog"
       aria-modal="true"
       aria-label={t.preferences.title}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) setPreferencesOpen(false);
+      }}
     >
       <div className="w-full max-w-lg rounded-xl bg-surface-container-low border border-outline-variant/35 shadow-[0_24px_60px_rgba(0,0,0,0.85)] overflow-hidden">
         <div className="flex items-center justify-between px-5 py-4 border-b border-outline-variant/20 bg-surface-container gap-3">
@@ -99,10 +113,7 @@ export function PreferencesModal() {
                 <button
                   key={lang}
                   type="button"
-                  onClick={() => {
-                    setLanguage(lang);
-                    void setAppLanguage(lang, { silent: true });
-                  }}
+                  onClick={() => setLanguage(lang)}
                   className={`py-2 px-3 rounded-lg border text-[12.5px] font-medium cursor-pointer transition-colors ${
                     language === lang
                       ? 'bg-primary/15 border-primary/50 text-primary'

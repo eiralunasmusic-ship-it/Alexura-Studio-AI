@@ -94,15 +94,29 @@ export function RenderQueueAndPreviewModal() {
     setPreviewSheetOpen,
     activeRenderSpec,
     activeProject,
+    renderJobs,
+    toggleRenderJobPause,
+    cancelRenderJob,
     enqueueRenderJob,
     pushToast,
     t,
     language,
+    transportPlaying: isPlaying,
+    setTransportPlaying: setIsPlaying,
+    transportPlayheadPct,
+    setTransportPlayheadPct,
   } = useStudio();
 
-  // Render queue state
-  const [progress, setProgress] = useState<number>(68);
-  const [paused, setPaused] = useState<boolean>(false);
+  const activeQueueJob =
+    renderJobs.find((j) => j.status === 'Rendering' || j.status === 'Paused') ||
+    renderJobs[0] ||
+    null;
+
+  // Render queue state (synced with activeQueueJob when present)
+  const [localProgress, setLocalProgress] = useState<number>(68);
+  const [localPaused, setLocalPaused] = useState<boolean>(false);
+  const progress = activeQueueJob ? activeQueueJob.progress : localProgress;
+  const paused = activeQueueJob ? activeQueueJob.status === 'Paused' : localPaused;
   const [showCompleteBanner, setShowCompleteBanner] = useState<boolean>(true);
   const [pendingQueue, setPendingQueue] = useState<
     Array<{
@@ -129,11 +143,17 @@ export function RenderQueueAndPreviewModal() {
     },
   ]);
 
-  // 4K Preview Sheet state
-  const [isPlaying, setIsPlaying] = useState<boolean>(true);
+  // 4K Preview Sheet state synced with StudioContext transport
   const [isAudioMuted, setIsAudioMuted] = useState<boolean>(false);
   const [logMode, setLogMode] = useState<boolean>(false);
-  const [playheadNorm, setPlayheadNorm] = useState<number>(0.48);
+  const playheadNorm = transportPlayheadPct / 100;
+  const setPlayheadNorm = (updater: number | ((prev: number) => number)) => {
+    setTransportPlayheadPct((prevPct) => {
+      const prevNorm = prevPct / 100;
+      const nextNorm = typeof updater === 'function' ? updater(prevNorm) : updater;
+      return Math.max(0, Math.min(100, nextNorm * 100));
+    });
+  };
   const [zoomLevel, setZoomLevel] = useState<WaveformZoomLevel>('4x');
   const [hapticsEnabled, setHapticsEnabled] = useState<boolean>(true);
   const [detentAudioEnabled, setDetentAudioEnabled] = useState<boolean>(true);
@@ -181,29 +201,26 @@ export function RenderQueueAndPreviewModal() {
   const sweepTimerRef = useRef<number | null>(null);
   const viewportRef = useRef<HTMLDivElement | null>(null);
 
-  // Simulate live render progression while modal is open and unpaused
+  // Simulate local progression only if there is no context render job driving state
   useEffect(() => {
-    if (!renderModalOpen || paused || progress >= 100) return;
+    if (activeQueueJob || !renderModalOpen || localPaused || localProgress >= 100) return;
     const timer = window.setInterval(() => {
-      setProgress((p) => {
-        if (p >= 100) return 100;
-        return Math.min(100, p + 1);
-      });
+      setLocalProgress((p) => (p >= 100 ? 100 : Math.min(100, p + 1)));
     }, 850);
     return () => window.clearInterval(timer);
-  }, [renderModalOpen, paused, progress]);
+  }, [activeQueueJob, renderModalOpen, localPaused, localProgress]);
 
-  // Smooth playback inside 4K Preview Sheet
   useEffect(() => {
-    if (!previewSheetOpen || !isPlaying || isScrubbing || orbitActive) return;
-    const timer = window.setInterval(() => {
-      setPlayheadNorm((prev) => {
-        const next = prev + 0.0022;
-        return next > 1 ? 0 : next;
-      });
-    }, 120);
-    return () => window.clearInterval(timer);
-  }, [previewSheetOpen, isPlaying, isScrubbing, orbitActive]);
+    if (!renderModalOpen && !previewSheetOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (previewSheetOpen) setPreviewSheetOpen(false);
+        else setRenderModalOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [renderModalOpen, previewSheetOpen, setPreviewSheetOpen, setRenderModalOpen]);
 
   // Cleanup intervals on close
   useEffect(() => {
@@ -427,6 +444,7 @@ export function RenderQueueAndPreviewModal() {
   const currentFrame = Math.round(playheadNorm * 13500);
   const totalFrames = 3240;
   const renderedFrames = Math.round((progress / 100) * totalFrames);
+  const elapsedSeconds = Math.max(0, Math.round(progress * 0.42));
   const estSecondsLeft = Math.max(0, Math.round((100 - progress) * 0.78));
   const peakGainDisplay = formatDecimal((volumePercent / 100) * 0.466, language, 2);
   const hasSolos = soloedChannels.size > 0;
@@ -508,10 +526,23 @@ export function RenderQueueAndPreviewModal() {
   ];
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div
+      className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) {
+          if (previewSheetOpen) setPreviewSheetOpen(false);
+          else setRenderModalOpen(false);
+        }
+      }}
+    >
       {/* Main Render Queue Modal */}
       {renderModalOpen && (
-        <div className="w-full max-w-2xl bg-[#15161b] border border-white/10 rounded-t-3xl sm:rounded-2xl shadow-2xl flex flex-col max-h-[92vh] overflow-hidden text-on-surface">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={t.renderModal.modalTitle}
+          className="w-full max-w-2xl bg-[#15161b] border border-white/10 rounded-t-3xl sm:rounded-2xl shadow-2xl flex flex-col max-h-[92vh] overflow-hidden text-on-surface"
+        >
           <div className="flex justify-center pt-3 pb-1 shrink-0">
             <div className="w-10 h-1 rounded-full bg-white/20" />
           </div>
@@ -674,7 +705,9 @@ export function RenderQueueAndPreviewModal() {
                 <div className="flex justify-between items-center text-on-surface-variant font-label-code-sm px-0.5 flex-wrap gap-1">
                   <span>
                     {t.renderModal.elapsedLabel}{' '}
-                    <strong className="text-on-surface font-semibold">00:00:28</strong>
+                    <strong className="text-on-surface font-semibold tabular-nums">
+                      00:00:{elapsedSeconds.toString().padStart(2, '0')}
+                    </strong>
                   </span>
                   <span className="text-primary font-medium tabular-nums">
                     {formatMessage(t.renderModal.frameProgressLabel, {
@@ -865,7 +898,13 @@ export function RenderQueueAndPreviewModal() {
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={() => setPaused((p) => !p)}
+                onClick={() => {
+                  if (activeQueueJob) {
+                    toggleRenderJobPause(activeQueueJob.id);
+                  } else {
+                    setLocalPaused((p) => !p);
+                  }
+                }}
                 className="flex-1 h-11 px-3 rounded-xl bg-surface-container-high hover:bg-surface-variant text-on-surface font-body-medium flex items-center justify-center gap-1.5 transition-colors border border-white/5 cursor-pointer"
               >
                 <span className="material-symbols-outlined text-[18px]">
@@ -892,6 +931,9 @@ export function RenderQueueAndPreviewModal() {
               <button
                 type="button"
                 onClick={() => {
+                  if (activeQueueJob) {
+                    cancelRenderJob(activeQueueJob.id);
+                  }
                   setRenderModalOpen(false);
                   pushToast(
                     t.renderModal.cancelToastTitle,
@@ -916,7 +958,16 @@ export function RenderQueueAndPreviewModal() {
 
       {/* Nested 4K Master Preview & Dolby Atmos 7.1.4 Spatial Calibrator Sheet */}
       {previewSheetOpen && (
-        <div className="fixed inset-0 z-30 bg-black/80 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div
+          data-preview-sheet="true"
+          role="dialog"
+          aria-modal="true"
+          aria-label={t.renderModal.previewHeaderTitle}
+          className="fixed inset-0 z-[60] bg-black/80 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setPreviewSheetOpen(false);
+          }}
+        >
           <div className="w-full max-w-2xl bg-[#15161b]/95 border border-white/10 rounded-t-3xl sm:rounded-2xl shadow-2xl flex flex-col max-h-[94vh] overflow-hidden text-on-surface backdrop-blur-xl">
             <div className="flex justify-center pt-3 pb-1 shrink-0">
               <div className="w-10 h-1 rounded-full bg-white/20" />

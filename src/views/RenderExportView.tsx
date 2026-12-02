@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { StudioImage } from '../components/StudioImage';
 import { WorkstationTabBar } from '../components/WorkstationTabBar';
 import { useStudio } from '../context/StudioContext';
@@ -88,25 +88,36 @@ export function RenderExportView() {
     );
   };
 
-  // Support Cmd/Ctrl + R render trigger while viewing Render & Export
+  const startRenderRef = useRef(handleStartRender);
+  startRenderRef.current = handleStartRender;
+
+  // Support Alt + Shift + R render trigger without overriding browser Cmd/Ctrl + R reload
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'r') {
+      if (e.altKey && e.shiftKey && e.key.toLowerCase() === 'r') {
         e.preventDefault();
-        handleStartRender();
+        startRenderRef.current();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  });
+  }, []);
+
+  const escapeXml = (val: string) =>
+    val
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&apos;');
 
   const handleExportXml = () => {
     const fcpxml = `<?xml version="1.0" encoding="UTF-8"?>
 <fcpxml version="1.10">
-  <project name="${activeProject.title}">
-    <sequence duration="225s" format="${selectedCopy.title}">
+  <project name="${escapeXml(activeProject.title)}">
+    <sequence duration="225s" format="${escapeXml(selectedCopy.title)}">
       <spine>
-        <asset-clip name="${activeProject.audioTrack}" bpm="${activeProject.bpm}" />
+        <asset-clip name="${escapeXml(activeProject.audioTrack)}" bpm="${activeProject.bpm}" />
       </spine>
     </sequence>
   </project>
@@ -116,7 +127,9 @@ export function RenderExportView() {
     const a = document.createElement('a');
     a.href = url;
     a.download = `${activeProject.slug || 'neon-horizon'}-master.fcpxml`;
+    document.body.appendChild(a);
     a.click();
+    a.remove();
     URL.revokeObjectURL(url);
     pushToast(t.renderExport.edlToastTitle, t.renderExport.edlToastSub, 'success');
   };
@@ -626,7 +639,7 @@ export function RenderExportView() {
                 {t.renderExport.startPriorityRenderBtn}
               </span>
               <span className="font-label-code-sm px-1.5 py-0.5 rounded bg-on-primary/20 text-on-primary ml-1 shrink-0">
-                ⌘R
+                ⌥⇧R
               </span>
             </button>
 

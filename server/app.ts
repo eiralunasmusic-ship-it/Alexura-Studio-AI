@@ -22,15 +22,23 @@ import {
   type CanonicalProjectSettings,
 } from '../src/types/canonical';
 import { isFirebaseAuthConfigured, verifyFirebaseIdToken } from './firebaseAdmin';
-import { logger, requestLoggerMiddleware, type RequestWithContext } from './logger';
+import {
+  getMonitoringTelemetry,
+  logger,
+  requestLoggerMiddleware,
+  type RequestWithContext,
+} from './logger';
 import {
   ALLOWED_MEDIA_EXTENSIONS,
+  assembleMediaChunks,
   buildSignedUploadUrl,
+  cleanupMediaChunks,
   deletePrivateMediaBinary,
-  getSafeExt,
   getStorageStatus,
+  resolveMediaSpec,
   sanitizeOriginalFilename,
   verifyUploadSignature,
+  writeMediaChunk,
   writePrivateMediaBinary,
   type PendingUploadRecord,
 } from './storage';
@@ -56,18 +64,39 @@ import {
   verifySessionToken,
 } from './store';
 import {
+  analyzeMediaAssetWithGemini,
+  MediaAiError,
+  type MediaAssetAnalyzerFn,
+} from './mediaAnalyzer';
+import {
   ArchiveProjectSchema,
+  AnalyzeMediaAssetSchema,
+  AuditLogCreateSchema,
   BatchProjectsSchema,
+  CanonicalProjectPatchSchema,
+  CanonicalSettingsPatchSchema,
+  CollaboratorPatchSchema,
+  CompleteChunkedUploadSchema,
   CompleteMediaUploadSchema,
+  CopilotChatSchema,
+  CopilotMessagesPutSchema,
+  CreateNotificationSchema,
   CreateProjectSchema,
+  CreateRenderJobSchema,
+  HardwareKeyCreateSchema,
+  InitChunkedUploadSchema,
   LoginSchema,
   MAX_UPLOAD_BYTES,
   MediaListQuerySchema,
+  MediaPatchSchema,
   PreferencesPatchSchema,
   ProjectListQuerySchema,
+  ProjectSettingsPutSchema,
   RegisterSchema,
   RequestMediaUploadUrlSchema,
+  TimelineCueCreateSchema,
   UpdateProjectSchema,
+  UpdateRenderJobSchema,
 } from './validation';
 
 export class ApiError extends Error {
@@ -81,6 +110,27 @@ export class ApiError extends Error {
     this.code = code;
     this.details = details;
   }
+}
+
+function decodeHeaderFilename(rawHeader: string | string[] | undefined, fallback: string): string {
+  if (typeof rawHeader !== 'string' || !rawHeader.trim()) return fallback;
+  try {
+    return decodeURIComponent(rawHeader);
+  } catch {
+    return rawHeader;
+  }
+}
+
+function parseDurationLabelToSec(duration?: string): number {
+  if (!duration) return 228;
+  const parts = duration
+    .trim()
+    .split(':')
+    .map((p) => Number.parseInt(p, 10));
+  if (parts.some((n) => !Number.isFinite(n) || n < 0)) return 228;
+  if (parts.length === 2) return Math.max(1, parts[0] * 60 + parts[1]);
+  if (parts.length === 3) return Math.max(1, parts[0] * 3600 + parts[1] * 60 + parts[2]);
+  return 228;
 }
 
 function extractBearerToken(req: Request): string | null {
@@ -163,11 +213,21 @@ function paginate<T>(items: T[], page: number, limit: number) {
   };
 }
 
-export function createApiApp() {
+export interface CreateApiAppOptions {
+  analyzeMediaWithAi?: MediaAssetAnalyzerFn;
+}
+
+export function createApiApp(options: CreateApiAppOptions = {}) {
+  const analyzeMediaFn = options.analyzeMediaWithAi ?? analyzeMediaAssetWithGemini;
   const app = express();
   app.use(requestLoggerMiddleware);
   app.use((req, res, next) => {
-    if (req.path.startsWith('/api/media/upload')) {
+    if (
+      req.path === '/api/media/upload' ||
+      req.path.startsWith('/api/media/upload-signed/') ||
+      req.path.startsWith('/api/media/upload-chunk/') ||
+      (req.path.startsWith('/api/media/') && req.path.endsWith('/replace'))
+    ) {
       next();
       return;
     }
@@ -186,6 +246,55 @@ export function createApiApp() {
       auth: {
         sessionAuth: true,
         firebaseAuthConfigured: isFirebaseAuthConfigured(),
+      },
+      storage: getStorageStatus(),
+      migrationsApplied: db.schemaMigrations.length,
+    });
+  });
+
+  app.get('/api/monitoring/stats', requireAuth, (_req: RequestWithContext, res) => {
+    const db = loadDatabase();
+    const telemetry = getMonitoringTelemetry();
+    const mem = process.memoryUsage();
+    const activeJobs = db.renderJobs.filter((j) => j.status === 'Rendering').length;
+    const queuedJobs = db.renderJobs.filter((j) => j.status === 'Queued').length;
+    const maxWorkers = 16;
+    const activeWorkers = Math.min(maxWorkers, activeJobs * 4);
+    const idleWorkers = Math.max(0, maxWorkers - activeWorkers);
+
+    res.json({
+      status: telemetry.recent5xxCount >= 5 ? 'degraded' : 'ok',
+      timestamp: new Date().toISOString(),
+      uptimeSec: Math.round(process.uptime()),
+      memory: {
+        rssBytes: mem.rss,
+        heapTotalBytes: mem.heapTotal,
+        heapUsedBytes: mem.heapUsed,
+        externalBytes: mem.external,
+        rssMb: Number((mem.rss / (1024 * 1024)).toFixed(2)),
+        heapUsedMb: Number((mem.heapUsed / (1024 * 1024)).toFixed(2)),
+      },
+      connections: {
+        activeHttpSockets: telemetry.activeHttpSockets,
+        activeInFlightRequests: telemetry.activeInFlightRequests,
+        enginePool: {
+          maxWorkers,
+          activeWorkers,
+          queuedJobs,
+          idleWorkers,
+          utilizationPct: Math.round((activeWorkers / maxWorkers) * 100),
+        },
+      },
+      requests: {
+        totalApiRequests: telemetry.totalApiRequests,
+        requestsLast15m: telemetry.requestsLast15m,
+        avgDurationMs: telemetry.avgDurationMs,
+      },
+      errors: {
+        totalErrors: telemetry.totalErrors,
+        recent4xxCount: telemetry.recent4xxCount,
+        recent5xxCount: telemetry.recent5xxCount,
+        recentErrors: telemetry.recentErrors,
       },
       storage: getStorageStatus(),
       migrationsApplied: db.schemaMigrations.length,
@@ -540,6 +649,19 @@ export function createApiApp() {
         slackChannel: '#audio-post-alerts',
       };
 
+      if (newProj.audioAssetId) {
+        const linkedIdx = db.mediaAssets.findIndex(
+          (a) => a.id === newProj.audioAssetId && canEditMediaAsset(db, a, userId)
+        );
+        if (linkedIdx !== -1) {
+          db.mediaAssets[linkedIdx] = {
+            ...db.mediaAssets[linkedIdx],
+            projectId: id,
+            workspaceId: targetWorkspaceId,
+          };
+        }
+      }
+
       db.audioTracks.push({
         id: `atrk-${id}`,
         projectId: id,
@@ -547,7 +669,7 @@ export function createApiApp() {
         assetId: newProj.audioAssetId,
         bpm: newProj.bpm,
         keySignature: 'F Minor',
-        durationSec: 228,
+        durationSec: parseDurationLabelToSec(newProj.duration),
         sampleRateHz: 96000,
         lufs: -11.4,
         muted: false,
@@ -847,8 +969,9 @@ export function createApiApp() {
         const userId = req.userId!;
         const projectId = req.params.id;
         const body = RequestMediaUploadUrlSchema.parse(req.body ?? {});
+        const maxMb = Math.round(MAX_UPLOAD_BYTES / (1024 * 1024));
         if (body.sizeBytes > MAX_UPLOAD_BYTES) {
-          throw new ApiError(413, 'FILE_TOO_LARGE', 'File exceeds 50 MB server limit.');
+          throw new ApiError(413, 'FILE_TOO_LARGE', `File exceeds ${maxMb} MB server limit.`);
         }
 
         const db = loadDatabase();
@@ -865,15 +988,15 @@ export function createApiApp() {
         }
 
         const safeName = sanitizeOriginalFilename(body.filename);
-        const ext = getSafeExt(safeName);
-        const spec = ALLOWED_MEDIA_EXTENSIONS[ext];
-        if (!spec) {
+        const resolved = resolveMediaSpec(safeName, body.mimeType);
+        if (!resolved) {
           throw new ApiError(
             400,
             'UNSUPPORTED_FORMAT',
-            `Unsupported file format (.${ext || 'unknown'}). Allowed: ${Object.keys(ALLOWED_MEDIA_EXTENSIONS).join(', ')}`
+            `Unsupported file format (${safeName}).`
           );
         }
+        const { ext, spec } = resolved;
 
         const uploadId = `upl-${Date.now()}-${crypto.randomBytes(10).toString('hex')}`;
         const assetId = `asset-${Date.now()}-${crypto.randomBytes(8).toString('hex')}`;
@@ -889,7 +1012,10 @@ export function createApiApp() {
           workspaceId: project.workspaceId || db.workspace.id,
           filename: safeName,
           ext,
-          mimeType: body.mimeType || spec.mime,
+          mimeType:
+            body.mimeType && body.mimeType !== 'application/octet-stream'
+              ? body.mimeType
+              : spec.mime,
           declaredSizeBytes: body.sizeBytes,
           storageKey,
           expiresAt,
@@ -978,8 +1104,9 @@ export function createApiApp() {
       if (buffer.length === 0) {
         throw new ApiError(400, 'EMPTY_UPLOAD', 'Uploaded file is empty.');
       }
+      const maxMb = Math.round(MAX_UPLOAD_BYTES / (1024 * 1024));
       if (buffer.length > MAX_UPLOAD_BYTES) {
-        throw new ApiError(413, 'FILE_TOO_LARGE', 'File exceeds 50 MB server limit.');
+        throw new ApiError(413, 'FILE_TOO_LARGE', `File exceeds ${maxMb} MB server limit.`);
       }
 
       const written = writePrivateMediaBinary(getMediaDir(), pending.storageKey, buffer);
@@ -1056,7 +1183,9 @@ export function createApiApp() {
 
         const actualBytes = pending.actualSizeBytes ?? pending.declaredSizeBytes;
         const sizeMb = Math.max(0.01, actualBytes / (1024 * 1024));
-        const spec = ALLOWED_MEDIA_EXTENSIONS[pending.ext];
+        const spec =
+          ALLOWED_MEDIA_EXTENSIONS[pending.ext] ||
+          resolveMediaSpec(pending.filename, pending.mimeType)?.spec;
         const storageUrl = `/api/media/${pending.assetId}/file`;
 
         const completedAsset: MediaAsset = {
@@ -1137,16 +1266,368 @@ export function createApiApp() {
     }
   });
 
+  // Chunked media upload session (bypasses proxy single-request payload limits like Cloud Run 32 MB 413)
+  app.post(
+    '/api/media/upload-session/init',
+    requireAuth,
+    (req: RequestWithContext, res, next) => {
+      try {
+        const userId = req.userId!;
+        const body = InitChunkedUploadSchema.parse(req.body ?? {});
+        const maxMb = Math.round(MAX_UPLOAD_BYTES / (1024 * 1024));
+        if (body.sizeBytes > MAX_UPLOAD_BYTES) {
+          throw new ApiError(413, 'FILE_TOO_LARGE', `File exceeds ${maxMb} MB server limit.`);
+        }
+
+        const db = loadDatabase();
+        const user = db.users.find((u) => u.id === userId)!;
+        const personalWs = ensurePersonalWorkspace(db, user);
+        let workspaceId = personalWs.id;
+        let projectId = '';
+
+        if (body.replaceAssetId) {
+          const existingAsset = db.mediaAssets.find((a) => a.id === body.replaceAssetId);
+          if (!existingAsset) {
+            throw new ApiError(404, 'ASSET_NOT_FOUND', 'Media asset not found.');
+          }
+          if (!canEditMediaAsset(db, existingAsset, userId)) {
+            throw new ApiError(
+              403,
+              'FORBIDDEN',
+              'You do not have permission to replace this media asset.'
+            );
+          }
+          workspaceId = existingAsset.workspaceId || workspaceId;
+          projectId = existingAsset.projectId || '';
+        } else if (body.projectId) {
+          const project = db.projects.find((p) => p.id === body.projectId);
+          if (!project) {
+            throw new ApiError(404, 'PROJECT_NOT_FOUND', 'Target project not found.');
+          }
+          if (!canEditProject(db, project, userId)) {
+            throw new ApiError(
+              403,
+              'FORBIDDEN',
+              'You do not have permission to upload to this project.'
+            );
+          }
+          workspaceId = project.workspaceId || workspaceId;
+          projectId = project.id;
+        }
+
+        const safeName = sanitizeOriginalFilename(body.filename);
+        const resolved = resolveMediaSpec(safeName, body.mimeType);
+        if (!resolved) {
+          throw new ApiError(
+            400,
+            'UNSUPPORTED_FORMAT',
+            `Unsupported file format (${safeName}).`
+          );
+        }
+        const { ext, spec } = resolved;
+        const effectiveMime =
+          body.mimeType && body.mimeType !== 'application/octet-stream'
+            ? body.mimeType.split(';')[0].trim()
+            : spec.mime;
+
+        const uploadId = `upl-${Date.now()}-${crypto.randomBytes(10).toString('hex')}`;
+        const assetId =
+          body.replaceAssetId || `asset-${Date.now()}-${crypto.randomBytes(8).toString('hex')}`;
+        const storageKey = body.replaceAssetId
+          ? `${body.replaceAssetId}-v${Date.now()}.${ext}`
+          : `${assetId}.${ext}`;
+
+        const pending: PendingUploadRecord = {
+          uploadId,
+          assetId,
+          userId,
+          projectId,
+          workspaceId,
+          filename: safeName,
+          ext,
+          mimeType: effectiveMime,
+          declaredSizeBytes: body.sizeBytes,
+          storageKey,
+          expiresAt: Date.now() + 30 * 60 * 1000, // 30 minutes
+          uploaded: false,
+          used: false,
+          createdAt: new Date().toISOString(),
+          chunked: true,
+          totalChunks: body.totalChunks,
+          receivedChunkIndices: [],
+          replaceAssetId: body.replaceAssetId,
+          durationOrRes: body.durationOrRes,
+        };
+
+        db.pendingUploads[uploadId] = pending;
+        saveDatabase(db);
+        logger.info('media.chunked_upload_init', {
+          userId,
+          uploadId,
+          totalChunks: body.totalChunks,
+          sizeBytes: body.sizeBytes,
+        });
+
+        res.status(201).json({
+          uploadId,
+          assetId,
+          totalChunks: body.totalChunks,
+          maxUploadBytes: MAX_UPLOAD_BYTES,
+        });
+      } catch (err) {
+        next(err);
+      }
+    }
+  );
+
+  app.put(
+    '/api/media/upload-chunk/:uploadId',
+    requireAuth,
+    express.raw({ type: '*/*', limit: 16 * 1024 * 1024 }),
+    (req: RequestWithContext, res, next) => {
+      try {
+        const userId = req.userId!;
+        const uploadId = req.params.uploadId;
+        const indexRaw = req.query.index;
+        const chunkIndex = Number(indexRaw);
+
+        const db = loadDatabase();
+        const pending = db.pendingUploads[uploadId];
+        if (!pending || !pending.chunked) {
+          throw new ApiError(404, 'UPLOAD_NOT_FOUND', 'Chunked upload session not found.');
+        }
+        if (pending.userId !== userId) {
+          throw new ApiError(403, 'FORBIDDEN', 'Upload session belongs to another user.');
+        }
+        if (pending.used) {
+          throw new ApiError(409, 'UPLOAD_ALREADY_COMPLETED', 'Upload session already completed.');
+        }
+        if (Date.now() > pending.expiresAt) {
+          cleanupMediaChunks(getMediaDir(), uploadId);
+          throw new ApiError(410, 'UPLOAD_EXPIRED', 'Upload session has expired.');
+        }
+        const totalChunks = pending.totalChunks ?? 1;
+        if (!Number.isInteger(chunkIndex) || chunkIndex < 0 || chunkIndex >= totalChunks) {
+          throw new ApiError(400, 'INVALID_CHUNK_INDEX', 'Invalid upload chunk index.');
+        }
+
+        const buffer = Buffer.isBuffer(req.body) ? req.body : Buffer.from([]);
+        if (buffer.length === 0) {
+          throw new ApiError(400, 'EMPTY_UPLOAD', 'Uploaded chunk is empty.');
+        }
+
+        const writtenBytes = writeMediaChunk(getMediaDir(), uploadId, chunkIndex, buffer);
+        const receivedSet = new Set(pending.receivedChunkIndices || []);
+        receivedSet.add(chunkIndex);
+        pending.receivedChunkIndices = Array.from(receivedSet).sort((a, b) => a - b);
+        pending.uploaded = pending.receivedChunkIndices.length >= totalChunks;
+        db.pendingUploads[uploadId] = pending;
+        saveDatabase(db);
+
+        res.status(200).json({
+          ok: true,
+          uploadId,
+          chunkIndex,
+          writtenBytes,
+          receivedCount: pending.receivedChunkIndices.length,
+          totalChunks,
+        });
+      } catch (err) {
+        next(err);
+      }
+    }
+  );
+
+  app.post(
+    '/api/media/upload-session/:uploadId/complete',
+    requireAuth,
+    (req: RequestWithContext, res, next) => {
+      try {
+        const userId = req.userId!;
+        const uploadId = req.params.uploadId;
+        const body = CompleteChunkedUploadSchema.parse(req.body ?? {});
+
+        const db = loadDatabase();
+        const pending = db.pendingUploads[uploadId];
+        if (!pending || !pending.chunked) {
+          throw new ApiError(404, 'UPLOAD_NOT_FOUND', 'Chunked upload session not found.');
+        }
+        if (pending.userId !== userId) {
+          throw new ApiError(403, 'FORBIDDEN', 'Upload session belongs to another user.');
+        }
+        if (pending.used) {
+          throw new ApiError(409, 'UPLOAD_ALREADY_COMPLETED', 'Upload session already completed.');
+        }
+        if (Date.now() > pending.expiresAt) {
+          cleanupMediaChunks(getMediaDir(), uploadId);
+          throw new ApiError(410, 'UPLOAD_EXPIRED', 'Upload session has expired.');
+        }
+
+        const totalChunks = pending.totalChunks ?? 1;
+        if ((pending.receivedChunkIndices?.length ?? 0) < totalChunks) {
+          throw new ApiError(
+            400,
+            'UPLOAD_INCOMPLETE',
+            `Missing upload chunks (${pending.receivedChunkIndices?.length ?? 0}/${totalChunks} received).`
+          );
+        }
+
+        let assembled: { md5: string; sizeBytes: number };
+        try {
+          assembled = assembleMediaChunks(
+            getMediaDir(),
+            uploadId,
+            totalChunks,
+            pending.storageKey
+          );
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : 'Failed to assemble uploaded chunks.';
+          if (msg.includes('exceeds')) {
+            throw new ApiError(413, 'FILE_TOO_LARGE', msg);
+          }
+          throw new ApiError(400, 'UPLOAD_INCOMPLETE', msg);
+        }
+
+        const resolvedSpec =
+          ALLOWED_MEDIA_EXTENSIONS[pending.ext] ||
+          resolveMediaSpec(pending.filename, pending.mimeType)?.spec;
+        const sizeMb = Math.max(0.01, assembled.sizeBytes / (1024 * 1024));
+        const durationLabel = body.durationOrRes || pending.durationOrRes;
+
+        let finalAsset: MediaAsset;
+        if (pending.replaceAssetId) {
+          const idx = db.mediaAssets.findIndex((a) => a.id === pending.replaceAssetId);
+          if (idx === -1) {
+            throw new ApiError(404, 'ASSET_NOT_FOUND', 'Media asset not found.');
+          }
+          const prevFile = db.mediaFileMap[pending.replaceAssetId];
+          if (prevFile) {
+            deletePrivateMediaBinary(getMediaDir(), prevFile.fileName);
+          }
+          const storageUrl = `/api/media/${pending.replaceAssetId}/file?v=${Date.now()}`;
+          const isAudio = resolvedSpec?.category === 'Audio Stems';
+          finalAsset = {
+            ...db.mediaAssets[idx],
+            name: pending.filename,
+            category: resolvedSpec?.category || db.mediaAssets[idx].category,
+            codec: resolvedSpec?.codec || db.mediaAssets[idx].codec,
+            durationOrRes: durationLabel || db.mediaAssets[idx].durationOrRes,
+            sampleRateOrBitdepth: isAudio
+              ? '96 kHz • Verified PCM'
+              : db.mediaAssets[idx].sampleRateOrBitdepth,
+            sizeLabel: `${sizeMb.toFixed(2)} MB`,
+            fileSizeBytes: assembled.sizeBytes,
+            mimeType: pending.mimeType,
+            storageKey: pending.storageKey,
+            storageUrl,
+            thumbnail:
+              resolvedSpec?.category === 'Image Keyframes'
+                ? storageUrl
+                : db.mediaAssets[idx].thumbnail,
+            waveform: isAudio
+              ? db.mediaAssets[idx].waveform || [
+                  28, 56, 82, 64, 91, 74, 48, 84, 95, 68, 52, 78, 88, 60, 44, 72,
+                ]
+              : db.mediaAssets[idx].waveform,
+            bpm: body.bpm ?? (isAudio ? db.mediaAssets[idx].bpm || 128 : db.mediaAssets[idx].bpm),
+            lufs:
+              body.lufs ??
+              (isAudio ? db.mediaAssets[idx].lufs || '-11.8 LUFS' : db.mediaAssets[idx].lufs),
+            status: 'Synced',
+            errorNote: undefined,
+            md5: assembled.md5,
+            createdAt: new Date().toISOString(),
+          };
+          db.mediaAssets[idx] = finalAsset;
+          db.mediaFileMap[pending.replaceAssetId] = {
+            fileName: pending.storageKey,
+            mimeType: pending.mimeType,
+          };
+        } else {
+          const storageUrl = `/api/media/${pending.assetId}/file`;
+          finalAsset = {
+            id: pending.assetId,
+            ownerId: userId,
+            workspaceId: pending.workspaceId,
+            projectId: pending.projectId || undefined,
+            name: pending.filename,
+            category: resolvedSpec?.category || 'Audio Stems',
+            codec: resolvedSpec?.codec || 'Studio Audio Stream',
+            durationOrRes:
+              durationLabel ||
+              (resolvedSpec?.category === 'Audio Stems'
+                ? 'Master Stem (Verified)'
+                : resolvedSpec?.category === 'Image Keyframes'
+                  ? 'High-Res Still'
+                  : 'Conformed Source'),
+            sampleRateOrBitdepth:
+              resolvedSpec?.category === 'Audio Stems'
+                ? '96 kHz • Verified PCM'
+                : 'ACEScct 16-bit',
+            sizeLabel: `${sizeMb.toFixed(2)} MB`,
+            fileSizeBytes: assembled.sizeBytes,
+            mimeType: pending.mimeType,
+            storageKey: pending.storageKey,
+            storageUrl,
+            status: 'Synced',
+            thumbnail: resolvedSpec?.category === 'Image Keyframes' ? storageUrl : undefined,
+            waveform:
+              resolvedSpec?.category === 'Audio Stems'
+                ? [28, 56, 82, 64, 91, 74, 48, 84, 95, 68, 52, 78, 88, 60, 44, 72]
+                : undefined,
+            md5: assembled.md5,
+            bpm: body.bpm ?? (resolvedSpec?.category === 'Audio Stems' ? 128 : undefined),
+            lufs: body.lufs ?? (resolvedSpec?.category === 'Audio Stems' ? '-11.8 LUFS' : undefined),
+            createdAt: new Date().toISOString(),
+          };
+          db.mediaFileMap[finalAsset.id] = {
+            fileName: pending.storageKey,
+            mimeType: pending.mimeType,
+          };
+          db.mediaAssets.unshift(finalAsset);
+        }
+
+        pending.used = true;
+        pending.uploaded = true;
+        pending.actualSizeBytes = assembled.sizeBytes;
+        pending.md5 = assembled.md5;
+        db.pendingUploads[uploadId] = pending;
+
+        const workspace = recomputeWorkspaceStorage(db, pending.workspaceId);
+        saveDatabase(db);
+        logger.info('media.chunked_upload_completed', {
+          userId,
+          uploadId,
+          assetId: finalAsset.id,
+          sizeBytes: assembled.sizeBytes,
+        });
+
+        res.status(pending.replaceAssetId ? 200 : 201).json({
+          asset: finalAsset,
+          workspace,
+          storage: getStorageStatus(),
+        });
+      } catch (err) {
+        next(err);
+      }
+    }
+  );
+
   // Legacy direct upload preserved for existing Studio workflows, with ownership check
   app.post(
     '/api/media/upload',
     requireAuth,
-    express.raw({ type: '*/*', limit: `${MAX_UPLOAD_BYTES}` }),
+    express.raw({ type: '*/*', limit: MAX_UPLOAD_BYTES }),
     (req: RequestWithContext, res, next) => {
       try {
         const userId = req.userId!;
         const rawNameHeader = req.headers['x-file-name'];
         const projectIdHeader = req.headers['x-project-id'];
+        const durationHeader = req.headers['x-audio-duration'];
+        const audioDurationLabel =
+          typeof durationHeader === 'string' && durationHeader.trim()
+            ? durationHeader.trim().slice(0, 32)
+            : undefined;
         const projectId =
           typeof projectIdHeader === 'string' && projectIdHeader.trim()
             ? projectIdHeader.trim()
@@ -1168,27 +1649,31 @@ export function createApiApp() {
           workspaceId = proj.workspaceId || workspaceId;
         }
 
-        const decodedName =
-          typeof rawNameHeader === 'string'
-            ? decodeURIComponent(rawNameHeader)
-            : `upload-${Date.now()}.bin`;
+        const decodedName = decodeHeaderFilename(rawNameHeader, `upload-${Date.now()}.bin`);
         const safeOriginalName = sanitizeOriginalFilename(decodedName);
-        const ext = getSafeExt(safeOriginalName);
-        const spec = ALLOWED_MEDIA_EXTENSIONS[ext];
-        if (!spec) {
+        const contentTypeHeader =
+          typeof req.headers['content-type'] === 'string' ? req.headers['content-type'] : undefined;
+        const resolved = resolveMediaSpec(safeOriginalName, contentTypeHeader);
+        if (!resolved) {
           throw new ApiError(
             400,
             'UNSUPPORTED_FORMAT',
-            `Unsupported file format (.${ext || 'unknown'}). Allowed: ${Object.keys(ALLOWED_MEDIA_EXTENSIONS).join(', ')}`
+            `Unsupported file format (${safeOriginalName}).`
           );
         }
+        const { ext, spec } = resolved;
+        const effectiveMime =
+          contentTypeHeader && contentTypeHeader !== 'application/octet-stream'
+            ? contentTypeHeader.split(';')[0].trim()
+            : spec.mime;
 
         const buffer = Buffer.isBuffer(req.body) ? req.body : Buffer.from([]);
         if (buffer.length === 0) {
           throw new ApiError(400, 'EMPTY_UPLOAD', 'Uploaded file is empty.');
         }
+        const maxMb = Math.round(MAX_UPLOAD_BYTES / (1024 * 1024));
         if (buffer.length > MAX_UPLOAD_BYTES) {
-          throw new ApiError(413, 'FILE_TOO_LARGE', 'File exceeds 50 MB server limit.');
+          throw new ApiError(413, 'FILE_TOO_LARGE', `File exceeds ${maxMb} MB server limit.`);
         }
 
         const assetId = `asset-${Date.now()}-${crypto.randomBytes(10).toString('hex')}`;
@@ -1206,16 +1691,17 @@ export function createApiApp() {
           category: spec.category,
           codec: spec.codec,
           durationOrRes:
-            spec.category === 'Audio Stems'
+            audioDurationLabel ||
+            (spec.category === 'Audio Stems'
               ? 'Master Stem (Verified)'
               : spec.category === 'Image Keyframes'
                 ? 'High-Res Still'
-                : 'Conformed Source',
+                : 'Conformed Source'),
           sampleRateOrBitdepth:
             spec.category === 'Audio Stems' ? '96 kHz • Verified PCM' : 'ACEScct 16-bit',
           sizeLabel: `${sizeMb.toFixed(2)} MB`,
           fileSizeBytes: written.sizeBytes,
-          mimeType: spec.mime,
+          mimeType: effectiveMime,
           storageKey: storedFileName,
           storageUrl,
           status: 'Synced',
@@ -1230,7 +1716,7 @@ export function createApiApp() {
           createdAt: new Date().toISOString(),
         };
 
-        db.mediaFileMap[assetId] = { fileName: storedFileName, mimeType: spec.mime };
+        db.mediaFileMap[assetId] = { fileName: storedFileName, mimeType: effectiveMime };
         db.mediaAssets.unshift(newAsset);
         const workspace = recomputeWorkspaceStorage(db, workspaceId);
         saveDatabase(db);
@@ -1245,7 +1731,7 @@ export function createApiApp() {
   app.post(
     '/api/media/:id/replace',
     requireAuth,
-    express.raw({ type: '*/*', limit: `${MAX_UPLOAD_BYTES}` }),
+    express.raw({ type: '*/*', limit: MAX_UPLOAD_BYTES }),
     (req: RequestWithContext, res, next) => {
       try {
         const userId = req.userId!;
@@ -1259,20 +1745,27 @@ export function createApiApp() {
         }
 
         const rawNameHeader = req.headers['x-file-name'];
-        const decodedName =
-          typeof rawNameHeader === 'string'
-            ? decodeURIComponent(rawNameHeader)
-            : db.mediaAssets[idx].name;
+        const decodedName = decodeHeaderFilename(rawNameHeader, db.mediaAssets[idx].name);
         const safeOriginalName = sanitizeOriginalFilename(decodedName);
-        const ext = getSafeExt(safeOriginalName);
-        const spec = ALLOWED_MEDIA_EXTENSIONS[ext];
-        if (!spec) {
-          throw new ApiError(400, 'UNSUPPORTED_FORMAT', `Unsupported replacement format (.${ext}).`);
+        const contentTypeHeader =
+          typeof req.headers['content-type'] === 'string' ? req.headers['content-type'] : undefined;
+        const resolved = resolveMediaSpec(safeOriginalName, contentTypeHeader);
+        if (!resolved) {
+          throw new ApiError(400, 'UNSUPPORTED_FORMAT', `Unsupported replacement format (${safeOriginalName}).`);
         }
+        const { ext, spec } = resolved;
+        const effectiveMime =
+          contentTypeHeader && contentTypeHeader !== 'application/octet-stream'
+            ? contentTypeHeader.split(';')[0].trim()
+            : spec.mime;
 
         const buffer = Buffer.isBuffer(req.body) ? req.body : Buffer.from([]);
         if (buffer.length === 0) {
           throw new ApiError(400, 'EMPTY_UPLOAD', 'Replacement file is empty.');
+        }
+        const maxMb = Math.round(MAX_UPLOAD_BYTES / (1024 * 1024));
+        if (buffer.length > MAX_UPLOAD_BYTES) {
+          throw new ApiError(413, 'FILE_TOO_LARGE', `File exceeds ${maxMb} MB server limit.`);
         }
 
         const prevFile = db.mediaFileMap[req.params.id];
@@ -1292,7 +1785,7 @@ export function createApiApp() {
           codec: spec.codec,
           sizeLabel: `${sizeMb.toFixed(2)} MB`,
           fileSizeBytes: written.sizeBytes,
-          mimeType: spec.mime,
+          mimeType: effectiveMime,
           storageKey: storedFileName,
           storageUrl,
           thumbnail: spec.category === 'Image Keyframes' ? storageUrl : db.mediaAssets[idx].thumbnail,
@@ -1302,7 +1795,7 @@ export function createApiApp() {
           createdAt: new Date().toISOString(),
         };
 
-        db.mediaFileMap[req.params.id] = { fileName: storedFileName, mimeType: spec.mime };
+        db.mediaFileMap[req.params.id] = { fileName: storedFileName, mimeType: effectiveMime };
         db.mediaAssets[idx] = updated;
         const workspace = recomputeWorkspaceStorage(db, updated.workspaceId);
         saveDatabase(db);
@@ -1348,7 +1841,7 @@ export function createApiApp() {
       if (!canEditMediaAsset(db, db.mediaAssets[idx], userId)) {
         throw new ApiError(403, 'FORBIDDEN', 'You do not have permission to update this media asset.');
       }
-      const patch = req.body ?? {};
+      const patch = MediaPatchSchema.parse(req.body ?? {});
       db.mediaAssets[idx] = {
         ...db.mediaAssets[idx],
         status: patch.status || db.mediaAssets[idx].status,
@@ -1357,6 +1850,8 @@ export function createApiApp() {
             ? undefined
             : patch.errorNote ?? db.mediaAssets[idx].errorNote,
         durationOrRes: patch.durationOrRes || db.mediaAssets[idx].durationOrRes,
+        tags: patch.tags ?? db.mediaAssets[idx].tags,
+        colorSpace: patch.colorSpace ?? db.mediaAssets[idx].colorSpace,
       };
       saveDatabase(db);
       res.json({ asset: db.mediaAssets[idx] });
@@ -1364,6 +1859,109 @@ export function createApiApp() {
       next(err);
     }
   });
+
+  app.post(
+    '/api/media/:id/analyze',
+    requireAuth,
+    async (req: RequestWithContext, res, next) => {
+      try {
+        const userId = req.userId!;
+        const body = AnalyzeMediaAssetSchema.parse(req.body ?? {});
+        const db = loadDatabase();
+        const asset = db.mediaAssets.find((a) => a.id === req.params.id);
+        if (!asset) {
+          throw new ApiError(404, 'ASSET_NOT_FOUND', 'Media asset not found.');
+        }
+        if (!canEditMediaAsset(db, asset, userId)) {
+          throw new ApiError(
+            403,
+            'FORBIDDEN',
+            'You do not have permission to analyze this media asset.'
+          );
+        }
+
+        if (
+          !body.force &&
+          asset.aiAnalyzedAt &&
+          Array.isArray(asset.tags) &&
+          asset.tags.length > 0 &&
+          asset.colorSpace
+        ) {
+          res.json({
+            asset,
+            aiUsage: db.aiUsage,
+            cached: true,
+            analysis: {
+              tags: asset.tags,
+              colorSpace: asset.colorSpace,
+              summary: asset.aiAnalysisSummary || `${asset.codec} • ${asset.colorSpace}`,
+              analyzedAt: asset.aiAnalyzedAt,
+            },
+          });
+          return;
+        }
+
+        const mapping = db.mediaFileMap[asset.id];
+        const linkedProject = asset.projectId
+          ? db.projects.find((p) => p.id === asset.projectId)
+          : undefined;
+        const prefs = getOrCreatePersonalPreferences(db, userId);
+
+        let analysis;
+        try {
+          analysis = await analyzeMediaFn({
+            asset,
+            fileName: mapping?.fileName,
+            mimeType: mapping?.mimeType || asset.mimeType,
+            projectColorSpace: linkedProject?.colorSpace,
+            locale: body.locale || prefs.language,
+          });
+        } catch (err) {
+          if (err instanceof MediaAiError) {
+            throw new ApiError(err.statusCode, err.code, err.message);
+          }
+          throw err;
+        }
+
+        const freshDb = loadDatabase();
+        const freshIdx = freshDb.mediaAssets.findIndex((a) => a.id === req.params.id);
+        if (freshIdx === -1) {
+          throw new ApiError(404, 'ASSET_NOT_FOUND', 'Media asset no longer exists.');
+        }
+
+        const updatedAsset: MediaAsset = {
+          ...freshDb.mediaAssets[freshIdx],
+          tags: analysis.tags,
+          colorSpace: analysis.colorSpace,
+          aiAnalysisSummary: analysis.summary,
+          aiAnalyzedAt: analysis.analyzedAt,
+        };
+
+        freshDb.mediaAssets[freshIdx] = updatedAsset;
+        freshDb.aiUsage.stemAnalyses += 1;
+        freshDb.aiUsage.creditsRemaining = Math.max(0, freshDb.aiUsage.creditsRemaining - 3);
+        freshDb.aiUsage.creditsUsedMonthly += 3;
+        freshDb.aiUsage.lastUpdated = analysis.analyzedAt;
+        saveDatabase(freshDb);
+
+        logger.info('media.ai_analyzed', {
+          userId,
+          assetId: updatedAsset.id,
+          tagsCount: analysis.tags.length,
+          colorSpace: analysis.colorSpace,
+        });
+
+        res.json({
+          asset: updatedAsset,
+          aiUsage: freshDb.aiUsage,
+          cached: false,
+          analysis,
+        });
+      } catch (err) {
+        next(err);
+      }
+    }
+  );
 
   app.delete('/api/media/:id', requireAuth, (req: RequestWithContext, res, next) => {
     try {
@@ -1404,7 +2002,7 @@ export function createApiApp() {
         throw new ApiError(403, 'FORBIDDEN', 'You do not have permission to edit these project settings.');
       }
 
-      const incoming = req.body as ProjectSettings;
+      const incoming = ProjectSettingsPutSchema.parse(req.body ?? {});
       const nowIso = new Date().toISOString();
       const ifaceLocale =
         incoming.interface_locale ||
@@ -1514,7 +2112,7 @@ export function createApiApp() {
         throw new ApiError(403, 'FORBIDDEN', 'You do not have permission to edit this project.');
       }
 
-      const patch = req.body ?? {};
+      const patch = CanonicalProjectPatchSchema.parse(req.body ?? {});
       const nowIso = new Date().toISOString();
       const settingsPatch = patch.settings
         ? fromCanonicalSettingsPatch(patch.settings as Partial<CanonicalProjectSettings>)
@@ -1580,7 +2178,8 @@ export function createApiApp() {
         throw new ApiError(403, 'FORBIDDEN', 'You do not have permission to edit these settings.');
       }
 
-      const patch = fromCanonicalSettingsPatch((req.body ?? {}) as Partial<CanonicalProjectSettings>);
+      const validated = CanonicalSettingsPatchSchema.parse(req.body ?? {});
+      const patch = fromCanonicalSettingsPatch(validated as Partial<CanonicalProjectSettings>);
       const merged: ProjectSettings = {
         ...db.projectSettings[projectId],
         ...patch,
@@ -1644,7 +2243,9 @@ export function createApiApp() {
   app.post('/api/render-jobs', requireAuth, (req: RequestWithContext, res, next) => {
     try {
       const userId = req.userId!;
-      const { projectId, projectTitle, sequence, codec } = req.body ?? {};
+      const { projectId, projectTitle, sequence, codec } = CreateRenderJobSchema.parse(
+        req.body ?? {}
+      );
       const db = loadDatabase();
       const user = db.users.find((u) => u.id === userId)!;
       const personalWs = ensurePersonalWorkspace(db, user);
@@ -1703,7 +2304,8 @@ export function createApiApp() {
           throw new ApiError(403, 'FORBIDDEN', 'You do not have permission to modify this render job.');
         }
       }
-      db.renderJobs[idx] = { ...existing, ...(req.body ?? {}) };
+      const patch = UpdateRenderJobSchema.parse(req.body ?? {});
+      db.renderJobs[idx] = { ...existing, ...patch };
       saveDatabase(db);
       res.json({ job: db.renderJobs[idx] });
     } catch (err) {
@@ -1712,24 +2314,28 @@ export function createApiApp() {
   });
 
   // --- Notifications ---
-  app.post('/api/notifications', requireAuth, (req: RequestWithContext, res) => {
-    const userId = req.userId!;
-    const db = loadDatabase();
-    const { title, message, category, severity, targetScreen } = req.body ?? {};
-    const notif: Notification = {
-      id: `notif-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`,
-      userId,
-      title: String(title || 'Studio Notification'),
-      message: String(message || ''),
-      category: category || 'system',
-      severity: severity || 'info',
-      read: false,
-      targetScreen,
-      createdAt: 'Just now',
-    };
-    db.notifications.unshift(notif);
-    saveDatabase(db);
-    res.status(201).json({ notification: notif });
+  app.post('/api/notifications', requireAuth, (req: RequestWithContext, res, next) => {
+    try {
+      const userId = req.userId!;
+      const db = loadDatabase();
+      const input = CreateNotificationSchema.parse(req.body ?? {});
+      const notif: Notification = {
+        id: `notif-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`,
+        userId,
+        title: input.title,
+        message: input.message,
+        category: input.category || 'system',
+        severity: input.severity || 'info',
+        read: false,
+        targetScreen: input.targetScreen as Notification['targetScreen'],
+        createdAt: 'Just now',
+      };
+      db.notifications.unshift(notif);
+      saveDatabase(db);
+      res.status(201).json({ notification: notif });
+    } catch (err) {
+      next(err);
+    }
   });
 
   app.patch('/api/notifications/:id', requireAuth, (req: RequestWithContext, res, next) => {
@@ -1799,39 +2405,53 @@ export function createApiApp() {
     }
   });
 
-  app.post('/api/timeline/cues', requireAuth, (req, res) => {
-    const db = loadDatabase();
-    const cue = { ...req.body, id: `cue-${Date.now()}` };
-    db.timelineCues.push(cue);
-    saveDatabase(db);
-    res.status(201).json({ cue });
-  });
-
-  app.put('/api/copilot/messages', requireAuth, (req, res) => {
-    const db = loadDatabase();
-    if (Array.isArray(req.body?.messages)) {
-      db.copilotMessages = req.body.messages.slice(-50);
+  app.post('/api/timeline/cues', requireAuth, (req, res, next) => {
+    try {
+      const input = TimelineCueCreateSchema.parse(req.body ?? {});
+      const db = loadDatabase();
+      const cue = { ...input, id: `cue-${Date.now()}` };
+      db.timelineCues.push(cue);
       saveDatabase(db);
+      res.status(201).json({ cue });
+    } catch (err) {
+      next(err);
     }
-    res.json({ ok: true });
   });
 
-  app.post('/api/governance/audit', requireAuth, (req, res) => {
-    const db = loadDatabase();
-    const entry = { ...req.body, id: `aud-${Date.now()}` };
-    db.auditLogs.unshift(entry);
-    saveDatabase(db);
-    res.status(201).json({ entry });
+  app.put('/api/copilot/messages', requireAuth, (req, res, next) => {
+    try {
+      const input = CopilotMessagesPutSchema.parse(req.body ?? {});
+      const db = loadDatabase();
+      db.copilotMessages = input.messages.slice(-50);
+      saveDatabase(db);
+      res.json({ ok: true });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.post('/api/governance/audit', requireAuth, (req, res, next) => {
+    try {
+      const input = AuditLogCreateSchema.parse(req.body ?? {});
+      const db = loadDatabase();
+      const entry = { ...input, id: `aud-${Date.now()}` };
+      db.auditLogs.unshift(entry);
+      saveDatabase(db);
+      res.status(201).json({ entry });
+    } catch (err) {
+      next(err);
+    }
   });
 
   app.patch('/api/governance/collaborators/:id', requireAuth, (req, res, next) => {
     try {
+      const patch = CollaboratorPatchSchema.parse(req.body ?? {});
       const db = loadDatabase();
       const idx = db.collaborators.findIndex((c) => c.id === req.params.id);
       if (idx === -1) {
         throw new ApiError(404, 'COLLABORATOR_NOT_FOUND', 'Collaborator not found.');
       }
-      db.collaborators[idx] = { ...db.collaborators[idx], ...(req.body ?? {}) };
+      db.collaborators[idx] = { ...db.collaborators[idx], ...patch };
       saveDatabase(db);
       res.json({ collaborator: db.collaborators[idx] });
     } catch (err) {
@@ -1839,12 +2459,17 @@ export function createApiApp() {
     }
   });
 
-  app.post('/api/governance/hardware-keys', requireAuth, (req, res) => {
-    const db = loadDatabase();
-    const device = { ...req.body, id: `hk-${Date.now()}`, registeredAt: 'Just now' };
-    db.hardwareKeys.push(device);
-    saveDatabase(db);
-    res.status(201).json({ device });
+  app.post('/api/governance/hardware-keys', requireAuth, (req, res, next) => {
+    try {
+      const input = HardwareKeyCreateSchema.parse(req.body ?? {});
+      const db = loadDatabase();
+      const device = { ...input, id: `hk-${Date.now()}`, registeredAt: 'Just now' };
+      db.hardwareKeys.push(device);
+      saveDatabase(db);
+      res.status(201).json({ device });
+    } catch (err) {
+      next(err);
+    }
   });
 
   // --- AI Copilot (Gemini 4 Hydrogen) ---
@@ -1866,11 +2491,7 @@ export function createApiApp() {
         bpm,
         colorSpace,
         history,
-      } = req.body ?? {};
-
-      if (!prompt || typeof prompt !== 'string' || !prompt.trim()) {
-        throw new ApiError(400, 'INVALID_PROMPT', 'A directorial prompt is required.');
-      }
+      } = CopilotChatSchema.parse(req.body ?? {});
 
       const ai = new GoogleGenAI({
         apiKey,
@@ -2013,8 +2634,9 @@ Keep replies focused (2-4 crisp sentences).`;
 
     const bodyErr = err as { type?: string; status?: number; message?: string };
     if (bodyErr?.type === 'entity.too.large' || bodyErr?.status === 413) {
+      const maxMb = Math.round(MAX_UPLOAD_BYTES / (1024 * 1024));
       res.status(413).json({
-        error: 'Payload exceeds maximum allowed upload limit (50 MB).',
+        error: `Payload exceeds maximum allowed upload limit (${maxMb} MB).`,
         code: 'FILE_TOO_LARGE',
         reqId: req.reqId,
       });

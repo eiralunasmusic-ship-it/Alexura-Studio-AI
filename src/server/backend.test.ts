@@ -5,6 +5,7 @@ import path from 'path';
 import type { Server } from 'http';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApiApp } from '../../server/app';
+import { resetMonitoringTelemetryForTests } from '../../server/logger';
 
 describe('Alexura Phase 01 Backend API', () => {
   let tmpDir: string;
@@ -50,6 +51,7 @@ describe('Alexura Phase 01 Backend API', () => {
 
   beforeAll(async () => {
     process.env.ALEXURA_SILENT_LOGS = '1';
+    resetMonitoringTelemetryForTests();
     tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'alexura-backend-test-'));
     process.env.ALEXURA_DATA_DIR = tmpDir;
 
@@ -219,14 +221,14 @@ describe('Alexura Phase 01 Backend API', () => {
   });
 
   it('enforces signed media upload limits, tamper checks, listing, streaming, and deletion', async () => {
-    // Reject oversized upload (> 50 MB)
+    // Reject oversized upload (> 250 MB)
     const tooLarge = await api(`/api/projects/${createdProjectId}/media/upload-url`, {
       method: 'POST',
       token: tokenA,
       body: JSON.stringify({
         filename: 'huge.wav',
         mimeType: 'audio/wav',
-        sizeBytes: 60 * 1024 * 1024,
+        sizeBytes: 260 * 1024 * 1024,
       }),
     });
     expect(tooLarge.status).toBe(413);
@@ -308,6 +310,62 @@ describe('Alexura Phase 01 Backend API', () => {
     expect(fileRes.status).toBe(200);
     const streamedBytes = Buffer.from(await fileRes.arrayBuffer());
     expect(streamedBytes.equals(samplePayload)).toBe(true);
+
+    // Direct upload supports all audio formats (.aif, .aac, .opus, .wma), accented names, raw % headers, and extensionless MIME fallback
+    for (const track of [
+      { name: "Chanson_d'été.caf", headerName: encodeURIComponent("Chanson_d'été.caf"), mime: 'audio/x-caf' },
+      { name: 'Mix_100%.aac', headerName: 'Mix_100%.aac', mime: 'audio/aac' },
+      { name: 'Vocal_Take.aif', headerName: 'Vocal_Take.aif', mime: 'audio/aiff' },
+      { name: 'Beat_Master.opus', headerName: 'Beat_Master.opus', mime: 'audio/opus' },
+      { name: 'Mobile_Voice_Note', headerName: 'Mobile_Voice_Note', mime: 'audio/mpeg' },
+    ]) {
+      const up = await fetch(`${baseUrl}/api/media/upload`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${tokenA}`,
+          'Content-Type': track.mime,
+          'X-File-Name': track.headerName,
+          'X-Audio-Duration': '03:15',
+        },
+        body: Buffer.from(`AUDIO_DATA_${track.headerName}`),
+      });
+      expect(up.status).toBe(201);
+      const upJson = await up.json();
+      expect(upJson.asset.category).toBe('Audio Stems');
+      expect(upJson.asset.durationOrRes).toBe('03:15');
+    }
+
+    // Creating a project with pre-uploaded audioAssetId links that audio asset to the project
+    const preUpload = await fetch(`${baseUrl}/api/media/upload`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${tokenA}`,
+        'Content-Type': 'audio/aac',
+        'X-File-Name': encodeURIComponent('Prelinked_Master.aac'),
+        'X-Audio-Duration': '04:05',
+      },
+      body: Buffer.from('AAC_MASTER_BYTES'),
+    });
+    expect(preUpload.status).toBe(201);
+    const preAsset = (await preUpload.json()).asset;
+
+    const projWithAudio = await api('/api/projects', {
+      method: 'POST',
+      token: tokenA,
+      body: JSON.stringify({
+        title: 'Audio Linked Production',
+        audioTrack: preAsset.name,
+        audioAssetId: preAsset.id,
+        duration: '04:05',
+        bpm: 124,
+      }),
+    });
+    expect(projWithAudio.status).toBe(201);
+    const linkedList = await api(`/api/projects/${projWithAudio.data.project.id}/media`, {
+      token: tokenA,
+    });
+    expect(linkedList.status).toBe(200);
+    expect(linkedList.data.mediaAssets.some((a: any) => a.id === preAsset.id)).toBe(true);
   });
 
   it('blocks cross-user project, media, and preferences access', async () => {
@@ -435,4 +493,318 @@ describe('Alexura Phase 01 Backend API', () => {
     });
     expect(mediaAfterDelete.status).toBe(404);
   });
+
+  it('exposes authenticated /api/monitoring/stats telemetry and enforces Zod validation on studio mutations', async () => {
+    const unauthStats = await api('/api/monitoring/stats');
+    expect(unauthStats.status).toBe(401);
+
+    // Trigger an intentional 400 validation failure and check monitoring stats reflect recent 4xx errors
+    const badCue = await api('/api/timeline/cues', {
+      method: 'POST',
+      token: tokenA,
+      body: JSON.stringify({ label: '', progressPct: 500 }),
+    });
+    expect(badCue.status).toBe(400);
+
+    const badAudit = await api('/api/governance/audit', {
+      method: 'POST',
+      token: tokenA,
+      body: JSON.stringify({ category: 'invalid_category' }),
+    });
+    expect(badAudit.status).toBe(400);
+
+    const badRenderJob = await api('/api/render-jobs', {
+      method: 'POST',
+      token: tokenA,
+      body: JSON.stringify({ progress: 999 }),
+    });
+    expect(badRenderJob.status).toBe(400);
+
+    const statsRes = await api('/api/monitoring/stats', { token: tokenA });
+    expect(statsRes.status).toBe(200);
+    expect(statsRes.data.status).toBe('ok');
+    expect(typeof statsRes.data.uptimeSec).toBe('number');
+    expect(statsRes.data.memory.rssBytes).toBeGreaterThan(0);
+    expect(statsRes.data.memory.heapUsedMb).toBeGreaterThan(0);
+    expect(statsRes.data.connections.enginePool.maxWorkers).toBe(16);
+    expect(statsRes.data.requests.totalApiRequests).toBeGreaterThan(0);
+    expect(statsRes.data.errors.recent4xxCount).toBeGreaterThanOrEqual(3);
+    expect(Array.isArray(statsRes.data.errors.recentErrors)).toBe(true);
+    expect(JSON.stringify(statsRes.data)).not.toContain('passwordHash');
+    expect(JSON.stringify(statsRes.data)).not.toContain(tokenA);
+  });
+
+  it('supports chunked audio uploads, lossless reassembly, replacement, and rejects invalid/cross-user chunk access', async () => {
+    // 1. Rejects files exceeding 250 MB limit cleanly with 413
+    const oversizedInit = await api('/api/media/upload-session/init', {
+      method: 'POST',
+      token: tokenA,
+      body: JSON.stringify({
+        filename: 'Massive_Orchestra_Master.wav',
+        mimeType: 'audio/wav',
+        sizeBytes: 260 * 1024 * 1024,
+        totalChunks: 130,
+      }),
+    });
+    expect(oversizedInit.status).toBe(413);
+    expect(oversizedInit.data.code).toBe('FILE_TOO_LARGE');
+
+    // 2. Initialize a 3-chunk upload session for an audio master track
+    const chunk0 = Buffer.from('RIFF_PART0_HEADER_DATA_001');
+    const chunk1 = Buffer.from('WAVE_PART1_AUDIO_FRAMES_002');
+    const chunk2 = Buffer.from('DATA_PART2_OUTRO_TAILS_003');
+    const fullBuffer = Buffer.concat([chunk0, chunk1, chunk2]);
+
+    const initRes = await api('/api/media/upload-session/init', {
+      method: 'POST',
+      token: tokenA,
+      body: JSON.stringify({
+        filename: 'Chunked_Symphony_Stem.flac',
+        mimeType: 'audio/flac',
+        sizeBytes: fullBuffer.length,
+        totalChunks: 3,
+        durationOrRes: '05:12',
+      }),
+    });
+    expect(initRes.status).toBe(201);
+    const { uploadId } = initRes.data;
+    expect(uploadId).toMatch(/^upl-/);
+
+    // 3. Cross-user protection: User B cannot push chunks or complete User A's session
+    const crossChunk = await fetch(`${baseUrl}/api/media/upload-chunk/${uploadId}?index=0`, {
+      method: 'PUT',
+      headers: {
+        Authorization: `Bearer ${tokenB}`,
+        'Content-Type': 'application/octet-stream',
+      },
+      body: chunk0,
+    });
+    expect(crossChunk.status).toBe(403);
+
+    // 4. Upload chunks out-of-order / normal and test incomplete rejection before final chunk
+    const put0 = await fetch(`${baseUrl}/api/media/upload-chunk/${uploadId}?index=0`, {
+      method: 'PUT',
+      headers: {
+        Authorization: `Bearer ${tokenA}`,
+        'Content-Type': 'application/octet-stream',
+      },
+      body: chunk0,
+    });
+    expect(put0.status).toBe(200);
+
+    const put2 = await fetch(`${baseUrl}/api/media/upload-chunk/${uploadId}?index=2`, {
+      method: 'PUT',
+      headers: {
+        Authorization: `Bearer ${tokenA}`,
+        'Content-Type': 'application/octet-stream',
+      },
+      body: chunk2,
+    });
+    expect(put2.status).toBe(200);
+
+    const incompleteComplete = await api(`/api/media/upload-session/${uploadId}/complete`, {
+      method: 'POST',
+      token: tokenA,
+      body: JSON.stringify({ durationOrRes: '05:12' }),
+    });
+    expect(incompleteComplete.status).toBe(400);
+    expect(incompleteComplete.data.code).toBe('UPLOAD_INCOMPLETE');
+
+    const put1 = await fetch(`${baseUrl}/api/media/upload-chunk/${uploadId}?index=1`, {
+      method: 'PUT',
+      headers: {
+        Authorization: `Bearer ${tokenA}`,
+        'Content-Type': 'application/octet-stream',
+      },
+      body: chunk1,
+    });
+    expect(put1.status).toBe(200);
+
+    // 5. Complete assembly and verify streamed bytes match original buffer byte-for-byte
+    const completeRes = await api(`/api/media/upload-session/${uploadId}/complete`, {
+      method: 'POST',
+      token: tokenA,
+      body: JSON.stringify({ durationOrRes: '05:12' }),
+    });
+    expect(completeRes.status).toBe(201);
+    expect(completeRes.data.asset.name).toBe('Chunked_Symphony_Stem.flac');
+    expect(completeRes.data.asset.category).toBe('Audio Stems');
+    expect(completeRes.data.asset.durationOrRes).toBe('05:12');
+    expect(completeRes.data.asset.fileSizeBytes).toBe(fullBuffer.length);
+
+    const assembledAssetId = completeRes.data.asset.id;
+    const streamRes = await fetch(`${baseUrl}/api/media/${assembledAssetId}/file`, {
+      headers: { Authorization: `Bearer ${tokenA}` },
+    });
+    expect(streamRes.status).toBe(200);
+    const streamedBuf = Buffer.from(await streamRes.arrayBuffer());
+    expect(streamedBuf.equals(fullBuffer)).toBe(true);
+
+    // 6. Chunked replacement updates existing asset cleanly
+    const replacePartA = Buffer.from('REPLACED_AUDIO_CHUNK_A_');
+    const replacePartB = Buffer.from('REPLACED_AUDIO_CHUNK_B');
+    const replaceFull = Buffer.concat([replacePartA, replacePartB]);
+
+    const replaceInit = await api('/api/media/upload-session/init', {
+      method: 'POST',
+      token: tokenA,
+      body: JSON.stringify({
+        filename: 'Chunked_Symphony_v2.wav',
+        mimeType: 'audio/wav',
+        sizeBytes: replaceFull.length,
+        totalChunks: 2,
+        replaceAssetId: assembledAssetId,
+      }),
+    });
+    expect(replaceInit.status).toBe(201);
+
+    await fetch(`${baseUrl}/api/media/upload-chunk/${replaceInit.data.uploadId}?index=0`, {
+      method: 'PUT',
+      headers: { Authorization: `Bearer ${tokenA}`, 'Content-Type': 'application/octet-stream' },
+      body: replacePartA,
+    });
+    await fetch(`${baseUrl}/api/media/upload-chunk/${replaceInit.data.uploadId}?index=1`, {
+      method: 'PUT',
+      headers: { Authorization: `Bearer ${tokenA}`, 'Content-Type': 'application/octet-stream' },
+      body: replacePartB,
+    });
+
+    const replaceComplete = await api(
+      `/api/media/upload-session/${replaceInit.data.uploadId}/complete`,
+      {
+        method: 'POST',
+        token: tokenA,
+        body: JSON.stringify({ durationOrRes: '05:15' }),
+      }
+    );
+    expect(replaceComplete.status).toBe(200);
+    expect(replaceComplete.data.asset.id).toBe(assembledAssetId);
+    expect(replaceComplete.data.asset.name).toBe('Chunked_Symphony_v2.wav');
+    expect(replaceComplete.data.asset.fileSizeBytes).toBe(replaceFull.length);
+
+    const replacedStream = await fetch(`${baseUrl}/api/media/${assembledAssetId}/file`, {
+      headers: { Authorization: `Bearer ${tokenA}` },
+    });
+    expect(Buffer.from(await replacedStream.arrayBuffer()).equals(replaceFull)).toBe(true);
+  });
+
+  it('triggers AI analysis on uploaded media assets to generate and persist tags & colorSpace, enforcing auth and key errors', async () => {
+    // 1. Upload a new media asset as User A
+    const uploadRes = await fetch(`${baseUrl}/api/media/upload`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${tokenA}`,
+        'Content-Type': 'image/png',
+        'X-File-Name': 'Cyber_Rain_Keyframe.png',
+        'X-Project-Id': createdProjectId,
+      },
+      body: Buffer.from('FAKE_PNG_BINARY_FOR_METADATA_TEST'),
+    });
+    expect(uploadRes.status).toBe(201);
+    const { asset } = await uploadRes.json();
+
+    // 2. Auth, ownership, and missing-asset checks on live app (without GEMINI_API_KEY)
+    const unauth = await api(`/api/media/${asset.id}/analyze`, { method: 'POST' });
+    expect(unauth.status).toBe(401);
+
+    const crossUser = await api(`/api/media/${asset.id}/analyze`, {
+      method: 'POST',
+      token: tokenB,
+    });
+    expect(crossUser.status).toBe(403);
+
+    const notFound = await api('/api/media/asset-does-not-exist/analyze', {
+      method: 'POST',
+      token: tokenA,
+    });
+    expect(notFound.status).toBe(404);
+
+    // 3. When GEMINI_API_KEY is absent, propagates 500 AI_KEY_MISSING (never fabricates output)
+    const prevKey = process.env.GEMINI_API_KEY;
+    delete process.env.GEMINI_API_KEY;
+    try {
+      const noKeyRes = await api(`/api/media/${asset.id}/analyze`, {
+        method: 'POST',
+        token: tokenA,
+      });
+      expect(noKeyRes.status).toBe(500);
+      expect(noKeyRes.data.code).toBe('AI_KEY_MISSING');
+    } finally {
+      if (prevKey !== undefined) {
+        process.env.GEMINI_API_KEY = prevKey;
+      }
+    }
+
+    // 4. Test full AI analysis execution, DB persistence, caching, and force refresh
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+    let analyzerCallCount = 0;
+    const aiApp = createApiApp({
+      analyzeMediaWithAi: async (ctx) => {
+        analyzerCallCount += 1;
+        expect(ctx.asset.id).toBe(asset.id);
+        expect(ctx.mimeType).toBe('image/png');
+        return {
+          tags: ['cyberpunk', 'neon cyan', 'rain reflection', `pass-${analyzerCallCount}`],
+          colorSpace: 'ACEScct 16-bit HDR',
+          summary: 'High-contrast cyan neon frame calibrated for ACEScct HDR compositing.',
+          analyzedAt: '2026-12-02T14:10:00.000Z',
+        };
+      },
+    });
+    await new Promise<void>((resolve) => {
+      server = aiApp.listen(0, '127.0.0.1', () => {
+        const addr = server.address();
+        if (addr && typeof addr === 'object') {
+          baseUrl = `http://127.0.0.1:${addr.port}`;
+        }
+        resolve();
+      });
+    });
+
+    const analyzeRes = await api(`/api/media/${asset.id}/analyze`, {
+      method: 'POST',
+      token: tokenA,
+      body: JSON.stringify({ locale: 'en' }),
+    });
+    expect(analyzeRes.status).toBe(200);
+    expect(analyzeRes.data.cached).toBe(false);
+    expect(analyzeRes.data.asset.colorSpace).toBe('ACEScct 16-bit HDR');
+    expect(analyzeRes.data.asset.tags).toEqual([
+      'cyberpunk',
+      'neon cyan',
+      'rain reflection',
+      'pass-1',
+    ]);
+    expect(analyzeRes.data.asset.aiAnalyzedAt).toBe('2026-12-02T14:10:00.000Z');
+    expect(analyzerCallCount).toBe(1);
+
+    // Cached repeat call skips re-running Gemini
+    const cachedRes = await api(`/api/media/${asset.id}/analyze`, {
+      method: 'POST',
+      token: tokenA,
+    });
+    expect(cachedRes.status).toBe(200);
+    expect(cachedRes.data.cached).toBe(true);
+    expect(analyzerCallCount).toBe(1);
+
+    // Force refresh re-runs analyzer
+    const forceRes = await api(`/api/media/${asset.id}/analyze`, {
+      method: 'POST',
+      token: tokenA,
+      body: JSON.stringify({ force: true }),
+    });
+    expect(forceRes.status).toBe(200);
+    expect(forceRes.data.cached).toBe(false);
+    expect(forceRes.data.asset.tags).toContain('pass-2');
+    expect(analyzerCallCount).toBe(2);
+
+    // Persisted in project media listing
+    const mediaList = await api(`/api/projects/${createdProjectId}/media`, { token: tokenA });
+    expect(mediaList.status).toBe(200);
+    const persisted = mediaList.data.mediaAssets.find((m: any) => m.id === asset.id);
+    expect(persisted.colorSpace).toBe('ACEScct 16-bit HDR');
+    expect(persisted.tags).toContain('pass-2');
+  });
 });
+
+

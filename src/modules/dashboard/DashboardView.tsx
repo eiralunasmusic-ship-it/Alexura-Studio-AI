@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { StudioImage } from '../../components/StudioImage';
 import { Button } from '../../components/buttons/Button';
 import { StatCard } from '../../components/cards/StatCard';
+import { EmptyState } from '../../components/feedback/EmptyState';
 import { PageHeader } from '../../components/layout/PageHeader';
 import { STUDIO_IMAGES } from '../../data/studioMockData';
 import { useStudio } from '../../hooks/useStudio';
@@ -35,32 +36,65 @@ export function DashboardView() {
   } = useStudio();
 
   const [audioPlaying, setAudioPlaying] = useState(false);
+  const [feedStep, setFeedStep] = useState(0);
+  const audioCtxRef = useRef<AudioContext | null>(null);
+
+  useEffect(() => {
+    if (!audioPlaying) return;
+    const intervalMs = Math.max(180, Math.round(60000 / Math.max(60, activeProject.bpm || 128) / 2));
+    const timer = window.setInterval(() => {
+      setFeedStep((s) => (s + 1) % 30);
+      try {
+        const AudioCtx =
+          window.AudioContext ||
+          (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+        if (!AudioCtx) return;
+        if (!audioCtxRef.current || audioCtxRef.current.state === 'closed') {
+          audioCtxRef.current = new AudioCtx();
+        }
+        const ctx = audioCtxRef.current;
+        if (ctx.state === 'suspended') {
+          void ctx.resume();
+        }
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(110 + ((feedStep % 4) * 55), ctx.currentTime);
+        gain.gain.setValueAtTime(0.015, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.08);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.09);
+      } catch {
+        // Ignore Web Audio restrictions in headless/test environments
+      }
+    }, intervalMs);
+    return () => window.clearInterval(timer);
+  }, [audioPlaying, activeProject.bpm, feedStep]);
+
+  useEffect(() => {
+    return () => {
+      if (audioCtxRef.current && audioCtxRef.current.state !== 'closed') {
+        audioCtxRef.current.close().catch(() => {});
+      }
+    };
+  }, []);
 
   const nonArchivedProjects = projects.filter((p) => p.status !== 'Archived');
   const storagePct = formatStorageUsagePercent(
     workspace.storageLimitGb,
     workspace.storageUsedGb
   );
-  const recentCards = [
-    {
-      project: nonArchivedProjects[0] || projects[0],
-      image: STUDIO_IMAGES.dashNeonHorizon,
-    },
-    {
-      project:
-        nonArchivedProjects.find((p) => p.id === 'proj-subterfuge-teaser') ||
-        nonArchivedProjects[1] ||
-        projects[1],
-      image: STUDIO_IMAGES.dashSubterfuge,
-    },
-    {
-      project:
-        nonArchivedProjects.find((p) => p.id === 'proj-midnight-mirage') ||
-        nonArchivedProjects[2] ||
-        projects[2],
-      image: STUDIO_IMAGES.dashEchoesVoid,
-    },
-  ].filter((c) => Boolean(c.project));
+  const thumbnailMap: Record<string, string> = {
+    'proj-neon-horizon': STUDIO_IMAGES.dashNeonHorizon,
+    'proj-subterfuge-teaser': STUDIO_IMAGES.dashSubterfuge,
+    'proj-midnight-mirage': STUDIO_IMAGES.dashEchoesVoid,
+  };
+  const recentCards = nonArchivedProjects.slice(0, 3).map((project) => ({
+    project,
+    image: thumbnailMap[project.id] || project.thumbnail || STUDIO_IMAGES.dashNeonHorizon,
+  }));
 
   const activeRenderCount = renderJobs.filter((j) => j.status === 'Rendering').length;
 
@@ -92,7 +126,7 @@ export function DashboardView() {
       title: t.dashboard.workflowCards.mediaIngestTitle,
       subtitle: t.dashboard.workflowCards.mediaIngestDesc,
       icon: 'perm_media',
-      tag: '50 MB',
+      tag: '250 MB',
       target: 'media',
       tone: 'text-primary',
     },
@@ -250,6 +284,15 @@ export function DashboardView() {
           </button>
         </div>
 
+        {recentCards.length === 0 ? (
+          <EmptyState
+            icon="movie_edit"
+            title={t.library.emptyTitle}
+            description={t.library.emptyBody}
+            actionLabel={t.dashboard.newProject}
+            onAction={() => setScreen('new-project')}
+          />
+        ) : (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
           {recentCards.map(({ project, image }) => (
             <article
@@ -338,6 +381,7 @@ export function DashboardView() {
             </article>
           ))}
         </div>
+        )}
       </section>
 
       {/* Bottom Split: Acoustic Master Feed + Render Pipeline Queue */}
@@ -369,20 +413,27 @@ export function DashboardView() {
               {[
                 30, 52, 74, 86, 48, 66, 94, 78, 56, 40, 84, 92, 62, 50, 72, 88, 96, 60,
                 44, 78, 86, 54, 68, 90, 72, 46, 64, 82, 58, 36,
-              ].map((h, idx) => (
+              ].map((h, idx) => {
+                const animatedH = audioPlaying
+                  ? Math.max(18, Math.min(98, h + (((idx + feedStep) % 5) - 2) * 9))
+                  : h;
+                return (
                 <div
                   key={idx}
                   className={cn(
-                    'flex-1 rounded-sm transition-all',
-                    audioPlaying && idx % 3 === 0
+                    'flex-1 rounded-sm transition-all duration-150',
+                    audioPlaying && idx === feedStep
                       ? 'bg-tertiary'
-                      : idx < 18
+                      : audioPlaying && idx < feedStep
                         ? 'bg-primary'
-                        : 'bg-surface-container-highest'
+                        : !audioPlaying && idx < 18
+                          ? 'bg-primary'
+                          : 'bg-surface-container-highest'
                   )}
-                  style={{ height: `${h}%` }}
+                  style={{ height: `${animatedH}%` }}
                 />
-              ))}
+                );
+              })}
             </div>
           </div>
 
@@ -470,13 +521,39 @@ export function DashboardView() {
                       {job.status === 'Completed' ? (
                         <button
                           type="button"
-                          onClick={() =>
+                          onClick={() => {
+                            try {
+                              const manifest = JSON.stringify(
+                                {
+                                  id: job.id,
+                                  projectTitle: job.projectTitle,
+                                  sequence: job.sequence,
+                                  codec: job.codec,
+                                  fpsSpeed: job.fpsSpeed,
+                                  status: job.status,
+                                  exportedAt: new Date().toISOString(),
+                                },
+                                null,
+                                2
+                              );
+                              const blob = new Blob([manifest], { type: 'application/json' });
+                              const url = URL.createObjectURL(blob);
+                              const a = document.createElement('a');
+                              a.href = url;
+                              a.download = `${job.projectTitle.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-render-manifest.json`;
+                              document.body.appendChild(a);
+                              a.click();
+                              a.remove();
+                              URL.revokeObjectURL(url);
+                            } catch {
+                              // ignore in non-DOM test environments
+                            }
                             pushToast(
                               t.renderModal.saveToastTitle,
                               `${job.projectTitle} (${job.codec})`,
                               'success'
-                            )
-                          }
+                            );
+                          }}
                           className="p-1.5 rounded-lg bg-tertiary/15 text-tertiary hover:bg-tertiary/25 cursor-pointer"
                           aria-label={t.common.exportAction}
                         >

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Button } from '../../components/buttons/Button';
 import { ErrorState } from '../../components/feedback/ErrorState';
 import { SelectField, TextAreaField, TextField } from '../../components/forms/FormField';
@@ -6,7 +6,13 @@ import { en } from '../../i18n/en';
 import { formatMessage, LANGUAGE_LABELS, normalizeLocale } from '../../i18n/translations';
 import type { TranslationBundle } from '../../i18n/types';
 import type { CreateProjectDTO } from '../../repositories/types';
-import { validateMediaFile } from '../../schemas/media.schema';
+import {
+  AUDIO_FILE_INPUT_ACCEPT,
+  extractFileExtension,
+  MAX_AUDIO_FILE_BYTES,
+  probeAudioDurationLabel,
+  validateMediaFile,
+} from '../../schemas/media.schema';
 import {
   SUPPORTED_FPS_OPTIONS,
   validateCreateProjectInput,
@@ -47,6 +53,8 @@ export interface ProjectWizardProps {
   labels: TranslationBundle['wizard'];
   creativeLanguages?: TranslationBundle['creativeLanguages'];
   validationMessages?: TranslationBundle['validation'];
+  validationErrorTitle?: string;
+  dismissErrorAria?: string;
   onUploadAudio: (
     file: File,
     onProgress: (pct: number) => void
@@ -62,6 +70,8 @@ export function ProjectWizard({
   labels,
   creativeLanguages = en.creativeLanguages,
   validationMessages = en.validation,
+  validationErrorTitle = en.media.validationErrorTitle,
+  dismissErrorAria = en.feedback.dismissErrorAria,
   onUploadAudio,
   resolveMediaUrl,
   onCreateProject,
@@ -83,6 +93,9 @@ export function ProjectWizard({
     duration: string;
     assetId?: string;
     storageUrl?: string;
+    codec?: string;
+    sizeLabel?: string;
+    isCustomUpload?: boolean;
   }>(PRESET_STEMS[0]);
   const [paradigm, setParadigm] = useState<StudioProject['paradigm']>('Music Video');
   const [aspectRatio, setAspectRatio] = useState('2.39:1');
@@ -92,10 +105,25 @@ export function ProjectWizard({
   const [uploadingAudio, setUploadingAudio] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [isDraggingAudio, setIsDraggingAudio] = useState(false);
+  const [localAudioPreviewUrl, setLocalAudioPreviewUrl] = useState<string | null>(null);
+  const localPreviewUrlRef = useRef<string | null>(null);
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
 
   const computedSlug = customSlug || slugifyTitle(title);
+
+  useEffect(() => {
+    return () => {
+      if (localPreviewUrlRef.current && typeof URL !== 'undefined') {
+        try {
+          URL.revokeObjectURL(localPreviewUrlRef.current);
+        } catch {
+          // ignore cleanup failure
+        }
+      }
+    };
+  }, []);
 
   const paradigms: {
     id: StudioProject['paradigm'];
@@ -135,36 +163,96 @@ export function ProjectWizard({
     return labels.aspectLabels[ar.key];
   };
 
-  const handleAudioFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    e.target.value = '';
+  const processAudioFile = async (file: File) => {
     setUploadError(null);
+    const ext = extractFileExtension(file.name);
 
     const validation = validateMediaFile(file, {
       audioOnly: true,
+      maxBytes: MAX_AUDIO_FILE_BYTES,
       messages: validationMessages,
     });
     if (!validation.valid) {
-      setUploadError(validation.error || validationMessages.mediaUnsupported);
+      setUploadError(
+        validation.error ||
+          formatMessage(validationMessages.mediaUnsupported, {
+            name: file.name,
+            ext: ext || 'none',
+          })
+      );
       return;
     }
 
     setUploadingAudio(true);
     setUploadProgress(5);
     try {
-      const uploaded = await onUploadAudio(file, (pct) => setUploadProgress(pct));
+      const [probedDuration, uploaded] = await Promise.all([
+        probeAudioDurationLabel(file).catch(() => null),
+        onUploadAudio(file, (pct) => setUploadProgress(pct)),
+      ]);
+
+      if (localPreviewUrlRef.current && typeof URL !== 'undefined') {
+        try {
+          URL.revokeObjectURL(localPreviewUrlRef.current);
+        } catch {
+          // ignore revoke failure
+        }
+        localPreviewUrlRef.current = null;
+      }
+
+      let previewUrl: string | null = null;
+      if (typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
+        try {
+          previewUrl = URL.createObjectURL(file);
+          localPreviewUrlRef.current = previewUrl;
+        } catch {
+          previewUrl = null;
+        }
+      }
+      setLocalAudioPreviewUrl(previewUrl);
+
+      const cleanDuration =
+        probedDuration ||
+        (uploaded.durationOrRes && /^\d{1,2}:\d{2}/.test(uploaded.durationOrRes)
+          ? uploaded.durationOrRes
+          : '03:48');
+
       setSelectedStem({
         name: uploaded.name,
         bpm: uploaded.bpm || 126,
-        duration: uploaded.durationOrRes,
+        duration: cleanDuration,
         assetId: uploaded.id,
         storageUrl: uploaded.storageUrl,
+        codec: uploaded.codec,
+        sizeLabel: uploaded.sizeLabel,
+        isCustomUpload: true,
       });
     } catch (err) {
-      setUploadError(err instanceof Error ? err.message : validationMessages.mediaUnsupported);
+      const fallbackMsg = formatMessage(validationMessages.mediaUnsupported, {
+        name: file.name,
+        ext: ext || 'audio',
+      });
+      setUploadError(err instanceof Error && err.message ? err.message : fallbackMsg);
     } finally {
       setUploadingAudio(false);
+    }
+  };
+
+  const handleAudioFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    e.target.value = '';
+    await processAudioFile(file);
+  };
+
+  const handleAudioDrop = (e: React.DragEvent<HTMLElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDraggingAudio(false);
+    if (uploadingAudio) return;
+    const file = e.dataTransfer.files?.[0];
+    if (file) {
+      void processAudioFile(file);
     }
   };
 
@@ -343,7 +431,20 @@ export function ProjectWizard({
       </section>
 
       {/* Section 2: Audio Upload */}
-      <section className="p-5 sm:p-6 rounded-2xl bg-surface-container-low border border-outline-variant/25 space-y-4">
+      <section
+        onDragOver={(e) => {
+          e.preventDefault();
+          if (!uploadingAudio) setIsDraggingAudio(true);
+        }}
+        onDragLeave={() => setIsDraggingAudio(false)}
+        onDrop={handleAudioDrop}
+        className={cn(
+          'p-5 sm:p-6 rounded-2xl border transition-colors space-y-4',
+          isDraggingAudio
+            ? 'bg-primary/5 border-primary'
+            : 'bg-surface-container-low border-outline-variant/25'
+        )}
+      >
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-outline-variant/20 pb-3">
           <div className="flex items-center gap-2">
             <span className="material-symbols-outlined text-tertiary text-[20px]" aria-hidden="true">
@@ -352,14 +453,20 @@ export function ProjectWizard({
             <h2 className="font-headline-sm text-on-surface">{labels.sectionAudio}</h2>
           </div>
 
-          <label className="px-3.5 py-2 rounded-xl bg-tertiary/15 hover:bg-tertiary/25 border border-tertiary/35 text-tertiary font-body-medium text-[12.5px] cursor-pointer flex items-center gap-1.5">
+          <label
+            className={cn(
+              'px-3.5 py-2 rounded-xl bg-tertiary/15 hover:bg-tertiary/25 border border-tertiary/35 text-tertiary font-body-medium text-[12.5px] flex items-center gap-1.5 transition-colors',
+              uploadingAudio ? 'opacity-60 cursor-wait' : 'cursor-pointer'
+            )}
+          >
             <span className="material-symbols-outlined text-[17px]" aria-hidden="true">
               upload_file
             </span>
             <span>{labels.uploadAudio}</span>
             <input
               type="file"
-              accept=".wav,.mp3,.flac,.aiff,.m4a,.ogg"
+              accept={AUDIO_FILE_INPUT_ACCEPT}
+              disabled={uploadingAudio}
               onChange={handleAudioFileUpload}
               className="hidden"
             />
@@ -385,20 +492,24 @@ export function ProjectWizard({
 
         {uploadError && (
           <ErrorState
-            title={validationMessages.mediaUnsupported}
+            title={validationErrorTitle}
             message={uploadError}
+            dismissAriaLabel={dismissErrorAria}
             onDismiss={() => setUploadError(null)}
           />
         )}
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           {PRESET_STEMS.map((stem) => {
-            const active = selectedStem.name === stem.name;
+            const active = !selectedStem.isCustomUpload && selectedStem.name === stem.name;
             return (
               <button
                 key={stem.name}
                 type="button"
-                onClick={() => setSelectedStem(stem)}
+                onClick={() => {
+                  setLocalAudioPreviewUrl(null);
+                  setSelectedStem(stem);
+                }}
                 className={cn(
                   'p-3.5 rounded-xl border text-left transition-all cursor-pointer min-w-0',
                   active
@@ -431,17 +542,38 @@ export function ProjectWizard({
                 />
               ))}
             </div>
-            <div className="font-label-code-sm text-[11px] text-on-surface-variant shrink-0">
-              {labels.audioUploadedBadge}:{' '}
-              <span className="text-primary">{selectedStem.name}</span> (
-              {formatNumber(selectedStem.bpm, activeUiLocale)} BPM)
+            <div className="flex flex-wrap items-center gap-3 shrink-0">
+              <div className="font-label-code-sm text-[11px] text-on-surface-variant">
+                {labels.audioUploadedBadge}:{' '}
+                <span className="text-primary font-medium">{selectedStem.name}</span>
+                {selectedStem.duration ? ` • ${selectedStem.duration}` : ''}
+                {selectedStem.sizeLabel ? ` • ${selectedStem.sizeLabel}` : ''}
+              </div>
+              <label className="inline-flex items-center gap-1.5 font-label-code-sm text-[11px] text-on-surface-variant">
+                <span>BPM</span>
+                <input
+                  type="number"
+                  min={20}
+                  max={300}
+                  value={selectedStem.bpm}
+                  aria-label={labels.tempoBpm}
+                  onChange={(e) => {
+                    const nextBpm = Number(e.target.value);
+                    setSelectedStem((prev) => ({
+                      ...prev,
+                      bpm: Number.isFinite(nextBpm) && nextBpm > 0 ? nextBpm : 120,
+                    }));
+                  }}
+                  className="w-16 px-2 py-1 rounded-lg bg-surface-container border border-outline-variant/30 text-on-surface text-right tabular-nums focus:outline-none focus:border-primary"
+                />
+              </label>
             </div>
           </div>
 
-          {selectedStem.storageUrl && (
+          {(localAudioPreviewUrl || selectedStem.storageUrl) && (
             <audio
               controls
-              src={resolveMediaUrl(selectedStem.storageUrl)}
+              src={localAudioPreviewUrl || resolveMediaUrl(selectedStem.storageUrl)}
               className="w-full h-8"
             />
           )}

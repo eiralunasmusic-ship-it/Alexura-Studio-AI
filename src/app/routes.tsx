@@ -1,3 +1,4 @@
+import { ErrorBoundary } from '../components/feedback/ErrorBoundary';
 import { useStudio } from '../hooks/useStudio';
 import { DashboardView } from '../modules/dashboard/DashboardView';
 import { MediaImportView } from '../modules/media-import/MediaImportView';
@@ -16,14 +17,22 @@ import { WelcomeAuthView } from '../views/WelcomeAuthView';
 import { AppShell } from './AppShell';
 
 export function StudioRouter() {
-  const { screen } = useStudio();
+  const { screen, setScreen, activeProjectId, t } = useStudio();
 
   if (screen === 'welcome') {
-    return <WelcomeAuthView />;
+    return (
+      <ErrorBoundary variant="fullscreen" resetKeys={[screen]} labels={t.errorBoundary}>
+        <WelcomeAuthView />
+      </ErrorBoundary>
+    );
   }
 
   if (screen === 'onboarding') {
-    return <OnboardingView />;
+    return (
+      <ErrorBoundary variant="fullscreen" resetKeys={[screen]} labels={t.errorBoundary}>
+        <OnboardingView />
+      </ErrorBoundary>
+    );
   }
 
   let content = <DashboardView />;
@@ -40,5 +49,16 @@ export function StudioRouter() {
   else if (screen === 'export-studio') content = <RenderExportView />;
   else content = <StudioEngineView engineId={screen} />;
 
-  return <AppShell>{content}</AppShell>;
+  return (
+    <AppShell>
+      <ErrorBoundary
+        variant="inline"
+        resetKeys={[screen, activeProjectId]}
+        labels={t.errorBoundary}
+        onReturnHome={screen !== 'dashboard' ? () => setScreen('dashboard') : undefined}
+      >
+        {content}
+      </ErrorBoundary>
+    </AppShell>
+  );
 }

@@ -137,7 +137,7 @@ export function ProjectCard({
             </span>
           </div>
 
-          <div className="relative shrink-0">
+          <div data-card-menu-root className="relative shrink-0">
             <button
               type="button"
               onClick={() => onToggleMenu(project.id)}

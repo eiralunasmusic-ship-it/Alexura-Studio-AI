@@ -19,6 +19,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     topUpCredits,
     signOut,
     setPreferencesOpen,
+    setShortcutsModalOpen,
     renderJobs,
     setRenderModalOpen,
     language,
@@ -120,6 +121,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           onMarkAllNotificationsRead={() => void markAllNotificationsRead()}
           onDismissNotification={(id) => void dismissNotification(id)}
           onOpenPreferences={() => setPreferencesOpen(true)}
+          onOpenShortcuts={() => setShortcutsModalOpen(true)}
           onSignOut={signOut}
         />
 

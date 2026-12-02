@@ -4,7 +4,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { createApiApp } from './server/app';
-import { logger } from './server/logger';
+import { logger, trackSocketClosed, trackSocketOpened } from './server/logger';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -30,8 +30,15 @@ async function startServer() {
     }
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
+  const httpServer = app.listen(PORT, '0.0.0.0', () => {
     logger.info('server.started', { port: PORT, env: process.env.NODE_ENV || 'development' });
+  });
+
+  httpServer.on('connection', (socket) => {
+    trackSocketOpened();
+    socket.once('close', () => {
+      trackSocketClosed();
+    });
   });
 }
 

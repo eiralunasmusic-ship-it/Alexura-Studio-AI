@@ -6,7 +6,7 @@ import { STUDIO_IMAGES } from '../data/studioMockData';
 import { formatMessage } from '../i18n/translations';
 import { formatNumber } from '../utils/format';
 
-const CLIPS = [
+const INITIAL_CLIPS = [
   {
     id: 'clip-intro',
     label: 'Intro [00:00-00:32]',
@@ -37,20 +37,13 @@ const CLIPS = [
 ];
 
 const SYLLABLES = ['Run-ning', 'through', 'the', 'e-lec-tric', 'night...'];
-const SPEEDS = ['1.0x', '0.5x', '1.5x', '2.0x'];
+const SPEEDS = [
+  { label: '1.0x', value: 1.0 },
+  { label: '0.5x', value: 0.5 },
+  { label: '1.5x', value: 1.5 },
+  { label: '2.0x', value: 2.0 },
+];
 const LUTS = ['Obsidian', 'CyanNoir', 'ACES PQ', 'Kodak 2383'];
-
-function formatTimecode(pct: number) {
-  const totalSec = Math.round((pct / 100) * 225);
-  const mins = Math.floor(totalSec / 60)
-    .toString()
-    .padStart(2, '0');
-  const secs = (totalSec % 60).toString().padStart(2, '0');
-  const frames = Math.floor(((pct * 225) % 1) * 24)
-    .toString()
-    .padStart(2, '0');
-  return `00:${mins}:${secs}:${frames}`;
-}
 
 export function TimelineEditorView() {
   const {
@@ -60,35 +53,144 @@ export function TimelineEditorView() {
     pushToast,
     t,
     language,
+    timelineCues,
+    transportPlaying: isPlaying,
+    toggleTransportPlay,
+    transportLoop: loopEnabled,
+    toggleTransportLoop,
+    transportPlayheadPct: playheadPct,
+    setTransportPlayheadPct: setPlayheadPct,
+    transportSpeed,
+    setTransportSpeed,
+    activeTimecode,
+    stepTransportFrames,
+    jumpTransportToStart,
+    jumpTransportToEnd,
+    createTimelineMarkerAtPlayhead,
   } = useStudio();
 
-  const [isPlaying, setIsPlaying] = useState(false);
   const [snapEnabled, setSnapEnabled] = useState(true);
-  const [loopEnabled, setLoopEnabled] = useState(true);
-  const [playheadPct, setPlayheadPct] = useState(37.4);
+  const [clips, setClips] = useState(INITIAL_CLIPS);
   const [selectedClipId, setSelectedClipId] = useState('clip-chorus');
   const [activeSyllableIdx, setActiveSyllableIdx] = useState(3);
   const [promptInput, setPromptInput] = useState(
     'Animate camera dolly zoom through neon mist on drop...'
   );
-  const [speedIdx, setSpeedIdx] = useState(0);
   const [lutIdx, setLutIdx] = useState(0);
   const [duckingOn, setDuckingOn] = useState(false);
 
-  const selectedClip = CLIPS.find((c) => c.id === selectedClipId) || CLIPS[2];
+  const selectedClip = clips.find((c) => c.id === selectedClipId) || clips[0];
+  const speedIdx = Math.max(
+    0,
+    SPEEDS.findIndex((s) => s.value === transportSpeed)
+  );
 
   useEffect(() => {
     if (!isPlaying) return;
-    const step = speedIdx === 1 ? 0.25 : speedIdx === 2 ? 0.65 : speedIdx === 3 ? 0.9 : 0.45;
-    const timer = window.setInterval(() => {
-      setPlayheadPct((p) => {
-        const next = p + step;
-        if (next >= 100) return loopEnabled ? 0 : 100;
-        return next;
-      });
-    }, 100);
-    return () => window.clearInterval(timer);
-  }, [isPlaying, loopEnabled, speedIdx]);
+    const idx = Math.min(
+      SYLLABLES.length - 1,
+      Math.max(0, Math.floor((playheadPct / 100) * SYLLABLES.length))
+    );
+    setActiveSyllableIdx(idx);
+  }, [isPlaying, playheadPct]);
+
+  const normalizeClipWidths = (items: typeof INITIAL_CLIPS) => {
+    const sum = items.reduce((acc, item) => acc + item.widthPct, 0) || 100;
+    let cursor = 0;
+    return items.map((item, idx) => {
+      const widthPct =
+        idx === items.length - 1
+          ? Math.max(8, Number((100 - cursor).toFixed(1)))
+          : Math.max(8, Number(((item.widthPct / sum) * 100).toFixed(1)));
+      const startNorm = Number(((cursor + widthPct / 2) / 100).toFixed(3));
+      cursor += widthPct;
+      return { ...item, widthPct, startNorm };
+    });
+  };
+
+  const handleSplitClip = () => {
+    const idx = clips.findIndex((c) => c.id === selectedClip.id);
+    if (idx === -1) return;
+    if (selectedClip.widthPct >= 14) {
+      const firstWidth = Number((selectedClip.widthPct / 2).toFixed(1));
+      const secondWidth = Number((selectedClip.widthPct - firstWidth).toFixed(1));
+      const splitId = `${selectedClip.id}-b-${Date.now().toString(36).slice(-4)}`;
+      const firstHalf = {
+        ...selectedClip,
+        label: `${selectedClip.label} (A)`,
+        widthPct: firstWidth,
+      };
+      const secondHalf = {
+        ...selectedClip,
+        id: splitId,
+        label: `${selectedClip.label} (B)`,
+        title: `${selectedClip.title} (B)`,
+        widthPct: secondWidth,
+      };
+      setClips((prev) =>
+        normalizeClipWidths([
+          ...prev.slice(0, idx),
+          firstHalf,
+          secondHalf,
+          ...prev.slice(idx + 1),
+        ])
+      );
+      setSelectedClipId(splitId);
+    }
+    pushToast(
+      t.timeline.splitToastTitle,
+      formatMessage(t.timeline.splitToastSub, {
+        timecode: activeTimecode,
+        clip: selectedClip.label,
+      }),
+      'info'
+    );
+  };
+
+  const handleTrimClip = () => {
+    setClips((prev) =>
+      normalizeClipWidths(
+        prev.map((c) =>
+          c.id === selectedClip.id ? { ...c, widthPct: Math.max(12, c.widthPct - 4) } : c
+        )
+      )
+    );
+    pushToast(
+      t.timeline.trimToastTitle,
+      formatMessage(t.timeline.trimToastSub, {
+        bpm: formatNumber(activeProject.bpm, language),
+      }),
+      'info'
+    );
+  };
+
+  const handleExtendClip = () => {
+    setClips((prev) =>
+      normalizeClipWidths(
+        prev.map((c) =>
+          c.id === selectedClip.id ? { ...c, widthPct: c.widthPct + 8 } : c
+        )
+      )
+    );
+    pushToast(
+      t.timeline.extendToastTitle,
+      formatMessage(t.timeline.extendToastSub, { title: selectedClip.title }),
+      'success'
+    );
+  };
+
+  const handleRegenClip = () => {
+    setClips((prev) =>
+      prev.map((c) =>
+        c.id === selectedClip.id ? { ...c, prompt: promptInput } : c
+      )
+    );
+    pushToast(
+      t.timeline.regenToastTitle,
+      formatMessage(t.timeline.regenToastSub, { title: selectedClip.title }),
+      'success'
+    );
+  };
 
   const vuL = isPlaying ? Math.min(92, 64 + Math.round(Math.sin(playheadPct * 0.8) * 18)) : 70;
   const vuR = isPlaying ? Math.min(90, 61 + Math.round(Math.cos(playheadPct * 0.8) * 17)) : 66;
@@ -131,11 +233,40 @@ export function TimelineEditorView() {
         <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
           <div className="flex items-baseline gap-2 font-label-code-lg">
             <span className="text-primary font-semibold tracking-tight tabular-nums">
-              {formatTimecode(playheadPct)}
+              {activeTimecode}
             </span>
-            <span className="text-outline-variant font-label-code-sm">/ 00:03:45:00</span>
+            <span className="text-outline-variant font-label-code-sm">
+              / {activeProject.duration}
+            </span>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => stepTransportFrames(-1)}
+              title={t.timeline.stepBackFrameTitle}
+              aria-label={t.timeline.stepBackFrameTitle}
+              className="h-7 px-2 rounded bg-surface-container hover:bg-surface-container-high border border-outline-variant/25 font-label-code-sm text-[11px] text-on-surface cursor-pointer"
+            >
+              -1F
+            </button>
+            <button
+              type="button"
+              onClick={() => stepTransportFrames(1)}
+              title={t.timeline.stepForwardFrameTitle}
+              aria-label={t.timeline.stepForwardFrameTitle}
+              className="h-7 px-2 rounded bg-surface-container hover:bg-surface-container-high border border-outline-variant/25 font-label-code-sm text-[11px] text-on-surface cursor-pointer"
+            >
+              +1F
+            </button>
+            <button
+              type="button"
+              onClick={() => createTimelineMarkerAtPlayhead()}
+              title={t.shortcuts.actions['timeline-addMarker'].desc}
+              className="h-7 px-2.5 rounded bg-tertiary/15 hover:bg-tertiary/25 text-tertiary border border-tertiary/30 font-label-caps flex items-center gap-1 cursor-pointer"
+            >
+              <span className="material-symbols-outlined text-[13px]">bookmark_add</span>
+              <span>{t.timeline.addMarkerBtn}</span>
+            </button>
             <button
               type="button"
               onClick={() => {
@@ -157,7 +288,7 @@ export function TimelineEditorView() {
             </button>
             <button
               type="button"
-              onClick={() => setLoopEnabled((l) => !l)}
+              onClick={toggleTransportLoop}
               className={`h-7 px-2.5 rounded font-label-caps flex items-center gap-1 transition-all cursor-pointer ${
                 loopEnabled
                   ? 'bg-secondary-container text-on-secondary-container border border-secondary/30'
@@ -237,21 +368,25 @@ export function TimelineEditorView() {
             <div className="absolute bottom-2.5 inset-x-0 flex items-center justify-center gap-3 z-10">
               <button
                 type="button"
-                onClick={() => setPlayheadPct((p) => Math.max(0, p - 10))}
+                onClick={() => stepTransportFrames(-10)}
+                title={t.shortcuts.actions['transport-stepBackwardLarge'].title}
+                aria-label={t.shortcuts.actions['transport-stepBackwardLarge'].title}
                 className="w-8 h-8 rounded-full bg-surface-container-high/90 backdrop-blur-md text-on-surface flex items-center justify-center hover:bg-surface-bright active:scale-90 transition-all shadow-md cursor-pointer"
               >
                 <span className="material-symbols-outlined text-[16px]">fast_rewind</span>
               </button>
               <button
                 type="button"
-                onClick={() => setPlayheadPct(0)}
+                onClick={jumpTransportToStart}
+                title={t.shortcuts.actions['transport-jumpStart'].title}
+                aria-label={t.shortcuts.actions['transport-jumpStart'].title}
                 className="w-8 h-8 rounded-full bg-surface-container-high/90 backdrop-blur-md text-secondary flex items-center justify-center hover:bg-surface-bright active:scale-90 transition-all shadow-md cursor-pointer"
               >
                 <span className="material-symbols-outlined text-[16px]">skip_previous</span>
               </button>
               <button
                 type="button"
-                onClick={() => setIsPlaying((p) => !p)}
+                onClick={toggleTransportPlay}
                 className={`w-10 h-10 rounded-full flex items-center justify-center active:scale-95 transition-all cursor-pointer ${
                   isPlaying
                     ? 'bg-tertiary-container text-on-tertiary-container shadow-[0_0_18px_rgba(100,220,171,0.45)]'
@@ -268,14 +403,18 @@ export function TimelineEditorView() {
               </button>
               <button
                 type="button"
-                onClick={() => setPlayheadPct(100)}
+                onClick={jumpTransportToEnd}
+                title={t.shortcuts.actions['transport-jumpEnd'].title}
+                aria-label={t.shortcuts.actions['transport-jumpEnd'].title}
                 className="w-8 h-8 rounded-full bg-surface-container-high/90 backdrop-blur-md text-secondary flex items-center justify-center hover:bg-surface-bright active:scale-90 transition-all shadow-md cursor-pointer"
               >
                 <span className="material-symbols-outlined text-[16px]">skip_next</span>
               </button>
               <button
                 type="button"
-                onClick={() => setPlayheadPct((p) => Math.min(100, p + 10))}
+                onClick={() => stepTransportFrames(10)}
+                title={t.shortcuts.actions['transport-stepForwardLarge'].title}
+                aria-label={t.shortcuts.actions['transport-stepForwardLarge'].title}
                 className="w-8 h-8 rounded-full bg-surface-container-high/90 backdrop-blur-md text-on-surface flex items-center justify-center hover:bg-surface-bright active:scale-90 transition-all shadow-md cursor-pointer"
               >
                 <span className="material-symbols-outlined text-[16px]">fast_forward</span>
@@ -300,13 +439,7 @@ export function TimelineEditorView() {
               </div>
               <button
                 type="button"
-                onClick={() =>
-                  pushToast(
-                    t.timeline.regenToastTitle,
-                    formatMessage(t.timeline.regenToastSub, { title: selectedClip.title }),
-                    'success'
-                  )
-                }
+                onClick={handleRegenClip}
                 className="px-2.5 py-1.5 rounded bg-secondary-container text-on-secondary-container font-label-caps flex items-center gap-1 shrink-0 active:scale-95 transition-all cursor-pointer"
               >
                 <span className="material-symbols-outlined text-[13px]">refresh</span>
@@ -319,7 +452,7 @@ export function TimelineEditorView() {
         {/* Multi-Track Runway + Action Toolbar */}
         <div className="xl:col-span-7 space-y-3">
           <div className="w-full bg-surface-container-lowest rounded-2xl border border-outline-variant/25 flex flex-col overflow-hidden">
-            {/* Clickable Timecode Ruler Header */}
+            {/* Clickable Timecode Ruler Header + Timeline Markers */}
             <div
               onClick={(e) => {
                 const rect = e.currentTarget.getBoundingClientRect();
@@ -329,7 +462,7 @@ export function TimelineEditorView() {
                 );
                 setPlayheadPct(pct);
               }}
-              className="relative h-7 w-full bg-surface-container-high px-3 flex items-center justify-between font-label-code-sm text-outline select-none cursor-ew-resize"
+              className="relative h-8 w-full bg-surface-container-high px-3 flex items-center justify-between font-label-code-sm text-outline select-none cursor-ew-resize"
             >
               <span className="opacity-70">00:00</span>
               <span className="opacity-70">00:30</span>
@@ -345,6 +478,20 @@ export function TimelineEditorView() {
                   />
                 ))}
               </div>
+              {timelineCues.map((cue) => (
+                <button
+                  key={cue.id}
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setPlayheadPct(cue.positionPercent);
+                  }}
+                  style={{ left: `${cue.positionPercent}%` }}
+                  title={`${cue.label} (${cue.timecode})`}
+                  aria-label={`${t.timeline.markersRulerLabel}: ${cue.label} (${cue.timecode})`}
+                  className="absolute top-1 -translate-x-1/2 z-20 w-2.5 h-2.5 rotate-45 rounded-[1px] bg-tertiary border border-surface-container-lowest shadow-[0_0_6px_rgba(100,220,171,0.75)] hover:scale-125 transition-transform cursor-pointer"
+                />
+              ))}
             </div>
 
             {/* Track Runway Container */}
@@ -373,7 +520,7 @@ export function TimelineEditorView() {
                 </div>
 
                 <div className="w-full h-14 flex gap-1.5 rounded overflow-hidden">
-                  {CLIPS.map((clip) => {
+                  {clips.map((clip) => {
                     const active = clip.id === selectedClipId;
                     return (
                       <button
@@ -603,16 +750,7 @@ export function TimelineEditorView() {
             <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
               <button
                 type="button"
-                onClick={() =>
-                  pushToast(
-                    t.timeline.splitToastTitle,
-                    formatMessage(t.timeline.splitToastSub, {
-                      timecode: formatTimecode(playheadPct),
-                      clip: selectedClip.label,
-                    }),
-                    'info'
-                  )
-                }
+                onClick={handleSplitClip}
                 className="flex flex-col items-center justify-center p-2 rounded-lg bg-surface-container hover:bg-surface-container-high active:scale-95 text-on-surface transition-all cursor-pointer"
               >
                 <span className="material-symbols-outlined text-[18px]">content_cut</span>
@@ -622,15 +760,7 @@ export function TimelineEditorView() {
               </button>
               <button
                 type="button"
-                onClick={() =>
-                  pushToast(
-                    t.timeline.trimToastTitle,
-                    formatMessage(t.timeline.trimToastSub, {
-                      bpm: formatNumber(activeProject.bpm, language),
-                    }),
-                    'info'
-                  )
-                }
+                onClick={handleTrimClip}
                 className="flex flex-col items-center justify-center p-2 rounded-lg bg-surface-container hover:bg-surface-container-high active:scale-95 text-on-surface transition-all cursor-pointer"
               >
                 <span className="material-symbols-outlined text-[18px]">transform</span>
@@ -640,13 +770,7 @@ export function TimelineEditorView() {
               </button>
               <button
                 type="button"
-                onClick={() =>
-                  pushToast(
-                    t.timeline.extendToastTitle,
-                    formatMessage(t.timeline.extendToastSub, { title: selectedClip.title }),
-                    'success'
-                  )
-                }
+                onClick={handleExtendClip}
                 className="flex flex-col items-center justify-center p-2 rounded-lg bg-secondary-container hover:bg-secondary/30 active:scale-95 text-on-secondary-container transition-all shadow-[0_0_10px_rgba(77,48,161,0.4)] cursor-pointer"
               >
                 <span className="material-symbols-outlined text-[18px] text-secondary">
@@ -658,11 +782,14 @@ export function TimelineEditorView() {
               </button>
               <button
                 type="button"
-                onClick={() => setSpeedIdx((i) => (i + 1) % SPEEDS.length)}
+                onClick={() => {
+                  const next = SPEEDS[(speedIdx + 1) % SPEEDS.length];
+                  setTransportSpeed(next.value);
+                }}
                 className="flex flex-col items-center justify-center p-2 rounded-lg bg-surface-container hover:bg-surface-container-high active:scale-95 text-on-surface transition-all cursor-pointer"
               >
                 <span className="material-symbols-outlined text-[18px]">speed</span>
-                <span className="font-label-caps text-primary">{SPEEDS[speedIdx]}</span>
+                <span className="font-label-caps text-primary">{SPEEDS[speedIdx].label}</span>
               </button>
               <button
                 type="button"

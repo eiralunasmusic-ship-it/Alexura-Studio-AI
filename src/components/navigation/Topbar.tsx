@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useKeyboardShortcut } from '../../hooks/useKeyboardShortcut';
 import { formatMessage, type TranslationBundle } from '../../i18n/translations';
 import type {
@@ -38,6 +38,7 @@ export interface TopbarProps {
   onMarkAllNotificationsRead: () => void;
   onDismissNotification: (id: string) => void;
   onOpenPreferences: () => void;
+  onOpenShortcuts?: () => void;
   onSignOut: () => void;
 }
 
@@ -63,6 +64,7 @@ export function Topbar({
   onMarkAllNotificationsRead,
   onDismissNotification,
   onOpenPreferences,
+  onOpenShortcuts,
   onSignOut,
 }: TopbarProps) {
   const [projectMenuOpen, setProjectMenuOpen] = useState(false);
@@ -72,6 +74,7 @@ export function Topbar({
   const [globalQuery, setGlobalQuery] = useState('');
   const [searchFocused, setSearchFocused] = useState(false);
   const globalSearchRef = useRef<HTMLInputElement>(null);
+  const headerRef = useRef<HTMLElement>(null);
 
   const activeProjects = projects.filter((p) => p.status !== 'Archived');
 
@@ -82,6 +85,16 @@ export function Topbar({
     setProfileOpen(false);
     setSearchFocused(false);
   };
+
+  useEffect(() => {
+    const handleOutsideMouseDown = (e: MouseEvent) => {
+      if (headerRef.current && !headerRef.current.contains(e.target as Node)) {
+        closeAllMenus();
+      }
+    };
+    document.addEventListener('mousedown', handleOutsideMouseDown);
+    return () => document.removeEventListener('mousedown', handleOutsideMouseDown);
+  }, []);
 
   useKeyboardShortcut({
     key: 'k',
@@ -134,7 +147,10 @@ export function Topbar({
     matchedProjects.length + matchedMedia.length + matchedEngines.length + matchedCues.length > 0;
 
   return (
-    <header className="sticky top-0 z-20 h-16 px-4 lg:px-6 bg-surface-container-low/95 backdrop-blur-md border-b border-outline-variant/20 flex items-center justify-between gap-3">
+    <header
+      ref={headerRef}
+      className="sticky top-0 z-20 h-16 px-4 lg:px-6 bg-surface-container-low/95 backdrop-blur-md border-b border-outline-variant/20 flex items-center justify-between gap-3"
+    >
       <div className="flex items-center gap-2.5 min-w-0 flex-1">
         <button
           type="button"
@@ -369,6 +385,23 @@ export function Topbar({
           onChange={onChangeLanguage}
           label={t.topbar.languageLabel}
         />
+
+        {onOpenShortcuts && (
+          <button
+            type="button"
+            onClick={onOpenShortcuts}
+            aria-label={t.topbar.shortcutsAria}
+            title={t.topbar.shortcutsTitle}
+            className="inline-flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-surface-container hover:bg-surface-container-high border border-outline-variant/25 text-on-surface-variant hover:text-primary transition-colors cursor-pointer shrink-0"
+          >
+            <span className="material-symbols-outlined text-[17px]" aria-hidden="true">
+              keyboard
+            </span>
+            <kbd className="hidden sm:inline font-label-code-sm text-[10px] px-1 rounded bg-surface-container-lowest border border-outline-variant/25 text-on-surface-variant">
+              ?
+            </kbd>
+          </button>
+        )}
 
         {/* Render Pipeline Indicator */}
         <button

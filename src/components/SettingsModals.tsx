@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useStudio } from '../context/StudioContext';
 import { formatMessage } from '../i18n/translations';
 import type { CollaboratorMember } from '../types/studio';
@@ -10,7 +10,7 @@ interface OverrideModalProps {
 }
 
 export function CollaboratorOverrideModal({ member, onClose }: OverrideModalProps) {
-  const { updateCollaborator, appendAuditLog, pushToast, t } = useStudio();
+  const { currentUser, updateCollaborator, appendAuditLog, pushToast, t } = useStudio();
   const [accessLevel, setAccessLevel] = useState<CollaboratorMember['accessLevel']>(
     member?.accessLevel || 'Lead Editor'
   );
@@ -24,6 +24,23 @@ export function CollaboratorOverrideModal({ member, onClose }: OverrideModalProp
   const [justification, setJustification] = useState(
     'Reel 04 DI delivery authorization'
   );
+
+  useEffect(() => {
+    if (!member) return;
+    setAccessLevel(member.accessLevel);
+    setCanExportMaster(member.canExportMaster);
+    setCanApproveCopilot(member.canApproveCopilot);
+    setCanArchive(member.canArchive);
+  }, [member]);
+
+  useEffect(() => {
+    if (!member) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [member, onClose]);
 
   if (!member) return null;
 
@@ -39,7 +56,7 @@ export function CollaboratorOverrideModal({ member, onClose }: OverrideModalProp
       badge: accessLevel,
       badgeTone: 'primary',
       collaborator: member.name,
-      authorizer: 'Elena Rostova',
+      authorizer: currentUser.name,
       category: 'override',
       timestamp: new Date().toISOString(),
       description: `${justification}. Export=${canExportMaster ? 'YES' : 'NO'}, Copilot=${canApproveCopilot ? 'YES' : 'NO'}, Vault=${canArchive ? 'YES' : 'NO'}.`,
@@ -54,7 +71,15 @@ export function CollaboratorOverrideModal({ member, onClose }: OverrideModalProp
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-surface-container-lowest/85 backdrop-blur-md p-4">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-surface-container-lowest/85 backdrop-blur-md p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-label={t.governanceModals.overrideTitle}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
       <div className="w-full max-w-lg rounded-2xl bg-surface-container-low border border-primary/35 shadow-2xl overflow-hidden">
         <div className="px-5 py-4 bg-surface-container border-b border-outline-variant/20 flex items-center justify-between gap-2">
           <div className="min-w-0">
@@ -177,6 +202,15 @@ export function OverrideAuditLogDrawer({
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState<'all' | 'override' | 'routing' | 'lifecycle' | 'governance'>('all');
 
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open, onClose]);
+
   if (!open) return null;
 
   const filtered = auditLogs.filter((entry) => {
@@ -193,7 +227,15 @@ export function OverrideAuditLogDrawer({
   });
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-surface-container-lowest/80 backdrop-blur-sm">
+    <div
+      className="fixed inset-0 z-50 flex justify-end bg-surface-container-lowest/80 backdrop-blur-sm"
+      role="dialog"
+      aria-modal="true"
+      aria-label={t.governanceModals.auditLedgerTitle}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
       <div className="w-full max-w-xl h-full bg-surface-container-low border-l border-outline-variant/30 flex flex-col shadow-2xl">
         <div className="px-5 py-4 bg-surface-container border-b border-outline-variant/20 flex items-center justify-between gap-2">
           <div className="min-w-0">
@@ -313,6 +355,18 @@ export function AuditExportAndGpgModals({
   const { activeProject, pushToast, t } = useStudio();
   const [format, setFormat] = useState<'json' | 'csv'>('json');
 
+  useEffect(() => {
+    if (!exportOpen && !gpgOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (exportOpen) onCloseExport();
+        if (gpgOpen) onCloseGpg();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [exportOpen, gpgOpen, onCloseExport, onCloseGpg]);
+
   const jsonPreview = `{
   "$schema": "https://alexura.cinema/schemas/audit-v2.json",
   "project_guid": "${activeProject.guid}",
@@ -328,7 +382,15 @@ ALX-0894-02,2025-10-23T18:42Z,Routing,Sarah Lin,Marcus Vance,3b1c90e4`;
   return (
     <>
       {exportOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-surface-container-lowest/85 backdrop-blur-md p-4">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-surface-container-lowest/85 backdrop-blur-md p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label={t.governanceModals.auditLedgerTitle}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) onCloseExport();
+          }}
+        >
           <div className="w-full max-w-2xl rounded-2xl bg-surface-container-low border border-primary/35 shadow-2xl overflow-hidden">
             <div className="px-5 py-4 bg-surface-container border-b border-outline-variant/20 flex items-center justify-between gap-2">
               <div className="min-w-0">
@@ -408,10 +470,27 @@ ALX-0894-02,2025-10-23T18:42Z,Routing,Sarah Lin,Marcus Vance,3b1c90e4`;
                 <button
                   type="button"
                   onClick={() => {
+                    const content = format === 'json' ? jsonPreview : csvPreview;
+                    const filename = `${activeProject.slug || 'alexura'}_audit.${format}`;
+                    try {
+                      const blob = new Blob([content], {
+                        type: format === 'json' ? 'application/json' : 'text/csv;charset=utf-8',
+                      });
+                      const url = URL.createObjectURL(blob);
+                      const a = document.createElement('a');
+                      a.href = url;
+                      a.download = filename;
+                      document.body.appendChild(a);
+                      a.click();
+                      a.remove();
+                      URL.revokeObjectURL(url);
+                    } catch {
+                      // fallback in non-DOM test environments
+                    }
                     onCloseExport();
                     pushToast(
                       t.toasts.auditExportedTitle,
-                      `${activeProject.slug}_audit.${format}`,
+                      filename,
                       'success'
                     );
                   }}
@@ -426,7 +505,15 @@ ALX-0894-02,2025-10-23T18:42Z,Routing,Sarah Lin,Marcus Vance,3b1c90e4`;
       )}
 
       {gpgOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-surface-container-lowest/85 backdrop-blur-md p-4">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-surface-container-lowest/85 backdrop-blur-md p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label={t.governanceModals.gpgTitle}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) onCloseGpg();
+          }}
+        >
           <div className="w-full max-w-2xl rounded-2xl bg-surface-container-lowest border border-tertiary/40 shadow-2xl overflow-hidden">
             <div className="px-5 py-4 bg-surface-container-low border-b border-outline-variant/20 flex items-center justify-between gap-2">
               <div className="flex items-center gap-2.5 min-w-0">
@@ -512,10 +599,22 @@ export function HardwareKeyAndFailoverModals({
   failoverOpen: boolean;
   onCloseFailover: () => void;
 }) {
-  const { addHardwareKey, appendAuditLog, pushToast, t, language } = useStudio();
+  const { currentUser, addHardwareKey, appendAuditLog, pushToast, t, language } = useStudio();
   const [step, setStep] = useState(1);
   const [keyLabel, setKeyLabel] = useState('YubiKey 5C Titanium (Backup)');
   const [touchConfirmed, setTouchConfirmed] = useState(false);
+
+  useEffect(() => {
+    if (!registerOpen && !failoverOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (registerOpen) onCloseRegister();
+        if (failoverOpen) onCloseFailover();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [registerOpen, failoverOpen, onCloseRegister, onCloseFailover]);
 
   const completeRegistration = () => {
     addHardwareKey({
@@ -528,7 +627,7 @@ export function HardwareKeyAndFailoverModals({
       title: t.governanceModals.registerKeyTitle,
       badge: 'FIDO2',
       badgeTone: 'tertiary',
-      collaborator: 'Elena Rostova',
+      collaborator: currentUser.name,
       authorizer: 'Hardware Enclave',
       category: 'governance',
       timestamp: new Date().toISOString(),
@@ -546,7 +645,7 @@ export function HardwareKeyAndFailoverModals({
       title: t.governanceModals.failoverTitle,
       badge: 'YubiKey Nano YK-8821',
       badgeTone: 'error',
-      collaborator: 'Elena Rostova',
+      collaborator: currentUser.name,
       authorizer: 'Marcus Vance',
       category: 'lifecycle',
       timestamp: new Date().toISOString(),
@@ -560,7 +659,15 @@ export function HardwareKeyAndFailoverModals({
   return (
     <>
       {registerOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-surface-container-lowest/85 backdrop-blur-md p-4">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-surface-container-lowest/85 backdrop-blur-md p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label={t.governanceModals.registerKeyTitle}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) onCloseRegister();
+          }}
+        >
           <div className="w-full max-w-md rounded-2xl bg-surface-container-low border border-primary/40 shadow-2xl overflow-hidden">
             <div className="px-5 py-4 bg-surface-container border-b border-outline-variant/20 flex items-center justify-between gap-2">
               <div className="min-w-0">
@@ -671,7 +778,15 @@ export function HardwareKeyAndFailoverModals({
       )}
 
       {failoverOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-surface-container-lowest/85 backdrop-blur-md p-4">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-surface-container-lowest/85 backdrop-blur-md p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label={t.governanceModals.failoverTitle}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) onCloseFailover();
+          }}
+        >
           <div className="w-full max-w-md rounded-2xl bg-surface-container-low border border-error/45 shadow-2xl overflow-hidden">
             <div className="px-5 py-4 bg-error-container/20 border-b border-outline-variant/20 flex items-center justify-between gap-2">
               <div className="min-w-0">

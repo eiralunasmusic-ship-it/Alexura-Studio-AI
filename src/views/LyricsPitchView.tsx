@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { WorkstationTabBar } from '../components/WorkstationTabBar';
 import { useStudio } from '../context/StudioContext';
 import { formatMessage, LANGUAGE_LABELS } from '../i18n/translations';
@@ -18,6 +18,35 @@ interface PitchNote {
 }
 
 const NOTES = ['G4', 'F#4', 'E4', 'D4', 'C#4', 'B3', 'A3'];
+const NOTE_FREQS = [392.0, 369.99, 329.63, 293.66, 277.18, 246.94, 220.0];
+
+function parseTimecodeToSeconds(tc: string): number {
+  const parts = tc.split(':').map((n) => Number.parseInt(n, 10) || 0);
+  if (parts.length === 4) {
+    return parts[0] * 3600 + parts[1] * 60 + parts[2] + parts[3] / 24;
+  }
+  if (parts.length === 3) {
+    return parts[0] * 3600 + parts[1] * 60 + parts[2];
+  }
+  return 0;
+}
+
+function formatSrtTimestamp(secondsTotal: number): string {
+  const clamped = Math.max(0, secondsTotal);
+  const hours = Math.floor(clamped / 3600)
+    .toString()
+    .padStart(2, '0');
+  const mins = Math.floor((clamped % 3600) / 60)
+    .toString()
+    .padStart(2, '0');
+  const secs = Math.floor(clamped % 60)
+    .toString()
+    .padStart(2, '0');
+  const ms = Math.round((clamped % 1) * 1000)
+    .toString()
+    .padStart(3, '0');
+  return `${hours}:${mins}:${secs},${ms}`;
+}
 
 const INITIAL_NOTES: PitchNote[] = [
   { id: 'n1', syllable: 'Run-', noteIdx: 4, leftPct: 4, widthPct: 12, tone: 'secondary' },
@@ -97,11 +126,15 @@ export function LyricsPitchView() {
     pushToast,
     t,
     language,
+    transportPlaying: isPlaying,
+    setTransportPlaying: setIsPlaying,
+    transportLoop: loopActive,
+    setTransportLoop: setLoopActive,
+    transportPlayheadPct: playheadPct,
+    setTransportPlayheadPct: setPlayheadPct,
+    activeTimecode,
   } = useStudio();
 
-  const [isPlaying, setIsPlaying] = useState(false);
-  const [loopActive, setLoopActive] = useState(true);
-  const [playheadPct, setPlayheadPct] = useState(48);
   const [notes, setNotes] = useState<PitchNote[]>(INITIAL_NOTES);
   const [selectedNoteId, setSelectedNoteId] = useState('n4');
 
@@ -117,26 +150,64 @@ export function LyricsPitchView() {
   const [activeSyllableIdx, setActiveSyllableIdx] = useState(2);
   const [editingLineId, setEditingLineId] = useState<string | null>(null);
   const [editingDraft, setEditingDraft] = useState('');
+  const audioCtxRef = useRef<AudioContext | null>(null);
+
+  const playPitchNote = (noteIdx: number) => {
+    try {
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!AudioCtx) return;
+      if (!audioCtxRef.current || audioCtxRef.current.state === 'closed') {
+        audioCtxRef.current = new AudioCtx();
+      }
+      const ctx = audioCtxRef.current;
+      if (ctx.state === 'suspended') {
+        void ctx.resume();
+      }
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      const freq = NOTE_FREQS[Math.max(0, Math.min(NOTE_FREQS.length - 1, noteIdx))];
+      osc.frequency.setValueAtTime(freq, ctx.currentTime);
+      gain.gain.setValueAtTime(0.06, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.16);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.18);
+    } catch {
+      // Ignore Web Audio errors in test environments
+    }
+  };
+
+  useEffect(() => {
+    return () => {
+      if (audioCtxRef.current && audioCtxRef.current.state !== 'closed') {
+        audioCtxRef.current.close().catch(() => {});
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (!isPlaying) return;
-    const timer = window.setInterval(() => {
-      setPlayheadPct((p) => {
-        const next = p + 0.6;
-        if (next >= 100) return loopActive ? 0 : 100;
-        return next;
-      });
-    }, 100);
-    return () => window.clearInterval(timer);
-  }, [isPlaying, loopActive]);
+    const activeLine = lyrics.find((l) => l.status === 'ACTIVE' && l.syllables?.length);
+    if (!activeLine?.syllables?.length) return;
+    const idx = Math.min(
+      activeLine.syllables.length - 1,
+      Math.max(0, Math.floor((playheadPct / 100) * activeLine.syllables.length))
+    );
+    setActiveSyllableIdx(idx);
+  }, [isPlaying, playheadPct, lyrics]);
 
   const shiftSelectedNote = (delta: number) => {
     setNotes((prev) =>
-      prev.map((n) =>
-        n.id === selectedNoteId
-          ? { ...n, noteIdx: Math.max(0, Math.min(NOTES.length - 1, n.noteIdx + delta)) }
-          : n
-      )
+      prev.map((n) => {
+        if (n.id !== selectedNoteId) return n;
+        const nextIdx = Math.max(0, Math.min(NOTES.length - 1, n.noteIdx + delta));
+        playPitchNote(nextIdx);
+        return { ...n, noteIdx: nextIdx };
+      })
     );
   };
 
@@ -165,17 +236,22 @@ export function LyricsPitchView() {
 
   const handleExportSrt = () => {
     const srtContent = lyrics
-      .map(
-        (l, idx) =>
-          `${idx + 1}\n${l.timecode.replace(/:(\d{2})$/, ',$10')} --> 00:01:${22 + idx * 5},000\n${l.text}\n`
-      )
+      .map((l, idx) => {
+        const startSec = parseTimecodeToSeconds(l.timecode);
+        const nextItem = lyrics[idx + 1];
+        const rawEnd = nextItem ? parseTimecodeToSeconds(nextItem.timecode) - 0.1 : startSec + 4.5;
+        const endSec = Math.max(startSec + 1.5, rawEnd);
+        return `${idx + 1}\n${formatSrtTimestamp(startSec)} --> ${formatSrtTimestamp(endSec)}\n${l.text}\n`;
+      })
       .join('\n');
     const blob = new Blob([srtContent], { type: 'text/plain;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
     a.download = `${activeProject.slug || 'neon-horizon'}-lyrics.srt`;
+    document.body.appendChild(a);
     a.click();
+    a.remove();
     URL.revokeObjectURL(url);
     pushToast(
       t.lyrics.srtExportedTitle,
@@ -339,10 +415,10 @@ export function LyricsPitchView() {
 
           <div className="flex flex-col items-end min-w-0">
             <span className="font-label-code-lg text-primary tracking-wider tabular-nums">
-              00:01:{(18 + Math.round((playheadPct / 100) * 14)).toString().padStart(2, '0')}:18
+              {activeTimecode}
             </span>
             <span className="font-label-code-sm text-outline tabular-nums">
-              / 00:03:45:00 • {formatNumber(activeProject.bpm, language)} BPM
+              / {activeProject.duration} • {formatNumber(activeProject.bpm, language)} BPM
             </span>
           </div>
         </div>
@@ -503,7 +579,10 @@ export function LyricsPitchView() {
                       <button
                         key={n.id}
                         type="button"
-                        onClick={() => setSelectedNoteId(n.id)}
+                        onClick={() => {
+                          setSelectedNoteId(n.id);
+                          playPitchNote(n.noteIdx);
+                        }}
                         className={`absolute h-5 rounded flex items-center justify-center cursor-pointer transition-all ${
                           n.tone === 'primary'
                             ? 'bg-primary text-on-primary shadow-[0_0_14px_rgba(171,199,255,0.55)]'
@@ -673,6 +752,7 @@ export function LyricsPitchView() {
                   type="button"
                   onClick={() => {
                     const activeLine = lyrics.find((l) => l.status === 'ACTIVE') || lyrics[0];
+                    if (!activeLine) return;
                     setEditingLineId(activeLine.id);
                     setEditingDraft(activeLine.text);
                   }}
@@ -772,17 +852,15 @@ export function LyricsPitchView() {
                     <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
                       {line.syllables.map((syl, idx) => (
                         <button
-                          key={syl}
+                          key={`${line.id}-${syl}-${idx}`}
                           type="button"
                           onClick={() => setActiveSyllableIdx(idx)}
                           className={`px-2 py-0.5 rounded font-label-code-sm cursor-pointer transition-all ${
                             idx === activeSyllableIdx
                               ? 'bg-primary text-on-primary font-semibold shadow-sm'
-                              : idx === 1
-                                ? 'bg-primary-container text-on-primary-container font-semibold'
-                                : idx === 0
-                                  ? 'bg-secondary-container text-on-secondary-container'
-                                  : 'bg-surface-container text-on-surface-variant'
+                              : idx < activeSyllableIdx
+                                ? 'bg-secondary-container text-on-secondary-container'
+                                : 'bg-surface-container text-on-surface-variant'
                           }`}
                         >
                           {syl}

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { StudioImage } from '../StudioImage';
 import { STUDIO_IMAGES } from '../../data/studioMockData';
 import { en } from '../../i18n/en';
@@ -20,9 +20,11 @@ export interface MediaPreviewProps {
     TranslationBundle['common'],
     'none' | 'copy' | 'mediaCategories'
   >;
+  analyzing?: boolean;
   onCopyChecksum: (md5: string) => void;
   onReplaceFile: (assetId: string, file: File) => void;
   onDeleteAsset: (assetId: string) => void;
+  onAnalyzeAsset?: (assetId: string) => void;
   onNavigateTimeline: () => void;
 }
 
@@ -34,13 +36,28 @@ export function MediaPreview({
   locale = 'en',
   labels,
   commonLabels,
+  analyzing = false,
   onCopyChecksum,
   onReplaceFile,
   onDeleteAsset,
+  onAnalyzeAsset,
   onNavigateTimeline,
 }: MediaPreviewProps) {
   const [scrubPos, setScrubPos] = useState(34);
   const [playingPreview, setPlayingPreview] = useState(false);
+
+  useEffect(() => {
+    setScrubPos(34);
+    setPlayingPreview(false);
+  }, [asset?.id]);
+
+  useEffect(() => {
+    if (!playingPreview) return;
+    const timer = window.setInterval(() => {
+      setScrubPos((prev) => (prev >= 100 ? 0 : prev + 2));
+    }, 150);
+    return () => window.clearInterval(timer);
+  }, [playingPreview]);
 
   const m = { ...en.media, ...labels };
   const c = commonLabels || {
@@ -161,6 +178,32 @@ export function MediaPreview({
               <span className="text-on-surface-variant">{m.statusLabel}:</span>
               <span className="text-tertiary truncate">{asset.status}</span>
             </div>
+            {asset.colorSpace && (
+              <div className="flex justify-between gap-2">
+                <span className="text-on-surface-variant">{m.colorSpaceLabel}:</span>
+                <span className="text-secondary truncate">{asset.colorSpace}</span>
+              </div>
+            )}
+            {asset.tags && asset.tags.length > 0 && (
+              <div className="pt-1.5 border-t border-outline-variant/15 space-y-1.5">
+                <span className="text-on-surface-variant block">{m.aiTagsLabel}:</span>
+                <div className="flex flex-wrap gap-1.5">
+                  {asset.tags.map((tag) => (
+                    <span
+                      key={tag}
+                      className="px-2 py-0.5 rounded-md bg-primary/10 border border-primary/25 text-primary text-[10px] font-medium"
+                    >
+                      #{tag}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+            {asset.aiAnalysisSummary && (
+              <p className="text-[10.5px] text-on-surface-variant leading-relaxed pt-1 border-t border-outline-variant/15">
+                {asset.aiAnalysisSummary}
+              </p>
+            )}
             <div className="flex items-center justify-between gap-2 pt-1 border-t border-outline-variant/15">
               <span className="text-on-surface-variant truncate">
                 {m.md5Label}: <span className="text-on-surface">{asset.md5}</span>
@@ -174,6 +217,19 @@ export function MediaPreview({
               </button>
             </div>
           </div>
+
+          {onAnalyzeAsset && (
+            <Button
+              variant="secondary"
+              size="sm"
+              fullWidth
+              loading={analyzing}
+              leftIcon="auto_awesome"
+              onClick={() => onAnalyzeAsset(asset.id)}
+            >
+              {analyzing ? m.aiAnalyzingBtn : m.aiAnalyzeBtn}
+            </Button>
+          )}
 
           <div className="grid grid-cols-2 gap-2">
             <label className="py-2 rounded-xl bg-surface-container-high hover:bg-surface-container-highest text-on-surface font-medium text-[12px] text-center cursor-pointer flex items-center justify-center gap-1.5">

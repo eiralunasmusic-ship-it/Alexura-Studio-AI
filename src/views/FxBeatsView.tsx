@@ -87,26 +87,24 @@ const CAMERA_CURVES: Record<
 };
 
 export function FxBeatsView() {
-  const { activeProject, setScreen, pushToast, t, language } = useStudio();
+  const {
+    activeProject,
+    setScreen,
+    pushToast,
+    t,
+    language,
+    transportPlaying: isPlaying,
+    setTransportPlaying: setIsPlaying,
+    transportLoop: loopOn,
+    setTransportLoop: setLoopOn,
+    transportPlayheadPct: playheadPct,
+    setTransportPlayheadPct: setPlayheadPct,
+    activeTimecode,
+  } = useStudio();
 
-  const [isPlaying, setIsPlaying] = useState(true);
-  const [loopOn, setLoopOn] = useState(true);
   const [beatLock, setBeatLock] = useState(true);
-  const [playheadPct, setPlayheadPct] = useState(58);
   const [nodes, setNodes] = useState<FxNodeState[]>(INITIAL_FX_NODES);
   const [curvePreset, setCurvePreset] = useState<CurvePresetKey>('punchy');
-
-  useEffect(() => {
-    if (!isPlaying) return;
-    const timer = window.setInterval(() => {
-      setPlayheadPct((p) => {
-        const next = p + 0.65;
-        if (next >= 100) return loopOn ? 0 : 100;
-        return next;
-      });
-    }, 100);
-    return () => window.clearInterval(timer);
-  }, [isPlaying, loopOn]);
 
   const activeCount = nodes.filter((n) => n.active).length;
 
@@ -134,6 +132,10 @@ export function FxBeatsView() {
     };
     setNodes((prev) => [...prev, newNode]);
     pushToast(t.fxBeats.addFxToastTitle, t.fxBeats.addFxToastSub, 'success');
+  };
+
+  const removeNode = (id: string) => {
+    setNodes((prev) => prev.filter((n) => n.id !== id));
   };
 
   const resolveNodeCopy = (kind: NodeKind) => {
@@ -245,7 +247,7 @@ export function FxBeatsView() {
 
             <div className="flex flex-col items-end min-w-0">
               <span className="font-label-code-lg text-primary tracking-wider tabular-nums">
-                00:01:{(20 + Math.round((playheadPct / 100) * 12)).toString().padStart(2, '0')}:18
+                {activeTimecode}
               </span>
               <span className="font-label-code-sm text-on-surface-variant tabular-nums">
                 {formatMessage(t.fxBeats.barBeatReadout, {
@@ -403,6 +405,16 @@ export function FxBeatsView() {
                       >
                         <span className="w-4 h-4 rounded-full bg-surface-container-lowest shadow-sm" />
                       </button>
+                      {!INITIAL_FX_NODES.some((base) => base.id === node.id) && (
+                        <button
+                          type="button"
+                          onClick={() => removeNode(node.id)}
+                          aria-label={t.common.remove}
+                          className="p-1 rounded hover:bg-error-container/30 text-on-surface-variant hover:text-error cursor-pointer transition-colors"
+                        >
+                          <span className="material-symbols-outlined text-[16px]">delete</span>
+                        </button>
+                      )}
                     </div>
                   </div>
 

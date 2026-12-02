@@ -36,9 +36,13 @@ export function WelcomeAuthView() {
       } else {
         await signInDemo(target, email);
       }
+      const resolvedName =
+        method === 'demo' && email.trim().toLowerCase() === 'elena@alexura.cinema'
+          ? 'Elena Rostova'
+          : email || 'Elena Rostova';
       pushToast(
         t.toasts.signedInTitle,
-        formatMessage(t.toasts.signedInSub, { name: fullName || email }),
+        formatMessage(t.toasts.signedInSub, { name: resolvedName }),
         'success'
       );
     } catch (err) {
@@ -69,7 +73,7 @@ export function WelcomeAuthView() {
         await signInWithCredentials(email, password, 'dashboard');
         pushToast(
           t.toasts.signedInTitle,
-          formatMessage(t.toasts.signedInSub, { name: fullName || email }),
+          formatMessage(t.toasts.signedInSub, { name: email }),
           'success'
         );
       }
@@ -81,7 +85,10 @@ export function WelcomeAuthView() {
   };
 
   return (
-    <div className="min-h-screen bg-surface text-on-surface relative overflow-hidden flex flex-col justify-between">
+    <div
+      data-auth-screen="true"
+      className="min-h-screen bg-surface text-on-surface relative overflow-hidden flex flex-col justify-between"
+    >
       {/* Subtle Ambient Radial Backlights */}
       <div
         className="pointer-events-none fixed inset-0 opacity-60"
@@ -149,6 +156,7 @@ export function WelcomeAuthView() {
               onClick={() => {
                 setAuthTab('signin');
                 setAuthError(null);
+                if (!email.trim()) setEmail('elena@alexura.cinema');
               }}
               className={`py-2 px-2 rounded-lg font-body-medium text-[13px] transition-all cursor-pointer truncate ${
                 authTab === 'signin'
@@ -163,6 +171,9 @@ export function WelcomeAuthView() {
               onClick={() => {
                 setAuthTab('signup');
                 setAuthError(null);
+                if (email === 'elena@alexura.cinema') setEmail('');
+                if (fullName === 'Elena Rostova') setFullName('');
+                if (studioName === 'Rostova Cinema Lab') setStudioName('');
               }}
               className={`py-2 px-2 rounded-lg font-body-medium text-[13px] transition-all cursor-pointer truncate ${
                 authTab === 'signup'

@@ -133,6 +133,8 @@ export interface TranslationBundle {
     syncStatus: string;
     profileWorkspace: string;
     creditsPillSuffix: string;
+    shortcutsAria: string;
+    shortcutsTitle: string;
   };
   dashboard: {
     eyebrow: string;
@@ -335,6 +337,11 @@ export interface TranslationBundle {
     statusLabel: string;
     bpmLabel: string;
     lufsLabel: string;
+    colorSpaceLabel: string;
+    aiTagsLabel: string;
+    aiAnalyzeBtn: string;
+    aiAnalyzingBtn: string;
+    aiAnalyzedToastTitle: string;
     sendToTimeline: string;
     tableHeaders: {
       asset: string;
@@ -787,6 +794,10 @@ export interface TranslationBundle {
     trimToastSub: string;
     extendToastTitle: string;
     extendToastSub: string;
+    addMarkerBtn: string;
+    stepBackFrameTitle: string;
+    stepForwardFrameTitle: string;
+    markersRulerLabel: string;
   };
   stems: {
     eyebrow: string;
@@ -1185,6 +1196,68 @@ export interface TranslationBundle {
       standard: string;
       high: string;
     };
+  };
+  shortcuts: {
+    modalTitle: string;
+    modalSubtitle: string;
+    globalToggleLabel: string;
+    globalToggleDesc: string;
+    resetDefaultsBtn: string;
+    closeBtn: string;
+    rebindBtn: string;
+    listeningPrompt: string;
+    cancelRebindBtn: string;
+    testTriggerBtn: string;
+    conflictWarning: string;
+    disabledBadge: string;
+    activeBadge: string;
+    markerDefaultLabel: string;
+    markerCreatedTitle: string;
+    markerCreatedSub: string;
+    markerJumpedTitle: string;
+    noMarkerTitle: string;
+    playHudLabel: string;
+    pauseHudLabel: string;
+    stepFramesLabel: string;
+    jumpStartHudLabel: string;
+    jumpEndHudLabel: string;
+    loopOnHudLabel: string;
+    loopOffHudLabel: string;
+    resetToastTitle: string;
+    resetToastSub: string;
+    reboundToastTitle: string;
+    reboundToastSub: string;
+    categories: {
+      transport: string;
+      timeline: string;
+      navigation: string;
+    };
+    actions: Record<
+      | 'transport-togglePlay'
+      | 'transport-stepBackward'
+      | 'transport-stepForward'
+      | 'transport-stepBackwardLarge'
+      | 'transport-stepForwardLarge'
+      | 'transport-jumpStart'
+      | 'transport-jumpEnd'
+      | 'transport-toggleLoop'
+      | 'timeline-addMarker'
+      | 'timeline-prevMarker'
+      | 'timeline-nextMarker'
+      | 'studio-openRenderQueue'
+      | 'studio-openShortcuts',
+      { title: string; desc: string }
+    >;
+  };
+  errorBoundary: {
+    title: string;
+    subtitle: string;
+    tryAgainBtn: string;
+    returnDashboardBtn: string;
+    reloadAppBtn: string;
+    showDetailsBtn: string;
+    hideDetailsBtn: string;
+    unknownError: string;
   };
 }
 

@@ -141,6 +141,13 @@ class ApiStudioRepository implements IStudioRepository {
     return mediaService.update(id, patch);
   }
 
+  analyzeMedia(
+    id: string,
+    options?: { force?: boolean; locale?: string }
+  ): Promise<{ asset: MediaAsset; aiUsage: AIUsage; cached?: boolean }> {
+    return mediaService.analyze(id, options);
+  }
+
   deleteMedia(id: string): Promise<{ workspace: Workspace }> {
     return mediaService.delete(id);
   }

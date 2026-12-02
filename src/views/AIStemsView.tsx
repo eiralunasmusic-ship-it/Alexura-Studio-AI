@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { StudioImage } from '../components/StudioImage';
 import { WorkstationTabBar } from '../components/WorkstationTabBar';
 import { useStudio } from '../context/StudioContext';
@@ -74,9 +74,18 @@ const INITIAL_STEM_LAYOUTS: StemLayout[] = [
 ];
 
 export function AIStemsView() {
-  const { activeProject, setScreen, pushToast, t, language } = useStudio();
-  const [isPlaying, setIsPlaying] = useState(false);
-  const [playheadPct, setPlayheadPct] = useState(38);
+  const {
+    activeProject,
+    setScreen,
+    pushToast,
+    t,
+    language,
+    transportPlaying: isPlaying,
+    setTransportPlaying: setIsPlaying,
+    transportPlayheadPct: playheadPct,
+    setTransportPlayheadPct: setPlayheadPct,
+    activeTimecode,
+  } = useStudio();
   const [bleedSuppress, setBleedSuppress] = useState(true);
   const [phaseInvert, setPhaseInvert] = useState(true);
   const [reanalyzing, setReanalyzing] = useState(false);
@@ -86,16 +95,61 @@ export function AIStemsView() {
   );
   const [solos, setSolos] = useState<Set<string>>(() => new Set());
   const [mutes, setMutes] = useState<Set<string>>(() => new Set());
-
-  useEffect(() => {
-    if (!isPlaying) return;
-    const timer = window.setInterval(() => {
-      setPlayheadPct((p) => (p >= 100 ? 0 : p + 0.5));
-    }, 100);
-    return () => window.clearInterval(timer);
-  }, [isPlaying]);
+  const reanalyzeTimerRef = useRef<number | null>(null);
+  const audioCtxRef = useRef<AudioContext | null>(null);
 
   const hasSolos = solos.size > 0;
+  const audibleStems = INITIAL_STEM_LAYOUTS.filter(
+    (stem) => (!hasSolos || solos.has(stem.id)) && !mutes.has(stem.id)
+  );
+  const avgAudibleVol =
+    audibleStems.length > 0
+      ? audibleStems.reduce((acc, s) => acc + (volumes[s.id] ?? s.defaultVol), 0) /
+        audibleStems.length
+      : 0;
+  const masterDbValue =
+    audibleStems.length === 0 || avgAudibleVol <= 0 ? null : (avgAudibleVol - 86) * 0.16;
+
+  useEffect(() => {
+    if (!isPlaying || audibleStems.length === 0 || avgAudibleVol <= 0) return;
+    const pulseTimer = window.setInterval(() => {
+      try {
+        const AudioCtx =
+          window.AudioContext ||
+          (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+        if (!AudioCtx) return;
+        if (!audioCtxRef.current || audioCtxRef.current.state === 'closed') {
+          audioCtxRef.current = new AudioCtx();
+        }
+        const ctx = audioCtxRef.current;
+        if (ctx.state === 'suspended') {
+          void ctx.resume();
+        }
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(196 + audibleStems.length * 24, ctx.currentTime);
+        gain.gain.setValueAtTime(Math.max(0.002, (avgAudibleVol / 100) * 0.025), ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.09);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.1);
+      } catch {
+        // Ignore in headless test environments
+      }
+    }, 450);
+    return () => window.clearInterval(pulseTimer);
+  }, [isPlaying, audibleStems.length, avgAudibleVol]);
+
+  useEffect(() => {
+    return () => {
+      if (reanalyzeTimerRef.current) window.clearTimeout(reanalyzeTimerRef.current);
+      if (audioCtxRef.current && audioCtxRef.current.state !== 'closed') {
+        audioCtxRef.current.close().catch(() => {});
+      }
+    };
+  }, []);
 
   const toggleSolo = (id: string) => {
     setSolos((prev) => {
@@ -116,8 +170,9 @@ export function AIStemsView() {
   };
 
   const handleReanalyze = () => {
+    if (reanalyzeTimerRef.current) window.clearTimeout(reanalyzeTimerRef.current);
     setReanalyzing(true);
-    window.setTimeout(() => {
+    reanalyzeTimerRef.current = window.setTimeout(() => {
       setReanalyzing(false);
       pushToast(
         t.stems.reanalyzeToastTitle,
@@ -197,13 +252,9 @@ export function AIStemsView() {
               </button>
               <div className="flex flex-col">
                 <span className="font-label-code-base text-primary font-semibold tracking-wider tabular-nums">
-                  00:0{Math.floor((playheadPct / 100) * 3)}:
-                  {Math.floor(((playheadPct / 100) * 225) % 60)
-                    .toString()
-                    .padStart(2, '0')}
-                  :18
+                  {activeTimecode}
                 </span>
-                <span className="font-label-code-sm text-outline">00:03:45:00</span>
+                <span className="font-label-code-sm text-outline">{activeProject.duration}</span>
               </div>
             </div>
             <div className="flex items-center gap-2">
@@ -211,7 +262,9 @@ export function AIStemsView() {
                 {t.stems.masterBus}
               </span>
               <span className="font-label-code-sm text-tertiary-fixed font-medium tabular-nums">
-                -{formatDecimal(0.2, language, 1)} dB
+                {masterDbValue === null
+                  ? '-∞ dB'
+                  : `${masterDbValue >= 0 ? `+${formatDecimal(masterDbValue, language, 1)}` : formatDecimal(masterDbValue, language, 1)} dB`}
               </span>
             </div>
           </div>

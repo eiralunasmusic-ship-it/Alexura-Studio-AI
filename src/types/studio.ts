@@ -223,6 +223,10 @@ export interface MediaAsset {
   md5: string;
   bpm?: number;
   lufs?: string;
+  tags?: string[];
+  colorSpace?: string;
+  aiAnalysisSummary?: string;
+  aiAnalyzedAt?: string;
   createdAt: string;
 }
 

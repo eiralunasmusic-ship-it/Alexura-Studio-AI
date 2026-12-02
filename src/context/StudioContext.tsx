@@ -58,6 +58,27 @@ import {
   testFirestoreConnection,
 } from '../lib/firebase';
 import { formatDecimal, formatNumber } from '../utils/format';
+import {
+  clampPlayheadPct,
+  formatSmpteTimecode,
+  parseDurationSeconds,
+  parseFpsValue,
+  stepPlayheadByFrames,
+} from '../utils/timecode';
+import {
+  formatShortcutCombo,
+  loadShortcutOverrides,
+  loadShortcutsEnabled,
+  mergeShortcutsWithOverrides,
+  persistShortcutOverrides,
+  persistShortcutsEnabled,
+} from '../services/shortcuts/shortcutRegistry';
+import type {
+  ShortcutActionId,
+  ShortcutHudEvent,
+  ShortcutOverridesMap,
+  StudioShortcut,
+} from '../types/shortcuts';
 
 const DEFAULT_USER: User = {
   id: 'usr-elena-01',
@@ -143,6 +164,7 @@ interface StudioContextValue {
   renderJobs: RenderJob[];
   canonicalRenderJobs: CanonicalRenderJob[];
   toggleRenderJobPause: (id: string) => void;
+  cancelRenderJob: (id: string) => void;
   enqueueRenderJob: (projectTitle: string, sequence: string, codec: string) => void;
 
   mediaAssets: MediaAsset[];
@@ -159,6 +181,10 @@ interface StudioContextValue {
     file: File,
     onProgress?: (percent: number) => void
   ) => Promise<MediaAsset>;
+  analyzeMediaAsset: (
+    assetId: string,
+    options?: { force?: boolean; silent?: boolean }
+  ) => Promise<MediaAsset | null>;
   addMediaAsset: (asset: Omit<MediaAsset, 'id' | 'createdAt'>) => void;
   fixTranscodeAsset: (id: string) => void;
   deleteMediaAsset: (id: string) => Promise<void>;
@@ -181,7 +207,39 @@ interface StudioContextValue {
   dismissNotification: (id: string) => Promise<void>;
 
   timelineCues: TimelineCue[];
-  addTimelineCue: (cue: Omit<TimelineCue, 'id'>) => void;
+  addTimelineCue: (cue: Omit<TimelineCue, 'id'>) => TimelineCue;
+  transportPlaying: boolean;
+  setTransportPlaying: React.Dispatch<React.SetStateAction<boolean>>;
+  toggleTransportPlay: () => void;
+  transportLoop: boolean;
+  setTransportLoop: React.Dispatch<React.SetStateAction<boolean>>;
+  toggleTransportLoop: () => void;
+  transportPlayheadPct: number;
+  setTransportPlayheadPct: React.Dispatch<React.SetStateAction<number>>;
+  transportSpeed: number;
+  setTransportSpeed: React.Dispatch<React.SetStateAction<number>>;
+  activeTimecode: string;
+  activeProjectDurationSec: number;
+  activeProjectFps: number;
+  stepTransportFrames: (deltaFrames: number) => void;
+  jumpTransportToStart: () => void;
+  jumpTransportToEnd: () => void;
+  createTimelineMarkerAtPlayhead: (customLabel?: string) => TimelineCue;
+  jumpToTimelineMarker: (direction: 'prev' | 'next') => TimelineCue | null;
+
+  shortcuts: StudioShortcut[];
+  shortcutsEnabled: boolean;
+  setShortcutsEnabled: (enabled: boolean) => void;
+  shortcutsModalOpen: boolean;
+  setShortcutsModalOpen: (open: boolean) => void;
+  updateShortcutBinding: (
+    id: ShortcutActionId,
+    patch: Partial<Pick<StudioShortcut, 'key' | 'metaOrCtrl' | 'shiftKey' | 'altKey' | 'enabled'>>
+  ) => void;
+  resetShortcuts: () => void;
+  triggerShortcutAction: (id: ShortcutActionId) => void;
+  shortcutHudEvent: ShortcutHudEvent | null;
+
   copilotMessages: CopilotMessage[];
   appendCopilotMessage: (msg: CopilotMessage) => void;
   setProposalDecision: (messageId: string, decision: 'approved' | 'declined') => void;
@@ -249,14 +307,46 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
   const [preferencesOpen, setPreferencesOpen] = useState(false);
   const [renderModalOpen, setRenderModalOpen] = useState(false);
   const [previewSheetOpen, setPreviewSheetOpen] = useState(false);
+  const [shortcutsModalOpen, setShortcutsModalOpen] = useState(false);
+  const [transportPlaying, setTransportPlaying] = useState(false);
+  const [transportLoop, setTransportLoop] = useState(true);
+  const [transportPlayheadPct, setTransportPlayheadPct] = useState(37.4);
+  const [transportSpeed, setTransportSpeed] = useState(1);
+  const [shortcutOverrides, setShortcutOverrides] = useState<ShortcutOverridesMap>(
+    loadShortcutOverrides
+  );
+  const [shortcutsEnabled, setShortcutsEnabledState] = useState<boolean>(loadShortcutsEnabled);
+  const [shortcutHudEvent, setShortcutHudEvent] = useState<ShortcutHudEvent | null>(null);
   const [activeRenderSpec, setActiveRenderSpec] = useState({
     title: 'Neon Horizon - 4K Master',
     presetLabel: 'Cinematic 4K Master • ProRes 4444 XQ • Rec.2020 PQ',
     codec: '4K ProRes 4444 XQ • 00:03:45 • 2.84 GB',
   });
 
+  const shortcuts = mergeShortcutsWithOverrides(shortcutOverrides);
+
   const language = normalizeLocale(userPreferences.language);
   const t = getTranslations(language);
+
+  const screenRef = useRef<ScreenId>(screen);
+  const copilotMessagesRef = useRef<CopilotMessage[]>(copilotMessages);
+  const timelineCuesRef = useRef<TimelineCue[]>(timelineCues);
+  const transportPlayingRef = useRef<boolean>(transportPlaying);
+  const transportLoopRef = useRef<boolean>(transportLoop);
+  const transportPlayheadPctRef = useRef<number>(transportPlayheadPct);
+  const hudTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    screenRef.current = screen;
+  }, [screen]);
+
+  useEffect(() => {
+    copilotMessagesRef.current = copilotMessages;
+  }, [copilotMessages]);
+
+  useEffect(() => {
+    timelineCuesRef.current = timelineCues;
+  }, [timelineCues]);
 
   useEffect(() => {
     if (typeof document !== 'undefined') {
@@ -273,9 +363,12 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
       void testFirestoreConnection();
       unsubscribe = onAuthStateChanged(auth, (fbUser) => {
         if (!fbUser) return;
+        const currentScreen = screenRef.current;
         void fbUser
           .getIdToken()
-          .then((idToken) => hydrateFromServer(idToken, screen === 'welcome' ? 'dashboard' : screen))
+          .then((idToken) =>
+            hydrateFromServer(idToken, currentScreen === 'welcome' ? 'dashboard' : currentScreen)
+          )
           .catch(() => {});
       });
     } catch {
@@ -294,6 +387,9 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
         window.clearTimeout(timerId);
       }
       toastTimersRef.current = [];
+      if (hudTimerRef.current) {
+        window.clearTimeout(hudTimerRef.current);
+      }
     };
   }, []);
 
@@ -395,10 +491,32 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
   };
 
   const signOut = () => {
+    studioRepository.setAuthToken(null);
     void studioRepository.logout();
     void signOutFirebase().catch(() => {});
     setAuthToken(null);
     setIsAuthenticated(false);
+    setCurrentUser(DEFAULT_USER);
+    setWorkspace(DEFAULT_WORKSPACE);
+    setProjects(INITIAL_PROJECTS);
+    setActiveProjectId(INITIAL_PROJECTS[0].id);
+    setRenderJobs(INITIAL_RENDER_JOBS);
+    setMediaAssets(INITIAL_MEDIA_ASSETS);
+    setAudioTracks([]);
+    setVideoTracks([]);
+    setProjectSettingsMap({});
+    setAiUsage(DEFAULT_AI_USAGE);
+    setNotifications([]);
+    setTimelineCues(INITIAL_TIMELINE_CUES);
+    setCopilotMessages(INITIAL_COPILOT_MESSAGES);
+    setCollaborators(INITIAL_COLLABORATORS);
+    setAuditLogs(INITIAL_AUDIT_LOGS);
+    setHardwareKeys(INITIAL_HARDWARE_KEYS);
+    setPreferencesOpen(false);
+    setRenderModalOpen(false);
+    setPreviewSheetOpen(false);
+    setShortcutsModalOpen(false);
+    setTransportPlaying(false);
     setScreen('welcome');
   };
 
@@ -407,6 +525,45 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     projects.find((p) => p.status !== 'Archived') ||
     projects[0] ||
     INITIAL_PROJECTS[0];
+
+  const activeProjectDurationSec = parseDurationSeconds(activeProject.duration);
+  const activeProjectFps = parseFpsValue(activeProject.fps);
+  const activeTimecode = formatSmpteTimecode(
+    transportPlayheadPct,
+    activeProjectDurationSec,
+    activeProjectFps
+  );
+
+  useEffect(() => {
+    transportPlayingRef.current = transportPlaying;
+  }, [transportPlaying]);
+
+  useEffect(() => {
+    transportLoopRef.current = transportLoop;
+  }, [transportLoop]);
+
+  useEffect(() => {
+    transportPlayheadPctRef.current = transportPlayheadPct;
+  }, [transportPlayheadPct]);
+
+  useEffect(() => {
+    if (!transportPlaying) return;
+    const pctPerTick = (0.1 * transportSpeed * 100) / Math.max(1, activeProjectDurationSec);
+    const timer = window.setInterval(() => {
+      setTransportPlayheadPct((prev) => {
+        const next = prev + pctPerTick;
+        if (next >= 100) {
+          if (transportLoopRef.current) {
+            return 0;
+          }
+          setTransportPlaying(false);
+          return 100;
+        }
+        return next;
+      });
+    }, 100);
+    return () => window.clearInterval(timer);
+  }, [transportPlaying, transportSpeed, activeProjectDurationSec]);
 
   const activeProjectSettings: ProjectSettings = projectSettingsMap[activeProject.id] || {
     projectId: activeProject.id,
@@ -444,6 +601,11 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
       interface_locale: input.interface_locale || language,
     });
     setProjects((prev) => [res.project, ...prev]);
+    if (input.audioAssetId) {
+      setMediaAssets((prev) =>
+        prev.map((a) => (a.id === input.audioAssetId ? { ...a, projectId: res.project.id } : a))
+      );
+    }
     setWorkspace(res.workspace);
     setAiUsage(res.aiUsage);
     setActiveProjectId(res.project.id);
@@ -501,7 +663,14 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
   const deleteProjectPermanently = async (id: string) => {
     const target = projects.find((p) => p.id === id);
     const res = await studioRepository.deleteProject(id);
-    setProjects((prev) => prev.filter((p) => p.id !== id));
+    const remaining = projects.filter((p) => p.id !== id);
+    setProjects(remaining);
+    if (activeProjectId === id) {
+      const fallback = remaining.find((p) => p.status !== 'Archived') || remaining[0];
+      if (fallback) {
+        setActiveProjectId(fallback.id);
+      }
+    }
     setWorkspace(res.workspace);
     if (target) {
       pushToast(
@@ -541,6 +710,12 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     if (ids.length === 0) return;
     const res = await studioRepository.batchProjects('delete', ids);
     setProjects(res.projects);
+    if (ids.includes(activeProjectId)) {
+      const fallback = res.projects.find((p) => p.status !== 'Archived') || res.projects[0];
+      if (fallback) {
+        setActiveProjectId(fallback.id);
+      }
+    }
     setWorkspace(res.workspace);
     pushToast(
       formatMessage(t.toasts.batchDeletedTitle, {
@@ -551,6 +726,52 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     );
   };
 
+  const hasActiveRenderJobs = renderJobs.some(
+    (j) => j.status === 'Rendering' && j.progress < 100
+  );
+
+  useEffect(() => {
+    if (!hasActiveRenderJobs || import.meta.env.MODE === 'test') return;
+    const timer = window.setInterval(() => {
+      setRenderJobs((prev) =>
+        prev.map((j) => {
+          if (j.status !== 'Rendering' || j.progress >= 100) return j;
+          const nextProgress = Math.min(100, j.progress + 2);
+          if (nextProgress >= 100) {
+            if (isAuthenticated) {
+              void studioRepository
+                .updateRenderJob(j.id, {
+                  status: 'Completed',
+                  progress: 100,
+                  eta: 'Done',
+                  fpsSpeed: 'Finished',
+                })
+                .catch(() => {});
+            }
+            return {
+              ...j,
+              progress: 100,
+              status: 'Completed',
+              eta: 'Done',
+              fpsSpeed: 'Finished',
+            };
+          }
+          const remainingSec = Math.max(2, Math.round((100 - nextProgress) * 1.4));
+          const mins = Math.floor(remainingSec / 60)
+            .toString()
+            .padStart(2, '0');
+          const secs = (remainingSec % 60).toString().padStart(2, '0');
+          return {
+            ...j,
+            progress: nextProgress,
+            eta: `${mins}m ${secs}s`,
+          };
+        })
+      );
+    }, 1200);
+    return () => window.clearInterval(timer);
+  }, [hasActiveRenderJobs, isAuthenticated]);
+
   const toggleRenderJobPause = (id: string) => {
     const target = renderJobs.find((j) => j.id === id);
     if (!target || target.status === 'Completed') return;
@@ -559,7 +780,22 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     setRenderJobs((prev) =>
       prev.map((j) => (j.id === id ? { ...j, status: nextStatus, fpsSpeed: nextSpeed } : j))
     );
-    void studioRepository.updateRenderJob(id, { status: nextStatus, fpsSpeed: nextSpeed });
+    if (isAuthenticated) {
+      void studioRepository
+        .updateRenderJob(id, { status: nextStatus, fpsSpeed: nextSpeed })
+        .catch(() => {});
+    }
+  };
+
+  const cancelRenderJob = (id: string) => {
+    const target = renderJobs.find((j) => j.id === id);
+    if (!target || target.status === 'Completed') return;
+    setRenderJobs((prev) => prev.filter((j) => j.id !== id));
+    if (isAuthenticated) {
+      void studioRepository
+        .updateRenderJob(id, { status: 'Paused', eta: 'Cancelled', fpsSpeed: 'Cancelled' })
+        .catch(() => {});
+    }
   };
 
   const enqueueRenderJob = (projectTitle: string, sequence: string, codec: string) => {
@@ -602,6 +838,37 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     setRenderModalOpen(true);
   };
 
+  const analyzeMediaAsset = async (
+    assetId: string,
+    options?: { force?: boolean; silent?: boolean }
+  ): Promise<MediaAsset | null> => {
+    try {
+      const res = await studioRepository.analyzeMedia(assetId, {
+        force: options?.force,
+        locale: language,
+      });
+      setMediaAssets((prev) => prev.map((a) => (a.id === assetId ? res.asset : a)));
+      setAiUsage(res.aiUsage);
+      if (!options?.silent) {
+        pushToast(
+          t.media.aiAnalyzedToastTitle,
+          `${res.asset.colorSpace || ''} • ${(res.asset.tags || []).slice(0, 3).join(', ')}`,
+          'success'
+        );
+      }
+      return res.asset;
+    } catch (err) {
+      if (!options?.silent) {
+        pushToast(
+          t.feedback.retryLabel,
+          err instanceof Error ? err.message : 'AI analysis unavailable',
+          'error'
+        );
+      }
+      return null;
+    }
+  };
+
   const uploadMediaFile = async (
     file: File,
     projectId?: string,
@@ -615,6 +882,9 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
       formatMessage(t.toasts.mediaUploadedSub, { name: res.asset.name }),
       'success'
     );
+    if (isAuthenticated && typeof studioRepository.analyzeMedia === 'function') {
+      void analyzeMediaAsset(res.asset.id, { silent: true, force: true });
+    }
     return res.asset;
   };
 
@@ -631,6 +901,9 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
       formatMessage(t.toasts.mediaReplacedSub, { name: res.asset.name }),
       'success'
     );
+    if (isAuthenticated && typeof studioRepository.analyzeMedia === 'function') {
+      void analyzeMediaAsset(res.asset.id, { silent: true, force: true });
+    }
     return res.asset;
   };
 
@@ -662,11 +935,15 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
           : a
       )
     );
-    void studioRepository.updateMedia(id, {
-      status: 'Synced',
-      errorNote: undefined,
-      durationOrRes: updatedSpec,
-    });
+    if (isAuthenticated) {
+      void studioRepository
+        .updateMedia(id, {
+          status: 'Synced',
+          errorNote: undefined,
+          durationOrRes: updatedSpec,
+        })
+        .catch(() => {});
+    }
     pushToast(t.toasts.mediaReplacedTitle, updatedSpec, 'success');
   };
 
@@ -779,11 +1056,240 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const addTimelineCue = (cue: Omit<TimelineCue, 'id'>) => {
-    const optimistic: TimelineCue = { ...cue, id: `cue-${Date.now()}` };
+  const addTimelineCue = (cue: Omit<TimelineCue, 'id'>): TimelineCue => {
+    const optimistic: TimelineCue = {
+      ...cue,
+      id: `cue-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    };
     setTimelineCues((prev) => [...prev, optimistic]);
     if (isAuthenticated) {
-      void studioRepository.addTimelineCue(cue);
+      void studioRepository.addTimelineCue(cue).catch(() => {});
+    }
+    return optimistic;
+  };
+
+  const emitShortcutHud = (
+    actionId: ShortcutActionId,
+    label: string,
+    detail?: string
+  ) => {
+    const matched = shortcuts.find((s) => s.id === actionId);
+    const combo = matched ? formatShortcutCombo(matched) : '';
+    setShortcutHudEvent({
+      id: `hud-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      actionId,
+      combo,
+      label,
+      detail,
+    });
+    if (hudTimerRef.current) {
+      window.clearTimeout(hudTimerRef.current);
+    }
+    hudTimerRef.current = window.setTimeout(() => {
+      setShortcutHudEvent(null);
+    }, 1800);
+  };
+
+  const toggleTransportPlay = () => {
+    setTransportPlaying((prev) => !prev);
+  };
+
+  const toggleTransportLoop = () => {
+    setTransportLoop((prev) => !prev);
+  };
+
+  const stepTransportFrames = (deltaFrames: number) => {
+    setTransportPlaying(false);
+    setTransportPlayheadPct((prev) =>
+      stepPlayheadByFrames(prev, deltaFrames, activeProjectDurationSec, activeProjectFps)
+    );
+  };
+
+  const jumpTransportToStart = () => {
+    setTransportPlayheadPct(0);
+  };
+
+  const jumpTransportToEnd = () => {
+    setTransportPlaying(false);
+    setTransportPlayheadPct(100);
+  };
+
+  const createTimelineMarkerAtPlayhead = (customLabel?: string): TimelineCue => {
+    const pct = Number(clampPlayheadPct(transportPlayheadPctRef.current).toFixed(1));
+    const tc = formatSmpteTimecode(pct, activeProjectDurationSec, activeProjectFps);
+    const nextIndex = timelineCuesRef.current.length + 1;
+    const label =
+      customLabel?.trim() ||
+      formatMessage(t.shortcuts.markerDefaultLabel, {
+        count: formatNumber(nextIndex, language),
+      });
+    const created = addTimelineCue({
+      timecode: tc,
+      label,
+      cameraSpec: `${activeProject.aspectRatio} • ${activeProject.fps}`,
+      audioTrigger: `${formatNumber(activeProject.bpm, language)} BPM Sync`,
+      positionPercent: pct,
+      approved: true,
+    });
+    pushToast(
+      t.shortcuts.markerCreatedTitle,
+      formatMessage(t.shortcuts.markerCreatedSub, { timecode: tc }),
+      'success'
+    );
+    return created;
+  };
+
+  const jumpToTimelineMarker = (direction: 'prev' | 'next'): TimelineCue | null => {
+    const sorted = [...timelineCuesRef.current].sort(
+      (a, b) => a.positionPercent - b.positionPercent
+    );
+    const current = transportPlayheadPctRef.current;
+    const target =
+      direction === 'next'
+        ? sorted.find((c) => c.positionPercent > current + 0.4)
+        : [...sorted].reverse().find((c) => c.positionPercent < current - 0.4);
+
+    if (!target) {
+      pushToast(t.shortcuts.noMarkerTitle, undefined, 'info');
+      return null;
+    }
+    setTransportPlayheadPct(clampPlayheadPct(target.positionPercent));
+    return target;
+  };
+
+  const setShortcutsEnabled = (enabled: boolean) => {
+    setShortcutsEnabledState(enabled);
+    persistShortcutsEnabled(enabled);
+  };
+
+  const updateShortcutBinding = (
+    id: ShortcutActionId,
+    patch: Partial<Pick<StudioShortcut, 'key' | 'metaOrCtrl' | 'shiftKey' | 'altKey' | 'enabled'>>
+  ) => {
+    setShortcutOverrides((prev) => {
+      const next: ShortcutOverridesMap = {
+        ...prev,
+        [id]: {
+          ...prev[id],
+          ...patch,
+        },
+      };
+      persistShortcutOverrides(next);
+      return next;
+    });
+  };
+
+  const resetShortcuts = () => {
+    setShortcutOverrides({});
+    persistShortcutOverrides({});
+    setShortcutsEnabled(true);
+    pushToast(t.shortcuts.resetToastTitle, t.shortcuts.resetToastSub, 'success');
+  };
+
+  const triggerShortcutAction = (actionId: ShortcutActionId) => {
+    switch (actionId) {
+      case 'transport-togglePlay': {
+        const nextPlaying = !transportPlayingRef.current;
+        setTransportPlaying(nextPlaying);
+        emitShortcutHud(
+          actionId,
+          nextPlaying ? t.shortcuts.playHudLabel : t.shortcuts.pauseHudLabel,
+          activeTimecode
+        );
+        break;
+      }
+      case 'transport-stepBackward':
+      case 'transport-stepBackwardLarge': {
+        const delta = actionId === 'transport-stepBackwardLarge' ? -10 : -1;
+        setTransportPlaying(false);
+        const nextPct = stepPlayheadByFrames(
+          transportPlayheadPctRef.current,
+          delta,
+          activeProjectDurationSec,
+          activeProjectFps
+        );
+        setTransportPlayheadPct(nextPct);
+        const nextTc = formatSmpteTimecode(
+          nextPct,
+          activeProjectDurationSec,
+          activeProjectFps
+        );
+        emitShortcutHud(
+          actionId,
+          formatMessage(t.shortcuts.stepFramesLabel, { delta: `${delta}F` }),
+          nextTc
+        );
+        break;
+      }
+      case 'transport-stepForward':
+      case 'transport-stepForwardLarge': {
+        const delta = actionId === 'transport-stepForwardLarge' ? 10 : 1;
+        setTransportPlaying(false);
+        const nextPct = stepPlayheadByFrames(
+          transportPlayheadPctRef.current,
+          delta,
+          activeProjectDurationSec,
+          activeProjectFps
+        );
+        setTransportPlayheadPct(nextPct);
+        const nextTc = formatSmpteTimecode(
+          nextPct,
+          activeProjectDurationSec,
+          activeProjectFps
+        );
+        emitShortcutHud(
+          actionId,
+          formatMessage(t.shortcuts.stepFramesLabel, { delta: `+${delta}F` }),
+          nextTc
+        );
+        break;
+      }
+      case 'transport-jumpStart':
+        jumpTransportToStart();
+        emitShortcutHud(actionId, t.shortcuts.jumpStartHudLabel, '00:00:00:00');
+        break;
+      case 'transport-jumpEnd':
+        jumpTransportToEnd();
+        emitShortcutHud(
+          actionId,
+          t.shortcuts.jumpEndHudLabel,
+          formatSmpteTimecode(100, activeProjectDurationSec, activeProjectFps)
+        );
+        break;
+      case 'transport-toggleLoop': {
+        const nextLoop = !transportLoopRef.current;
+        setTransportLoop(nextLoop);
+        emitShortcutHud(
+          actionId,
+          nextLoop ? t.shortcuts.loopOnHudLabel : t.shortcuts.loopOffHudLabel
+        );
+        break;
+      }
+      case 'timeline-addMarker': {
+        const created = createTimelineMarkerAtPlayhead();
+        emitShortcutHud(actionId, t.shortcuts.markerCreatedTitle, created.timecode);
+        break;
+      }
+      case 'timeline-prevMarker': {
+        const target = jumpToTimelineMarker('prev');
+        if (target) {
+          emitShortcutHud(actionId, t.shortcuts.markerJumpedTitle, `${target.label} • ${target.timecode}`);
+        }
+        break;
+      }
+      case 'timeline-nextMarker': {
+        const target = jumpToTimelineMarker('next');
+        if (target) {
+          emitShortcutHud(actionId, t.shortcuts.markerJumpedTitle, `${target.label} • ${target.timecode}`);
+        }
+        break;
+      }
+      case 'studio-openRenderQueue':
+        setRenderModalOpen(true);
+        break;
+      case 'studio-openShortcuts':
+        setShortcutsModalOpen((open) => !open);
+        break;
     }
   };
 
@@ -791,7 +1297,7 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     setCopilotMessages((prev) => {
       const next = [...prev, msg];
       if (isAuthenticated) {
-        void studioRepository.updateCopilotMessages(next);
+        void studioRepository.updateCopilotMessages(next).catch(() => {});
       }
       return next;
     });
@@ -801,28 +1307,28 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     messageId: string,
     decision: 'approved' | 'declined'
   ) => {
+    const matchedMsg = copilotMessagesRef.current.find((m) => m.id === messageId);
     setCopilotMessages((prev) => {
       const next = prev.map((m) =>
         m.id === messageId ? { ...m, proposalState: decision } : m
       );
       if (isAuthenticated) {
-        void studioRepository.updateCopilotMessages(next);
+        void studioRepository.updateCopilotMessages(next).catch(() => {});
       }
       return next;
     });
-    const msg = copilotMessages.find((m) => m.id === messageId);
-    if (decision === 'approved' && msg?.proposal) {
+    if (decision === 'approved' && matchedMsg?.proposal) {
       addTimelineCue({
-        timecode: msg.proposal.timecode,
-        label: msg.proposal.title,
-        cameraSpec: msg.proposal.cameraSpec,
-        audioTrigger: msg.proposal.audioTrigger,
-        positionPercent: 56 + (timelineCues.length % 4) * 7,
+        timecode: matchedMsg.proposal.timecode,
+        label: matchedMsg.proposal.title,
+        cameraSpec: matchedMsg.proposal.cameraSpec,
+        audioTrigger: matchedMsg.proposal.audioTrigger,
+        positionPercent: 56 + (timelineCuesRef.current.length % 4) * 7,
         approved: true,
       });
       pushToast(
         t.toasts.copilotApprovedTitle,
-        `${msg.proposal.title} • ${msg.proposal.timecode}`,
+        `${matchedMsg.proposal.title} • ${matchedMsg.proposal.timecode}`,
         'success'
       );
     } else if (decision === 'declined') {
@@ -835,14 +1341,14 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
       prev.map((c) => (c.id === id ? { ...c, ...patch } : c))
     );
     if (isAuthenticated) {
-      void studioRepository.updateCollaborator(id, patch);
+      void studioRepository.updateCollaborator(id, patch).catch(() => {});
     }
   };
 
   const appendAuditLog = (entry: Omit<AuditLogEntry, 'id'>) => {
     setAuditLogs((prev) => [{ ...entry, id: `aud-${Date.now()}` }, ...prev]);
     if (isAuthenticated) {
-      void studioRepository.appendAuditLog(entry);
+      void studioRepository.appendAuditLog(entry).catch(() => {});
     }
   };
 
@@ -858,7 +1364,7 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
       },
     ]);
     if (isAuthenticated) {
-      void studioRepository.addHardwareKey(device);
+      void studioRepository.addHardwareKey(device).catch(() => {});
     }
   };
 
@@ -931,6 +1437,7 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
         renderJobs,
         canonicalRenderJobs: renderJobs.map((j) => toCanonicalRenderJob(j, activeProject.id)),
         toggleRenderJobPause,
+        cancelRenderJob,
         enqueueRenderJob,
         mediaAssets,
         canonicalMediaAssets: mediaAssets.map((a) => toCanonicalMediaAsset(a, activeProject.id)),
@@ -938,6 +1445,7 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
         videoTracks,
         uploadMediaFile,
         replaceMediaFile,
+        analyzeMediaAsset,
         addMediaAsset,
         fixTranscodeAsset,
         deleteMediaAsset,
@@ -957,6 +1465,33 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
         dismissNotification,
         timelineCues,
         addTimelineCue,
+        transportPlaying,
+        setTransportPlaying,
+        toggleTransportPlay,
+        transportLoop,
+        setTransportLoop,
+        toggleTransportLoop,
+        transportPlayheadPct,
+        setTransportPlayheadPct,
+        transportSpeed,
+        setTransportSpeed,
+        activeTimecode,
+        activeProjectDurationSec,
+        activeProjectFps,
+        stepTransportFrames,
+        jumpTransportToStart,
+        jumpTransportToEnd,
+        createTimelineMarkerAtPlayhead,
+        jumpToTimelineMarker,
+        shortcuts,
+        shortcutsEnabled,
+        setShortcutsEnabled,
+        shortcutsModalOpen,
+        setShortcutsModalOpen,
+        updateShortcutBinding,
+        resetShortcuts,
+        triggerShortcutAction,
+        shortcutHudEvent,
         copilotMessages,
         appendCopilotMessage,
         setProposalDecision,

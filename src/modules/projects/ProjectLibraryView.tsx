@@ -35,6 +35,7 @@ export function ProjectLibraryView() {
     keepProjectActive,
     batchArchiveProjects,
     batchDeleteProjects,
+    pushToast,
     language,
     t,
   } = useStudio();
@@ -55,12 +56,43 @@ export function ProjectLibraryView() {
   const [archiveReason, setArchiveReason] = useState(t.library.archiveAuditNoteDefault);
   const [deleteTarget, setDeleteTarget] = useState<StudioProject | null>(null);
   const [restoreTarget, setRestoreTarget] = useState<StudioProject | null>(null);
+  const [batchDeleteOpen, setBatchDeleteOpen] = useState(false);
 
   useEffect(() => {
     setArchiveReason(t.library.archiveAuditNoteDefault);
   }, [t.library.archiveAuditNoteDefault]);
 
+  useEffect(() => {
+    setSelectedIds((prev) => prev.filter((id) => projects.some((p) => p.id === id)));
+  }, [projects]);
+
+  const sortContainerRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!sortMenuOpen && !openCardMenuId) return;
+    const onMouseDown = (e: MouseEvent) => {
+      const target = e.target as Node;
+      if (sortMenuOpen && sortContainerRef.current && !sortContainerRef.current.contains(target)) {
+        setSortMenuOpen(false);
+      }
+      if (openCardMenuId && !(target as HTMLElement)?.closest?.('[data-card-menu-root]')) {
+        setOpenCardMenuId(null);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setSortMenuOpen(false);
+        setOpenCardMenuId(null);
+      }
+    };
+    document.addEventListener('mousedown', onMouseDown);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onMouseDown);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [sortMenuOpen, openCardMenuId]);
 
   useKeyboardShortcut({
     key: '/',
@@ -135,6 +167,18 @@ export function ProjectLibraryView() {
     { id: 'Social Formats', label: t.library.filters.social },
   ];
 
+  const runSafely = async (action: () => Promise<unknown>) => {
+    try {
+      await action();
+    } catch (err) {
+      pushToast(
+        err instanceof Error ? err.message : t.feedback.retryLabel,
+        t.feedback.retryLabel,
+        'error'
+      );
+    }
+  };
+
   const handleConfirmRename = async () => {
     if (!renameTarget) return;
     const validation = validateRenameTitle(renameValue, t.validation);
@@ -143,8 +187,12 @@ export function ProjectLibraryView() {
       return;
     }
     setRenameError(null);
-    await renameProject(renameTarget.id, validation.data);
-    setRenameTarget(null);
+    try {
+      await renameProject(renameTarget.id, validation.data);
+      setRenameTarget(null);
+    } catch (err) {
+      setRenameError(err instanceof Error ? err.message : t.feedback.retryLabel);
+    }
   };
 
   return (
@@ -172,7 +220,7 @@ export function ProjectLibraryView() {
               </kbd>
             </div>
 
-            <div className="relative">
+            <div ref={sortContainerRef} className="relative">
               <Button
                 variant="outline"
                 size="md"
@@ -366,11 +414,11 @@ export function ProjectLibraryView() {
             setOpenCardMenuId(null);
           }}
           onDuplicate={(id) => {
-            void duplicateProject(id);
+            void runSafely(() => duplicateProject(id));
             setOpenCardMenuId(null);
           }}
           onKeepActive={(id) => {
-            void keepProjectActive(id);
+            void runSafely(() => keepProjectActive(id));
             setOpenCardMenuId(null);
           }}
           onArchive={(proj) => {
@@ -440,7 +488,8 @@ export function ProjectLibraryView() {
             variant="softSecondary"
             size="sm"
             onClick={() => {
-              void batchArchiveProjects(selectedIds);
+              const ids = [...selectedIds];
+              void runSafely(() => batchArchiveProjects(ids));
               setSelectedIds([]);
             }}
           >
@@ -449,10 +498,7 @@ export function ProjectLibraryView() {
           <Button
             variant="softDanger"
             size="sm"
-            onClick={() => {
-              void batchDeleteProjects(selectedIds);
-              setSelectedIds([]);
-            }}
+            onClick={() => setBatchDeleteOpen(true)}
           >
             {t.library.batchDelete}
           </Button>
@@ -488,7 +534,8 @@ export function ProjectLibraryView() {
         onCancel={() => setArchiveTarget(null)}
         onConfirm={() => {
           if (archiveTarget) {
-            void archiveProject(archiveTarget.id, archiveReason);
+            const id = archiveTarget.id;
+            void runSafely(() => archiveProject(id, archiveReason));
           }
           setArchiveTarget(null);
         }}
@@ -532,9 +579,34 @@ export function ProjectLibraryView() {
         onCancel={() => setDeleteTarget(null)}
         onConfirm={() => {
           if (deleteTarget) {
-            void deleteProjectPermanently(deleteTarget.id);
+            const id = deleteTarget.id;
+            void runSafely(() => deleteProjectPermanently(id));
           }
           setDeleteTarget(null);
+        }}
+      />
+
+      {/* Batch Permanent Deletion ConfirmDialog */}
+      <ConfirmDialog
+        open={batchDeleteOpen}
+        title={t.library.confirmBatchDeleteTitle}
+        subtitle={t.library.confirmDeleteSubtitle}
+        description={formatMessage(t.library.confirmBatchDeleteBody, {
+          count: formatNumber(selectedIds.length, language),
+          phrase: t.library.confirmDeletePhrase,
+        })}
+        icon="delete_forever"
+        variant="danger"
+        requireConfirmPhrase={t.library.confirmDeletePhrase}
+        confirmPhraseLabel={t.library.confirmPhraseLabel}
+        confirmLabel={t.library.confirmDeleteBtn}
+        cancelLabel={t.library.cancel}
+        onCancel={() => setBatchDeleteOpen(false)}
+        onConfirm={() => {
+          const ids = [...selectedIds];
+          setBatchDeleteOpen(false);
+          setSelectedIds([]);
+          void runSafely(() => batchDeleteProjects(ids));
         }}
       />
 
@@ -562,7 +634,8 @@ export function ProjectLibraryView() {
         onCancel={() => setRestoreTarget(null)}
         onConfirm={() => {
           if (restoreTarget) {
-            void restoreProject(restoreTarget.id);
+            const id = restoreTarget.id;
+            void runSafely(() => restoreProject(id));
             setFilterTab('All');
           }
           setRestoreTarget(null);
@@ -604,6 +677,12 @@ export function ProjectLibraryView() {
             onChange={(e) => {
               setRenameValue(e.target.value);
               setRenameError(null);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                void handleConfirmRename();
+              }
             }}
             placeholder={t.library.renamePlaceholder}
             aria-label={t.library.renameTitle}
