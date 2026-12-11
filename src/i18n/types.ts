@@ -99,6 +99,7 @@ export interface TranslationBundle {
     storageSummary: string;
     usagePercent: string;
     activeMaster: string;
+    subtitleTranslatorBtn: string;
   };
   nav: Record<ScreenId, string>;
   topbar: {
@@ -135,6 +136,8 @@ export interface TranslationBundle {
     creditsPillSuffix: string;
     shortcutsAria: string;
     shortcutsTitle: string;
+    subtitleDrawerLabel: string;
+    subtitleDrawerAria: string;
   };
   dashboard: {
     eyebrow: string;
@@ -342,6 +345,21 @@ export interface TranslationBundle {
     aiAnalyzeBtn: string;
     aiAnalyzingBtn: string;
     aiAnalyzedToastTitle: string;
+    lutProfileLabel: string;
+    batchSelectVideos: string;
+    batchSelectAllVideos: string;
+    batchClearSelection: string;
+    batchSelectedCount: string;
+    batchLutLabel: string;
+    batchCustomLutOption: string;
+    batchCustomLutPlaceholder: string;
+    batchLoadLutFile: string;
+    batchTargetCodecLabel: string;
+    batchTranscodeBtn: string;
+    batchTranscodingBtn: string;
+    batchTranscodeSuccessTitle: string;
+    batchTranscodeSuccessSub: string;
+    batchTranscodeInvalidTitle: string;
     sendToTimeline: string;
     tableHeaders: {
       asset: string;
@@ -927,6 +945,7 @@ export interface TranslationBundle {
     pauseAuditionAria: string;
     stopAria: string;
     loopAria: string;
+    openTranslatorBtn: string;
   };
   fxBeats: {
     eyebrow: string;
@@ -1258,6 +1277,39 @@ export interface TranslationBundle {
     showDetailsBtn: string;
     hideDetailsBtn: string;
     unknownError: string;
+  };
+  subtitles: {
+    panelTitle: string;
+    closeAria: string;
+    lyricsInputLabel: string;
+    lyricsPlaceholder: string;
+    pullFromLyricsBtn: string;
+    sourceLangLabel: string;
+    targetLangsLabel: string;
+    generateBtn: string;
+    generatingBtn: string;
+    stopBtn: string;
+    streamingStatus: string;
+    previewLangLabel: string;
+    bilingualToggle: string;
+    cueCountLabel: string;
+    emptyStateTitle: string;
+    emptyStateSub: string;
+    syncBtn: string;
+    exportSrtBtn: string;
+    exportVttBtn: string;
+    exportLrcBtn: string;
+    editTranslationAria: string;
+    deleteCueAria: string;
+    jumpTimecodeAria: string;
+    errorBannerTitle: string;
+    syncSuccessTitle: string;
+    syncSuccessSub: string;
+    generatedToastTitle: string;
+    generatedToastSub: string;
+    exportedToastTitle: string;
+    exportedToastSub: string;
+    authRequiredNotice: string;
   };
 }
 

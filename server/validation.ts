@@ -129,12 +129,29 @@ export const MediaPatchSchema = z
     durationOrRes: z.string().trim().min(1).max(120).optional(),
     tags: z.array(z.string().trim().min(1).max(40)).max(12).optional(),
     colorSpace: z.string().trim().min(1).max(80).optional(),
+    lutProfile: z.string().trim().min(1).max(120).optional(),
   })
   .strict();
 
 export const AnalyzeMediaAssetSchema = z.object({
   force: z.boolean().optional(),
   locale: InterfaceLocaleSchema.optional(),
+});
+
+export const BatchTranscodeMediaSchema = z.object({
+  assetIds: z.array(z.string().trim().min(1).max(128)).min(1).max(50),
+  lutProfile: z
+    .string()
+    .trim()
+    .min(2)
+    .max(120)
+    .refine(
+      (val) => /^[a-zA-Z0-9._\-\s/]+$/.test(val),
+      'LUT profile contains unsupported characters.'
+    ),
+  targetCodec: z.string().trim().min(2).max(120).optional(),
+  targetColorSpace: z.string().trim().min(2).max(80).optional(),
+  projectId: z.string().trim().min(1).max(128).optional(),
 });
 
 export const ProjectSettingsPutSchema = z.object({
@@ -289,3 +306,33 @@ export const CopilotChatSchema = z.object({
     .max(20)
     .optional(),
 });
+
+export const SUBTITLE_TARGET_LANGUAGES = ['en', 'fr', 'zh-CN', 'ja', 'ko', 'es', 'de'] as const;
+
+export const SubtitleTargetLanguageSchema = z.enum(SUBTITLE_TARGET_LANGUAGES);
+
+export const SubtitleCueSchema = z.object({
+  id: z.string().trim().min(1).max(128),
+  startTimecode: z.string().trim().min(4).max(32),
+  endTimecode: z.string().trim().min(4).max(32),
+  sourceText: z.string().trim().min(1).max(600),
+  sourceLanguage: z.string().trim().min(1).max(32),
+  translations: z.record(z.string(), z.string().trim().max(800)),
+  syllables: z.array(z.string().trim().min(1).max(64)).max(32).optional(),
+  status: z.enum(['PLAYED', 'ACTIVE', 'UPCOMING']).optional(),
+});
+
+export const SubtitleGenerateSchema = z.object({
+  projectId: z.string().trim().min(1).max(128).optional(),
+  lyricsInput: z.string().trim().min(1).max(4000),
+  sourceLanguage: z.string().trim().min(1).max(32).default('en'),
+  targetLanguages: z.array(SubtitleTargetLanguageSchema).min(1).max(6),
+  bpm: z.number().min(20).max(320).optional(),
+  startTimecode: z.string().trim().max(32).optional(),
+  preserveTiming: z.boolean().optional(),
+});
+
+export const ProjectSubtitlesPutSchema = z.object({
+  cues: z.array(SubtitleCueSchema).max(150),
+});
+

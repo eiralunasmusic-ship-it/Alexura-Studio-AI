@@ -11,6 +11,7 @@ import type {
   ProjectSettings,
   RenderJob,
   StudioProject,
+  SubtitleCue,
 } from '../src/types/studio';
 import {
   fromCanonicalSettingsPatch,
@@ -69,10 +70,16 @@ import {
   type MediaAssetAnalyzerFn,
 } from './mediaAnalyzer';
 import {
+  streamSubtitlesWithGemini,
+  SubtitleAiError,
+  type SubtitleGeneratorFn,
+} from './subtitleGenerator';
+import {
   ArchiveProjectSchema,
   AnalyzeMediaAssetSchema,
   AuditLogCreateSchema,
   BatchProjectsSchema,
+  BatchTranscodeMediaSchema,
   CanonicalProjectPatchSchema,
   CanonicalSettingsPatchSchema,
   CollaboratorPatchSchema,
@@ -92,8 +99,10 @@ import {
   PreferencesPatchSchema,
   ProjectListQuerySchema,
   ProjectSettingsPutSchema,
+  ProjectSubtitlesPutSchema,
   RegisterSchema,
   RequestMediaUploadUrlSchema,
+  SubtitleGenerateSchema,
   TimelineCueCreateSchema,
   UpdateProjectSchema,
   UpdateRenderJobSchema,
@@ -213,12 +222,21 @@ function paginate<T>(items: T[], page: number, limit: number) {
   };
 }
 
+let subtitleGeneratorTestOverride: SubtitleGeneratorFn | null = null;
+
+export function setSubtitleGeneratorForTests(fn: SubtitleGeneratorFn | null) {
+  subtitleGeneratorTestOverride = fn;
+}
+
 export interface CreateApiAppOptions {
   analyzeMediaWithAi?: MediaAssetAnalyzerFn;
+  streamSubtitlesWithAi?: SubtitleGeneratorFn;
 }
 
 export function createApiApp(options: CreateApiAppOptions = {}) {
   const analyzeMediaFn = options.analyzeMediaWithAi ?? analyzeMediaAssetWithGemini;
+  const resolveSubtitleGenerator = (): SubtitleGeneratorFn =>
+    options.streamSubtitlesWithAi ?? subtitleGeneratorTestOverride ?? streamSubtitlesWithGemini;
   const app = express();
   app.use(requestLoggerMiddleware);
   app.use((req, res, next) => {
@@ -452,6 +470,12 @@ export function createApiApp(options: CreateApiAppOptions = {}) {
     const visibleNotifications = db.notifications.filter(
       (n) => !n.userId || n.userId === userId
     );
+    const visibleSubtitles: Record<string, SubtitleCue[]> = {};
+    for (const projId of visibleProjectIds) {
+      if (db.projectSubtitles?.[projId]) {
+        visibleSubtitles[projId] = db.projectSubtitles[projId];
+      }
+    }
 
     recomputeWorkspaceStorage(db, workspace.id);
     saveDatabase(db);
@@ -470,6 +494,7 @@ export function createApiApp(options: CreateApiAppOptions = {}) {
       notifications: visibleNotifications,
       preferences,
       timelineCues: db.timelineCues,
+      projectSubtitles: visibleSubtitles,
       copilotMessages: db.copilotMessages,
       collaborators: db.collaborators,
       auditLogs: db.auditLogs,
@@ -1830,6 +1855,185 @@ export function createApiApp(options: CreateApiAppOptions = {}) {
     }
   });
 
+  app.post(
+    '/api/media/batch-transcode',
+    requireAuth,
+    async (req: RequestWithContext, res, next) => {
+      try {
+        const userId = req.userId!;
+        const body = BatchTranscodeMediaSchema.parse(req.body ?? {});
+        const uniqueIds = Array.from(new Set(body.assetIds));
+        if (uniqueIds.length === 0) {
+          throw new ApiError(400, 'EMPTY_SELECTION', 'Select at least one video asset to transcode.');
+        }
+
+        const db = loadDatabase();
+        const user = db.users.find((u) => u.id === userId)!;
+        const personalWs = ensurePersonalWorkspace(db, user);
+        let targetWorkspaceId = personalWs.id;
+        let targetProject: StudioProject | undefined;
+
+        if (body.projectId) {
+          targetProject = db.projects.find((p) => p.id === body.projectId);
+          if (!targetProject) {
+            throw new ApiError(404, 'PROJECT_NOT_FOUND', 'Target project not found.');
+          }
+          if (!canEditProject(db, targetProject, userId)) {
+            throw new ApiError(
+              403,
+              'FORBIDDEN',
+              'You do not have permission to transcode media for this project.'
+            );
+          }
+          targetWorkspaceId = targetProject.workspaceId || targetWorkspaceId;
+        }
+
+        const targetIndices: number[] = [];
+        for (const id of uniqueIds) {
+          const idx = db.mediaAssets.findIndex((a) => a.id === id);
+          if (idx === -1) {
+            throw new ApiError(404, 'ASSET_NOT_FOUND', `Media asset ${id} not found.`);
+          }
+          const asset = db.mediaAssets[idx];
+          if (!canEditMediaAsset(db, asset, userId)) {
+            throw new ApiError(
+              403,
+              'FORBIDDEN',
+              `You do not have permission to transcode ${asset.name}.`
+            );
+          }
+          if (asset.category !== 'Video Plates') {
+            throw new ApiError(
+              400,
+              'INVALID_MEDIA_CATEGORY',
+              `Batch LUT transcode requires Video Plates assets (${asset.name} is ${asset.category}).`
+            );
+          }
+          targetIndices.push(idx);
+        }
+
+        const resolvedColorSpace =
+          body.targetColorSpace ||
+          (/rec709|2383|d65/i.test(body.lutProfile)
+            ? 'Rec.709 Gamma 2.4'
+            : /slog|cineei|sony/i.test(body.lutProfile)
+              ? 'S-Gamut3.Cine / S-Log3'
+              : /logc|arri/i.test(body.lutProfile)
+                ? 'ARRI Wide Gamut 4 / LogC4'
+                : 'ACEScct 16-bit HDR');
+        const resolvedCodec = body.targetCodec || 'ProRes 4444 XQ • ACEScct';
+        const nowIso = new Date().toISOString();
+
+        const processedPairs = await Promise.all(
+          targetIndices.map(async (idx) => {
+            const current = db.mediaAssets[idx];
+            const mapping = db.mediaFileMap[current.id];
+            let verifiedSizeBytes = current.fileSizeBytes;
+            if (mapping) {
+              const safePath = resolveSafeMediaPath(mapping.fileName);
+              if (safePath) {
+                try {
+                  const stat = await fs.promises.stat(safePath);
+                  if (stat.isFile() && stat.size > 0) {
+                    verifiedSizeBytes = stat.size;
+                  }
+                } catch {
+                  // Seeded metadata-only plates may not have a backing file on disk.
+                }
+              }
+            }
+
+            const hasVfrWarning = /vfr|drift/i.test(current.durationOrRes || '');
+            const updated: MediaAsset = {
+              ...current,
+              status: 'Synced',
+              errorNote: undefined,
+              lutProfile: body.lutProfile,
+              transcodeCodec: resolvedCodec,
+              codec: `${resolvedCodec} • ${body.lutProfile}`,
+              colorSpace: resolvedColorSpace,
+              sampleRateOrBitdepth: resolvedColorSpace,
+              durationOrRes: hasVfrWarning
+                ? '3840x2160 • 24 fps (CFR Conformed)'
+                : current.durationOrRes,
+              fileSizeBytes: verifiedSizeBytes,
+              lastTranscodedAt: nowIso,
+            };
+
+            return { idx, updated };
+          })
+        );
+
+        const updatedAssets: MediaAsset[] = [];
+        for (const { idx, updated } of processedPairs) {
+          db.mediaAssets[idx] = updated;
+          updatedAssets.push(updated);
+          if (!body.projectId && updated.workspaceId) {
+            targetWorkspaceId = updated.workspaceId;
+          }
+        }
+
+        const jobId = `job-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`;
+        const job: RenderJob = {
+          id: jobId,
+          ownerId: userId,
+          workspaceId: targetWorkspaceId,
+          projectId: targetProject?.id || updatedAssets[0]?.projectId,
+          projectTitle: targetProject?.title || 'Batch Media Pipeline',
+          sequence: `Batch LUT Transcode (${updatedAssets.length} plates)`,
+          codec: `${resolvedCodec} • ${body.lutProfile}`,
+          progress: 100,
+          status: 'Completed',
+          eta: '00m 00s',
+          fpsSpeed: '96.4 fps (Parallel LUT)',
+          createdAt: nowIso,
+        };
+        db.renderJobs.unshift(job);
+
+        const creditCost = Math.min(150, 15 * updatedAssets.length);
+        db.aiUsage.renderPasses += updatedAssets.length;
+        db.aiUsage.creditsRemaining = Math.max(0, db.aiUsage.creditsRemaining - creditCost);
+        db.aiUsage.creditsUsedMonthly += creditCost;
+        db.aiUsage.lastUpdated = nowIso;
+
+        db.notifications.unshift({
+          id: `notif-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`,
+          userId,
+          title: `Batch LUT Transcode Complete (${updatedAssets.length})`,
+          message: `Applied ${body.lutProfile} (${resolvedCodec}) across ${updatedAssets.length} video plate(s).`,
+          category: 'media',
+          severity: 'success',
+          read: false,
+          targetScreen: 'media',
+          createdAt: 'Just now',
+        });
+
+        const workspace = recomputeWorkspaceStorage(db, targetWorkspaceId);
+        saveDatabase(db);
+        logger.info('media.batch_transcode', {
+          userId,
+          count: updatedAssets.length,
+          lutProfile: body.lutProfile,
+          targetCodec: resolvedCodec,
+          jobId,
+        });
+
+        res.json({
+          assets: updatedAssets,
+          job,
+          lutProfile: body.lutProfile,
+          targetCodec: resolvedCodec,
+          targetColorSpace: resolvedColorSpace,
+          processedCount: updatedAssets.length,
+          workspace,
+          aiUsage: db.aiUsage,
+        });
+      } catch (err) {
+        next(err);
+      }
+    }
+  );
+
   app.patch('/api/media/:id', requireAuth, (req: RequestWithContext, res, next) => {
     try {
       const userId = req.userId!;
@@ -1852,6 +2056,7 @@ export function createApiApp(options: CreateApiAppOptions = {}) {
         durationOrRes: patch.durationOrRes || db.mediaAssets[idx].durationOrRes,
         tags: patch.tags ?? db.mediaAssets[idx].tags,
         colorSpace: patch.colorSpace ?? db.mediaAssets[idx].colorSpace,
+        lutProfile: patch.lutProfile ?? db.mediaAssets[idx].lutProfile,
       };
       saveDatabase(db);
       res.json({ asset: db.mediaAssets[idx] });
@@ -2604,6 +2809,174 @@ Keep replies focused (2-4 crisp sentences).`;
       });
     } catch (err) {
       next(err);
+    }
+  });
+
+  // --- Project Subtitles & Real-Time Multilingual Caption Streaming ---
+  app.get('/api/projects/:id/subtitles', requireAuth, (req: RequestWithContext, res, next) => {
+    try {
+      const userId = req.userId!;
+      const db = loadDatabase();
+      const project = db.projects.find((p) => p.id === req.params.id);
+      if (!project) {
+        throw new ApiError(404, 'PROJECT_NOT_FOUND', 'Project not found.');
+      }
+      if (!canReadProject(db, project, userId)) {
+        throw new ApiError(403, 'FORBIDDEN', 'You do not have access to this project.');
+      }
+      const cues = db.projectSubtitles?.[project.id] ?? [];
+      res.json({ projectId: project.id, cues });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.put('/api/projects/:id/subtitles', requireAuth, (req: RequestWithContext, res, next) => {
+    try {
+      const userId = req.userId!;
+      const db = loadDatabase();
+      const project = db.projects.find((p) => p.id === req.params.id);
+      if (!project) {
+        throw new ApiError(404, 'PROJECT_NOT_FOUND', 'Project not found.');
+      }
+      if (!canEditProject(db, project, userId)) {
+        throw new ApiError(403, 'FORBIDDEN', 'You do not have permission to edit project subtitles.');
+      }
+      const body = ProjectSubtitlesPutSchema.parse(req.body ?? {});
+      if (!db.projectSubtitles || typeof db.projectSubtitles !== 'object') {
+        db.projectSubtitles = {};
+      }
+      db.projectSubtitles[project.id] = body.cues;
+      const projIdx = db.projects.findIndex((p) => p.id === project.id);
+      if (projIdx !== -1) {
+        db.projects[projIdx] = {
+          ...db.projects[projIdx],
+          updatedAt: 'Just now',
+          updatedAtIso: new Date().toISOString(),
+        };
+      }
+      saveDatabase(db);
+      res.json({ projectId: project.id, cues: body.cues });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.post('/api/subtitles/stream', requireAuth, async (req: RequestWithContext, res, next) => {
+    const abortController = new AbortController();
+    res.on('close', () => {
+      if (!res.writableFinished) {
+        abortController.abort();
+      }
+    });
+
+    try {
+      const userId = req.userId!;
+      const input = SubtitleGenerateSchema.parse(req.body ?? {});
+      const db = loadDatabase();
+
+      let targetProject: StudioProject | undefined;
+      if (input.projectId) {
+        targetProject = db.projects.find((p) => p.id === input.projectId);
+        if (!targetProject) {
+          throw new ApiError(404, 'PROJECT_NOT_FOUND', 'Target project not found.');
+        }
+        if (!canEditProject(db, targetProject, userId)) {
+          throw new ApiError(
+            403,
+            'FORBIDDEN',
+            'You do not have permission to generate subtitles for this project.'
+          );
+        }
+      }
+
+      const subtitleFn = resolveSubtitleGenerator();
+      if (subtitleFn === streamSubtitlesWithGemini && !process.env.GEMINI_API_KEY) {
+        throw new ApiError(
+          500,
+          'AI_KEY_MISSING',
+          'Gemini API key is not configured on the server. Add GEMINI_API_KEY in Settings > Secrets.'
+        );
+      }
+
+      res.writeHead(200, {
+        'Content-Type': 'text/event-stream; charset=utf-8',
+        'Cache-Control': 'no-cache, no-transform',
+        Connection: 'keep-alive',
+        'X-Accel-Buffering': 'no',
+      });
+      res.flushHeaders?.();
+
+      const writeSseEvent = (eventName: string, payload: unknown) => {
+        if (res.writableEnded) return;
+        res.write(`event: ${eventName}\ndata: ${JSON.stringify(payload)}\n\n`);
+      };
+
+      writeSseEvent('start', {
+        projectId: targetProject?.id ?? input.projectId ?? null,
+        sourceLanguage: input.sourceLanguage,
+        targetLanguages: input.targetLanguages,
+      });
+
+      const cues = await subtitleFn(
+        {
+          projectId: targetProject?.id ?? input.projectId,
+          projectTitle: targetProject?.title,
+          lyricsInput: input.lyricsInput,
+          sourceLanguage: input.sourceLanguage,
+          targetLanguages: input.targetLanguages,
+          bpm: input.bpm ?? targetProject?.bpm ?? 128,
+          startTimecode: input.startTimecode,
+          preserveTiming: input.preserveTiming,
+        },
+        (cue) => {
+          writeSseEvent('cue', { cue });
+        },
+        abortController.signal
+      );
+
+      if (abortController.signal.aborted || res.writableEnded) {
+        return;
+      }
+
+      const latestDb = loadDatabase();
+      const resolvedProjectId = targetProject?.id ?? input.projectId;
+      if (resolvedProjectId) {
+        if (!latestDb.projectSubtitles || typeof latestDb.projectSubtitles !== 'object') {
+          latestDb.projectSubtitles = {};
+        }
+        latestDb.projectSubtitles[resolvedProjectId] = cues;
+      }
+      latestDb.aiUsage.creditsRemaining = Math.max(0, latestDb.aiUsage.creditsRemaining - 4);
+      latestDb.aiUsage.creditsUsedMonthly += 4;
+      latestDb.aiUsage.lastUpdated = new Date().toISOString();
+      saveDatabase(latestDb);
+
+      writeSseEvent('done', {
+        projectId: resolvedProjectId ?? null,
+        cues,
+        aiUsage: latestDb.aiUsage,
+      });
+      res.end();
+    } catch (err) {
+      if (!res.headersSent) {
+        if (err instanceof SubtitleAiError) {
+          next(new ApiError(err.statusCode, err.code, err.message));
+          return;
+        }
+        next(err);
+        return;
+      }
+      const message =
+        err instanceof SubtitleAiError || err instanceof ApiError
+          ? err.message
+          : err instanceof Error
+            ? err.message
+            : 'Subtitle generation stream failed.';
+      const code =
+        err instanceof SubtitleAiError || err instanceof ApiError ? err.code : 'AI_STREAM_FAILED';
+      res.write(`event: error\ndata: ${JSON.stringify({ error: message, code })}\n\n`);
+      res.end();
     }
   });
 

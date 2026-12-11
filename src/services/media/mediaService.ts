@@ -4,7 +4,7 @@ import {
   isSupportedAudioMime,
   probeAudioDurationLabel,
 } from '../../schemas/media.schema';
-import type { AIUsage, MediaAsset, Workspace } from '../../types/studio';
+import type { AIUsage, MediaAsset, RenderJob, Workspace } from '../../types/studio';
 import { StudioHttpError, studioApiClient } from '../api/client';
 
 const CHUNK_THRESHOLD_BYTES = 2 * 1024 * 1024; // 2 MB
@@ -263,6 +263,28 @@ export const mediaService = {
         ...(options?.force ? { force: true } : {}),
         ...(options?.locale ? { locale: options.locale } : {}),
       }),
+    });
+  },
+
+  async batchTranscode(input: {
+    assetIds: string[];
+    lutProfile: string;
+    targetCodec?: string;
+    targetColorSpace?: string;
+    projectId?: string;
+  }): Promise<{
+    assets: MediaAsset[];
+    job: RenderJob;
+    lutProfile: string;
+    targetCodec: string;
+    targetColorSpace: string;
+    processedCount: number;
+    workspace: Workspace;
+    aiUsage: AIUsage;
+  }> {
+    return studioApiClient.request('/api/media/batch-transcode', {
+      method: 'POST',
+      body: JSON.stringify(input),
     });
   },
 

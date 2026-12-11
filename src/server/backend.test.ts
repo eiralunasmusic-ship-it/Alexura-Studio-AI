@@ -4,7 +4,7 @@ import os from 'os';
 import path from 'path';
 import type { Server } from 'http';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createApiApp } from '../../server/app';
+import { createApiApp, setSubtitleGeneratorForTests } from '../../server/app';
 import { resetMonitoringTelemetryForTests } from '../../server/logger';
 
 describe('Alexura Phase 01 Backend API', () => {
@@ -804,6 +804,266 @@ describe('Alexura Phase 01 Backend API', () => {
     const persisted = mediaList.data.mediaAssets.find((m: any) => m.id === asset.id);
     expect(persisted.colorSpace).toBe('ACEScct 16-bit HDR');
     expect(persisted.tags).toContain('pass-2');
+  });
+
+  it('batch-transcodes multiple video assets simultaneously with custom LUT profiles and enforces permissions & validation', async () => {
+    // Upload two video plates and one audio stem into User A's project
+    const upVideo1 = await fetch(`${baseUrl}/api/media/upload`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${tokenA}`,
+        'Content-Type': 'video/quicktime',
+        'X-File-Name': 'CamA_Rain_Reel.mov',
+        'X-Project-Id': createdProjectId,
+      },
+      body: Buffer.from('FAKE_MOV_STREAM_A'),
+    });
+    expect(upVideo1.status).toBe(201);
+    const videoA = (await upVideo1.json()).asset;
+
+    const upVideo2 = await fetch(`${baseUrl}/api/media/upload`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${tokenA}`,
+        'Content-Type': 'video/mp4',
+        'X-File-Name': 'CamB_Skyline_Reel.mp4',
+        'X-Project-Id': createdProjectId,
+      },
+      body: Buffer.from('FAKE_MP4_STREAM_B'),
+    });
+    expect(upVideo2.status).toBe(201);
+    const videoB = (await upVideo2.json()).asset;
+
+    const upAudio = await fetch(`${baseUrl}/api/media/upload`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${tokenA}`,
+        'Content-Type': 'audio/wav',
+        'X-File-Name': 'Drums_Only_Stem.wav',
+        'X-Project-Id': createdProjectId,
+      },
+      body: Buffer.from('RIFF_WAV_TEST_PCM'),
+    });
+    expect(upAudio.status).toBe(201);
+    const audioAsset = (await upAudio.json()).asset;
+
+    // Cross-user isolation check (User B cannot batch-transcode User A's video assets)
+    const crossUser = await api('/api/media/batch-transcode', {
+      method: 'POST',
+      token: tokenB,
+      body: JSON.stringify({
+        assetIds: [videoA.id, videoB.id],
+        lutProfile: 'Custom_Noir_D65.cube',
+      }),
+    });
+    expect(crossUser.status).toBe(403);
+
+    // Rejects non-video assets (Audio Stems)
+    const nonVideo = await api('/api/media/batch-transcode', {
+      method: 'POST',
+      token: tokenA,
+      body: JSON.stringify({
+        assetIds: [videoA.id, audioAsset.id],
+        lutProfile: 'Custom_Noir_D65.cube',
+      }),
+    });
+    expect(nonVideo.status).toBe(400);
+    expect(nonVideo.data.code).toBe('INVALID_MEDIA_CATEGORY');
+
+    // Rejects unsafe characters in custom LUT profile name
+    const unsafeLut = await api('/api/media/batch-transcode', {
+      method: 'POST',
+      token: tokenA,
+      body: JSON.stringify({
+        assetIds: [videoA.id],
+        lutProfile: 'bad;rm -rf.cube',
+      }),
+    });
+    expect(unsafeLut.status).toBe(400);
+
+    // Execute simultaneous batch transcode on both video plates with custom LUT
+    const batchRes = await api('/api/media/batch-transcode', {
+      method: 'POST',
+      token: tokenA,
+      body: JSON.stringify({
+        assetIds: [videoA.id, videoB.id],
+        lutProfile: 'Custom_Kodak_Neon_v4.cube',
+        targetCodec: 'ProRes 422 HQ • Rec.709',
+        targetColorSpace: 'Rec.709 Gamma 2.4',
+        projectId: createdProjectId,
+      }),
+    });
+    expect(batchRes.status).toBe(200);
+    expect(batchRes.data.processedCount).toBe(2);
+    expect(batchRes.data.lutProfile).toBe('Custom_Kodak_Neon_v4.cube');
+    expect(batchRes.data.assets).toHaveLength(2);
+    for (const updated of batchRes.data.assets) {
+      expect(updated.lutProfile).toBe('Custom_Kodak_Neon_v4.cube');
+      expect(updated.transcodeCodec).toBe('ProRes 422 HQ • Rec.709');
+      expect(updated.colorSpace).toBe('Rec.709 Gamma 2.4');
+      expect(updated.status).toBe('Synced');
+      expect(updated.lastTranscodedAt).toBeTruthy();
+    }
+    expect(batchRes.data.job.status).toBe('Completed');
+    expect(batchRes.data.job.sequence).toContain('2 plates');
+
+    // Verify persistence across repository read
+    const mediaList = await api(`/api/projects/${createdProjectId}/media`, { token: tokenA });
+    expect(mediaList.status).toBe(200);
+    const persistedA = mediaList.data.mediaAssets.find((m: any) => m.id === videoA.id);
+    const persistedB = mediaList.data.mediaAssets.find((m: any) => m.id === videoB.id);
+    expect(persistedA.lutProfile).toBe('Custom_Kodak_Neon_v4.cube');
+    expect(persistedB.lutProfile).toBe('Custom_Kodak_Neon_v4.cube');
+  });
+
+  it('streams multilingual subtitle cues over SSE, persists them per project, enforces RBAC, and surfaces missing API key errors', async () => {
+    // 1. Unauthenticated SSE request rejected with 401
+    const unauthRes = await api('/api/subtitles/stream', {
+      method: 'POST',
+      body: JSON.stringify({
+        projectId: createdProjectId,
+        lyricsInput: 'Shadows fading in the neon glow',
+        sourceLanguage: 'en',
+        targetLanguages: ['fr'],
+      }),
+    });
+    expect(unauthRes.status).toBe(401);
+
+    // 2. Invalid payload rejected with 400 validation error
+    const invalidRes = await api('/api/subtitles/stream', {
+      method: 'POST',
+      token: tokenA,
+      body: JSON.stringify({
+        projectId: createdProjectId,
+        lyricsInput: '   ',
+        sourceLanguage: 'en',
+        targetLanguages: [],
+      }),
+    });
+    expect(invalidRes.status).toBe(400);
+
+    // 3. Cross-user project forbidden (403)
+    const forbiddenRes = await api('/api/subtitles/stream', {
+      method: 'POST',
+      token: tokenB,
+      body: JSON.stringify({
+        projectId: createdProjectId,
+        lyricsInput: 'Shadows fading in the neon glow',
+        sourceLanguage: 'en',
+        targetLanguages: ['fr'],
+      }),
+    });
+    expect(forbiddenRes.status).toBe(403);
+
+    // 4. Missing GEMINI_API_KEY fails explicitly without returning mock captions
+    const savedKey = process.env.GEMINI_API_KEY;
+    delete process.env.GEMINI_API_KEY;
+    try {
+      const noKeyRes = await api('/api/subtitles/stream', {
+        method: 'POST',
+        token: tokenA,
+        body: JSON.stringify({
+          projectId: createdProjectId,
+          lyricsInput: 'Shadows fading in the neon glow',
+          sourceLanguage: 'en',
+          targetLanguages: ['fr'],
+        }),
+      });
+      expect(noKeyRes.status).toBe(500);
+      expect(noKeyRes.data.code).toBe('AI_KEY_MISSING');
+    } finally {
+      if (savedKey !== undefined) process.env.GEMINI_API_KEY = savedKey;
+    }
+
+    // 5. Real-time SSE streaming with test generator injection
+    setSubtitleGeneratorForTests(async (_ctx, onCue) => {
+      const cue1 = {
+        id: 'cue-stream-1',
+        startTimecode: '00:00:08:00',
+        endTimecode: '00:00:12:00',
+        sourceText: 'Neon rain falls over chrome streets',
+        sourceLanguage: 'en',
+        translations: {
+          fr: 'La pluie néon tombe sur les rues chromées',
+          'zh-CN': '霓虹细雨洒落镀铬街道',
+        },
+        status: 'ACTIVE' as const,
+      };
+      await onCue(cue1);
+      const cue2 = {
+        id: 'cue-stream-2',
+        startTimecode: '00:00:12:12',
+        endTimecode: '00:00:16:18',
+        sourceText: 'Every heartbeat locks to the drum',
+        sourceLanguage: 'en',
+        translations: {
+          fr: 'Chaque battement se cale sur la batterie',
+          'zh-CN': '每一次心跳都紧锁鼓点',
+        },
+        status: 'UPCOMING' as const,
+      };
+      await onCue(cue2);
+      return [cue1, cue2];
+    });
+
+    try {
+      const streamResp = await fetch(`${baseUrl}/api/subtitles/stream`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${tokenA}`,
+        },
+        body: JSON.stringify({
+          projectId: createdProjectId,
+          lyricsInput: 'Neon rain falls over chrome streets\nEvery heartbeat locks to the drum',
+          sourceLanguage: 'en',
+          targetLanguages: ['fr', 'zh-CN'],
+          bpm: 128,
+        }),
+      });
+
+      expect(streamResp.status).toBe(200);
+      expect(streamResp.headers.get('content-type')).toContain('text/event-stream');
+      const sseBody = await streamResp.text();
+      expect(sseBody).toContain('event: start');
+      expect(sseBody).toContain('event: cue');
+      expect(sseBody).toContain('La pluie néon tombe sur les rues chromées');
+      expect(sseBody).toContain('每一次心跳都紧锁鼓点');
+      expect(sseBody).toContain('event: done');
+    } finally {
+      setSubtitleGeneratorForTests(null);
+    }
+
+    // 6. Verify cues persisted via GET /api/projects/:id/subtitles & PUT update
+    const getSubRes = await api(`/api/projects/${createdProjectId}/subtitles`, { token: tokenA });
+    expect(getSubRes.status).toBe(200);
+    expect(getSubRes.data.cues).toHaveLength(2);
+    expect(getSubRes.data.cues[0].translations.fr).toBe(
+      'La pluie néon tombe sur les rues chromées'
+    );
+
+    const editedCues = getSubRes.data.cues.map((c: any, idx: number) =>
+      idx === 0
+        ? {
+            ...c,
+            translations: { ...c.translations, fr: 'Pluie néon sur le chrome nocturne' },
+          }
+        : c
+    );
+    const putSubRes = await api(`/api/projects/${createdProjectId}/subtitles`, {
+      method: 'PUT',
+      token: tokenA,
+      body: JSON.stringify({ cues: editedCues }),
+    });
+    expect(putSubRes.status).toBe(200);
+    expect(putSubRes.data.cues[0].translations.fr).toBe('Pluie néon sur le chrome nocturne');
+
+    const bootstrapRes = await api('/api/bootstrap', { token: tokenA });
+    expect(bootstrapRes.status).toBe(200);
+    expect(bootstrapRes.data.projectSubtitles[createdProjectId]).toHaveLength(2);
+    expect(bootstrapRes.data.projectSubtitles[createdProjectId][0].translations.fr).toBe(
+      'Pluie néon sur le chrome nocturne'
+    );
   });
 });
 

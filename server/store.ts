@@ -9,6 +9,7 @@ import {
   INITIAL_MEDIA_ASSETS,
   INITIAL_PROJECTS,
   INITIAL_RENDER_JOBS,
+  INITIAL_SUBTITLE_CUES,
   INITIAL_TIMELINE_CUES,
 } from '../src/data/studioMockData';
 import type {
@@ -23,6 +24,7 @@ import type {
   ProjectSettings,
   RenderJob,
   StudioProject,
+  SubtitleCue,
   TimelineCue,
   User,
   UserPreferences,
@@ -74,6 +76,7 @@ export interface StudioDatabase {
   preferences: UserPreferences;
   userPreferences: Record<string, UserPreferences>;
   timelineCues: TimelineCue[];
+  projectSubtitles: Record<string, SubtitleCue[]>;
   copilotMessages: CopilotMessage[];
   collaborators: CollaboratorMember[];
   auditLogs: AuditLogEntry[];
@@ -332,6 +335,7 @@ function createInitialDatabase(): StudioDatabase {
       [defaultUser.id]: defaultPrefs,
     },
     timelineCues: INITIAL_TIMELINE_CUES,
+    projectSubtitles: INITIAL_SUBTITLE_CUES,
     copilotMessages: INITIAL_COPILOT_MESSAGES,
     collaborators: INITIAL_COLLABORATORS,
     auditLogs: INITIAL_AUDIT_LOGS,

@@ -6,6 +6,7 @@ import type {
   MediaAsset,
   RenderJob,
   StudioProject,
+  SubtitleCue,
   TimelineCue,
 } from '../types/studio';
 
@@ -595,3 +596,52 @@ export const INITIAL_HARDWARE_KEYS: HardwareKeyDevice[] = [
     registeredAt: 'Oct 11, 2025',
   },
 ];
+
+export const INITIAL_SUBTITLE_CUES: Record<string, SubtitleCue[]> = {
+  'proj-neon-horizon': [
+    {
+      id: 'sub-nh-01',
+      startTimecode: '00:01:18:12',
+      endTimecode: '00:01:24:10',
+      sourceText: 'Shadows fading in the neon glow',
+      sourceLanguage: 'en',
+      translations: {
+        'zh-CN': '霓虹微光中渐隐的暗影',
+        fr: 'Les ombres s’effacent dans la lueur néon',
+        ja: 'ネオンの輝きに消えゆく影',
+        es: 'Sombras que se desvanecen bajo el brillo de neón',
+      },
+      status: 'PLAYED',
+    },
+    {
+      id: 'sub-nh-02',
+      startTimecode: '00:01:24:18',
+      endTimecode: '00:01:29:04',
+      sourceText: 'Running through the electric night',
+      sourceLanguage: 'en',
+      translations: {
+        'zh-CN': '奔跑穿过电流涌动的夜色',
+        fr: 'À travers la nuit électrique en courant',
+        ja: '電光の夜を駆け抜けて',
+        es: 'Corriendo a través de la noche eléctrica',
+      },
+      syllables: ['Run-ning', 'through', 'the', 'e-lec-tric', 'night'],
+      status: 'ACTIVE',
+    },
+    {
+      id: 'sub-nh-03',
+      startTimecode: '00:01:29:10',
+      endTimecode: '00:01:34:00',
+      sourceText: 'Chasing echoes at the speed of light',
+      sourceLanguage: 'en',
+      translations: {
+        'zh-CN': '以光速追逐重重回响',
+        fr: 'Poursuivant les échos à la vitesse de la lumière',
+        ja: '光の速さで残響を追いかけて',
+        es: 'Persiguiendo ecos a la velocidad de la luz',
+      },
+      status: 'UPCOMING',
+    },
+  ],
+};
+

@@ -2,6 +2,7 @@ import { studioApiClient } from '../services/api/client';
 import { mediaService } from '../services/media/mediaService';
 import { notificationsService } from '../services/notifications/notificationsService';
 import { projectsService } from '../services/projects/projectsService';
+import { subtitlesService } from '../services/subtitles/subtitlesService';
 import type {
   AIUsage,
   AuditLogEntry,
@@ -13,6 +14,7 @@ import type {
   ProjectSettings,
   RenderJob,
   StudioProject,
+  SubtitleCue,
   TimelineCue,
   User,
   UserPreferences,
@@ -148,6 +150,25 @@ class ApiStudioRepository implements IStudioRepository {
     return mediaService.analyze(id, options);
   }
 
+  batchTranscodeMedia(input: {
+    assetIds: string[];
+    lutProfile: string;
+    targetCodec?: string;
+    targetColorSpace?: string;
+    projectId?: string;
+  }): Promise<{
+    assets: MediaAsset[];
+    job: RenderJob;
+    lutProfile: string;
+    targetCodec: string;
+    targetColorSpace: string;
+    processedCount: number;
+    workspace: Workspace;
+    aiUsage: AIUsage;
+  }> {
+    return mediaService.batchTranscode(input);
+  }
+
   deleteMedia(id: string): Promise<{ workspace: Workspace }> {
     return mediaService.delete(id);
   }
@@ -204,6 +225,14 @@ class ApiStudioRepository implements IStudioRepository {
       body: JSON.stringify(cue),
     });
     return res.cue;
+  }
+
+  getProjectSubtitles(projectId: string): Promise<SubtitleCue[]> {
+    return subtitlesService.getByProject(projectId);
+  }
+
+  saveProjectSubtitles(projectId: string, cues: SubtitleCue[]): Promise<SubtitleCue[]> {
+    return subtitlesService.saveByProject(projectId, cues);
   }
 
   async updateCopilotMessages(messages: CopilotMessage[]): Promise<void> {

@@ -184,6 +184,12 @@ export function MediaPreview({
                 <span className="text-secondary truncate">{asset.colorSpace}</span>
               </div>
             )}
+            {asset.lutProfile && (
+              <div className="flex justify-between gap-2">
+                <span className="text-on-surface-variant">{m.lutProfileLabel}:</span>
+                <span className="text-tertiary truncate">{asset.lutProfile}</span>
+              </div>
+            )}
             {asset.tags && asset.tags.length > 0 && (
               <div className="pt-1.5 border-t border-outline-variant/15 space-y-1.5">
                 <span className="text-on-surface-variant block">{m.aiTagsLabel}:</span>

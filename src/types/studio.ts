@@ -225,6 +225,9 @@ export interface MediaAsset {
   lufs?: string;
   tags?: string[];
   colorSpace?: string;
+  lutProfile?: string;
+  transcodeCodec?: string;
+  lastTranscodedAt?: string;
   aiAnalysisSummary?: string;
   aiAnalyzedAt?: string;
   createdAt: string;
@@ -238,6 +241,19 @@ export interface TimelineCue {
   audioTrigger: string;
   positionPercent: number;
   approved: boolean;
+}
+
+export type SubtitleCueStatus = 'PLAYED' | 'ACTIVE' | 'UPCOMING';
+
+export interface SubtitleCue {
+  id: string;
+  startTimecode: string;
+  endTimecode: string;
+  sourceText: string;
+  sourceLanguage: string;
+  translations: Record<string, string>;
+  syllables?: string[];
+  status?: SubtitleCueStatus;
 }
 
 export interface CopilotProposal {

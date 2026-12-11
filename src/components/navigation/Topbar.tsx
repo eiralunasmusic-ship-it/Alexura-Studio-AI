@@ -39,6 +39,9 @@ export interface TopbarProps {
   onDismissNotification: (id: string) => void;
   onOpenPreferences: () => void;
   onOpenShortcuts?: () => void;
+  subtitleDrawerOpen?: boolean;
+  subtitleCueCount?: number;
+  onToggleSubtitleDrawer?: () => void;
   onSignOut: () => void;
 }
 
@@ -65,6 +68,9 @@ export function Topbar({
   onDismissNotification,
   onOpenPreferences,
   onOpenShortcuts,
+  subtitleDrawerOpen = false,
+  subtitleCueCount = 0,
+  onToggleSubtitleDrawer,
   onSignOut,
 }: TopbarProps) {
   const [projectMenuOpen, setProjectMenuOpen] = useState(false);
@@ -385,6 +391,32 @@ export function Topbar({
           onChange={onChangeLanguage}
           label={t.topbar.languageLabel}
         />
+
+        {onToggleSubtitleDrawer && (
+          <button
+            type="button"
+            onClick={onToggleSubtitleDrawer}
+            aria-pressed={subtitleDrawerOpen}
+            aria-label={t.topbar.subtitleDrawerAria}
+            title={t.topbar.subtitleDrawerAria}
+            className={cn(
+              'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border transition-colors cursor-pointer whitespace-nowrap shrink-0 text-[12px] font-medium',
+              subtitleDrawerOpen
+                ? 'bg-primary/15 border-primary/40 text-primary'
+                : 'bg-surface-container hover:bg-surface-container-high border-outline-variant/25 text-on-surface-variant hover:text-on-surface'
+            )}
+          >
+            <span className="material-symbols-outlined text-[17px]" aria-hidden="true">
+              subtitles
+            </span>
+            <span className="hidden sm:inline">{t.topbar.subtitleDrawerLabel}</span>
+            {subtitleCueCount > 0 && (
+              <span className="hidden md:inline font-mono text-[10.5px] tabular-nums opacity-80">
+                {formatNumber(subtitleCueCount, language)}
+              </span>
+            )}
+          </button>
+        )}
 
         {onOpenShortcuts && (
           <button

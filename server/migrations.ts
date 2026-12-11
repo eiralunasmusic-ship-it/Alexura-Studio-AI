@@ -1,3 +1,4 @@
+import { INITIAL_SUBTITLE_CUES } from '../src/data/studioMockData';
 import type { StudioDatabase } from './store';
 
 export interface SchemaMigrationRecord {
@@ -146,6 +147,16 @@ const MIGRATIONS: MigrationStep[] = [
 
       if (!db.pendingUploads || typeof db.pendingUploads !== 'object') {
         db.pendingUploads = {};
+      }
+    },
+  },
+  {
+    version: 3,
+    id: '003_project_subtitles_store',
+    description: 'Backfill multilingual projectSubtitles track map.',
+    up: (db) => {
+      if (!db.projectSubtitles || typeof db.projectSubtitles !== 'object') {
+        db.projectSubtitles = { ...INITIAL_SUBTITLE_CUES };
       }
     },
   },

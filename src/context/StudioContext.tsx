@@ -7,6 +7,7 @@ import {
   INITIAL_MEDIA_ASSETS,
   INITIAL_PROJECTS,
   INITIAL_RENDER_JOBS,
+  INITIAL_SUBTITLE_CUES,
   INITIAL_TIMELINE_CUES,
 } from '../data/studioMockData';
 import {
@@ -21,6 +22,10 @@ import {
 } from '../i18n/translations';
 import { studioRepository } from '../repositories/apiRepository';
 import type { CreateProjectDTO } from '../repositories/types';
+import {
+  subtitlesService,
+  type SubtitleStreamRequest,
+} from '../services/subtitles/subtitlesService';
 import {
   toCanonicalMediaAsset,
   toCanonicalProject,
@@ -42,6 +47,7 @@ import type {
   RenderJob,
   ScreenId,
   StudioProject,
+  SubtitleCue,
   SupportedLanguage,
   TimelineCue,
   ToastNotification,
@@ -53,8 +59,10 @@ import type {
 import { onAuthStateChanged } from 'firebase/auth';
 import {
   getFirebaseClient,
+  loadFirestoreSubtitles,
   signInWithGooglePopup,
   signOutFirebase,
+  syncFirestoreSubtitles,
   testFirestoreConnection,
 } from '../lib/firebase';
 import { formatDecimal, formatNumber } from '../utils/format';
@@ -185,6 +193,13 @@ interface StudioContextValue {
     assetId: string,
     options?: { force?: boolean; silent?: boolean }
   ) => Promise<MediaAsset | null>;
+  batchTranscodeMediaAssets: (input: {
+    assetIds: string[];
+    lutProfile: string;
+    targetCodec?: string;
+    targetColorSpace?: string;
+    projectId?: string;
+  }) => Promise<MediaAsset[]>;
   addMediaAsset: (asset: Omit<MediaAsset, 'id' | 'createdAt'>) => void;
   fixTranscodeAsset: (id: string) => void;
   deleteMediaAsset: (id: string) => Promise<void>;
@@ -226,6 +241,17 @@ interface StudioContextValue {
   jumpTransportToEnd: () => void;
   createTimelineMarkerAtPlayhead: (customLabel?: string) => TimelineCue;
   jumpToTimelineMarker: (direction: 'prev' | 'next') => TimelineCue | null;
+
+  projectSubtitlesMap: Record<string, SubtitleCue[]>;
+  activeProjectSubtitles: SubtitleCue[];
+  subtitleSidebarOpen: boolean;
+  setSubtitleSidebarOpen: React.Dispatch<React.SetStateAction<boolean>>;
+  setProjectSubtitles: (projectId: string, cues: SubtitleCue[]) => void;
+  saveProjectSubtitles: (projectId: string, cues: SubtitleCue[]) => Promise<SubtitleCue[]>;
+  streamProjectSubtitles: (
+    input: SubtitleStreamRequest,
+    options?: { onCue?: (cue: SubtitleCue) => void; signal?: AbortSignal }
+  ) => Promise<SubtitleCue[]>;
 
   shortcuts: StudioShortcut[];
   shortcutsEnabled: boolean;
@@ -295,6 +321,9 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
   const [aiUsage, setAiUsage] = useState<AIUsage>(DEFAULT_AI_USAGE);
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [timelineCues, setTimelineCues] = useState<TimelineCue[]>(INITIAL_TIMELINE_CUES);
+  const [projectSubtitlesMap, setProjectSubtitlesMap] =
+    useState<Record<string, SubtitleCue[]>>(INITIAL_SUBTITLE_CUES);
+  const [subtitleSidebarOpen, setSubtitleSidebarOpen] = useState(false);
   const [copilotMessages, setCopilotMessages] =
     useState<CopilotMessage[]>(INITIAL_COPILOT_MESSAGES);
   const [collaborators, setCollaborators] =
@@ -445,6 +474,9 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
       }
 
       setTimelineCues(data.timelineCues);
+      if (data.projectSubtitles) {
+        setProjectSubtitlesMap(data.projectSubtitles);
+      }
       setCopilotMessages(data.copilotMessages);
       setCollaborators(data.collaborators);
       setAuditLogs(data.auditLogs);
@@ -508,6 +540,8 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     setAiUsage(DEFAULT_AI_USAGE);
     setNotifications([]);
     setTimelineCues(INITIAL_TIMELINE_CUES);
+    setProjectSubtitlesMap(INITIAL_SUBTITLE_CUES);
+    setSubtitleSidebarOpen(false);
     setCopilotMessages(INITIAL_COPILOT_MESSAGES);
     setCollaborators(INITIAL_COLLABORATORS);
     setAuditLogs(INITIAL_AUDIT_LOGS);
@@ -947,6 +981,74 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     pushToast(t.toasts.mediaReplacedTitle, updatedSpec, 'success');
   };
 
+  const batchTranscodeMediaAssets = async (input: {
+    assetIds: string[];
+    lutProfile: string;
+    targetCodec?: string;
+    targetColorSpace?: string;
+    projectId?: string;
+  }): Promise<MediaAsset[]> => {
+    const uniqueIds = Array.from(new Set(input.assetIds));
+    if (uniqueIds.length === 0) return [];
+
+    if (isAuthenticated && typeof studioRepository.batchTranscodeMedia === 'function') {
+      const res = await studioRepository.batchTranscodeMedia({
+        ...input,
+        assetIds: uniqueIds,
+        projectId: input.projectId ?? activeProject?.id,
+      });
+      const updatedMap = new Map(res.assets.map((a) => [a.id, a]));
+      setMediaAssets((prev) => prev.map((a) => updatedMap.get(a.id) ?? a));
+      setRenderJobs((prev) => [res.job, ...prev]);
+      setWorkspace(res.workspace);
+      setAiUsage(res.aiUsage);
+      pushToast(
+        t.media.batchTranscodeSuccessTitle,
+        formatMessage(t.media.batchTranscodeSuccessSub, {
+          count: res.processedCount,
+          lut: res.lutProfile,
+        }),
+        'success'
+      );
+      return res.assets;
+    }
+
+    const nowIso = new Date().toISOString();
+    const resolvedCodec = input.targetCodec || 'ProRes 4444 XQ • ACEScct';
+    const resolvedColorSpace = input.targetColorSpace || 'ACEScct 16-bit HDR';
+    const idSet = new Set(uniqueIds);
+    const updatedList: MediaAsset[] = [];
+
+    setMediaAssets((prev) =>
+      prev.map((asset) => {
+        if (!idSet.has(asset.id) || asset.category !== 'Video Plates') return asset;
+        const updated: MediaAsset = {
+          ...asset,
+          status: 'Synced',
+          errorNote: undefined,
+          lutProfile: input.lutProfile,
+          transcodeCodec: resolvedCodec,
+          codec: `${resolvedCodec} • ${input.lutProfile}`,
+          colorSpace: resolvedColorSpace,
+          sampleRateOrBitdepth: resolvedColorSpace,
+          lastTranscodedAt: nowIso,
+        };
+        updatedList.push(updated);
+        return updated;
+      })
+    );
+
+    pushToast(
+      t.media.batchTranscodeSuccessTitle,
+      formatMessage(t.media.batchTranscodeSuccessSub, {
+        count: updatedList.length || uniqueIds.length,
+        lut: input.lutProfile,
+      }),
+      'success'
+    );
+    return updatedList;
+  };
+
   const deleteMediaAsset = async (id: string) => {
     const target = mediaAssets.find((a) => a.id === id);
     const res = await studioRepository.deleteMedia(id);
@@ -1066,6 +1168,119 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
       void studioRepository.addTimelineCue(cue).catch(() => {});
     }
     return optimistic;
+  };
+
+  const activeProjectSubtitles = projectSubtitlesMap[activeProject.id] ?? [];
+
+  const setProjectSubtitles = (projectId: string, cues: SubtitleCue[]) => {
+    setProjectSubtitlesMap((prev) => ({
+      ...prev,
+      [projectId]: cues,
+    }));
+  };
+
+  const saveProjectSubtitles = async (
+    projectId: string,
+    cues: SubtitleCue[]
+  ): Promise<SubtitleCue[]> => {
+    setProjectSubtitlesMap((prev) => ({
+      ...prev,
+      [projectId]: cues,
+    }));
+    let finalCues = cues;
+    if (isAuthenticated && typeof studioRepository.saveProjectSubtitles === 'function') {
+      const saved = await studioRepository.saveProjectSubtitles(projectId, cues);
+      setProjectSubtitlesMap((prev) => ({
+        ...prev,
+        [projectId]: saved,
+      }));
+      finalCues = saved;
+    }
+    const { auth } = getFirebaseClient();
+    if (auth?.currentUser) {
+      const targetProj = projects.find((p) => p.id === projectId);
+      void syncFirestoreSubtitles(projectId, finalCues, {
+        title: targetProj?.title,
+        workspaceId: workspace.id,
+      }).catch(() => {});
+    }
+    return finalCues;
+  };
+
+  useEffect(() => {
+    const { auth } = getFirebaseClient();
+    if (!isAuthenticated || !auth?.currentUser) return;
+    let cancelled = false;
+    void loadFirestoreSubtitles(activeProject.id)
+      .then((cloudCues) => {
+        if (!cancelled && cloudCues && cloudCues.length > 0) {
+          setProjectSubtitlesMap((prev) => ({
+            ...prev,
+            [activeProject.id]: cloudCues,
+          }));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [activeProject.id, isAuthenticated]);
+
+  const streamProjectSubtitles = async (
+    input: SubtitleStreamRequest,
+    options?: { onCue?: (cue: SubtitleCue) => void; signal?: AbortSignal }
+  ): Promise<SubtitleCue[]> => {
+    const targetProjectId = input.projectId || activeProject.id;
+    let firstCueReceived = false;
+
+    const result = await subtitlesService.streamGenerateAndTranslate(
+      {
+        ...input,
+        projectId: targetProjectId,
+        bpm: input.bpm ?? activeProject.bpm,
+      },
+      {
+        onCue: (cue) => {
+          setProjectSubtitlesMap((prev) => {
+            const current = firstCueReceived ? prev[targetProjectId] ?? [] : [];
+            firstCueReceived = true;
+            return {
+              ...prev,
+              [targetProjectId]: [...current, cue],
+            };
+          });
+          options?.onCue?.(cue);
+        },
+        onDone: (payload) => {
+          if (payload.aiUsage) {
+            setAiUsage(payload.aiUsage);
+          }
+          if (Array.isArray(payload.cues) && payload.cues.length > 0) {
+            setProjectSubtitlesMap((prev) => ({
+              ...prev,
+              [targetProjectId]: payload.cues,
+            }));
+          }
+        },
+      },
+      options?.signal
+    );
+
+    if (result.cues.length > 0) {
+      setProjectSubtitlesMap((prev) => ({
+        ...prev,
+        [targetProjectId]: result.cues,
+      }));
+      const { auth } = getFirebaseClient();
+      if (auth?.currentUser) {
+        const targetProj = projects.find((p) => p.id === targetProjectId);
+        void syncFirestoreSubtitles(targetProjectId, result.cues, {
+          title: targetProj?.title,
+          workspaceId: workspace.id,
+        }).catch(() => {});
+      }
+    }
+    return result.cues;
   };
 
   const emitShortcutHud = (
@@ -1446,6 +1661,7 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
         uploadMediaFile,
         replaceMediaFile,
         analyzeMediaAsset,
+        batchTranscodeMediaAssets,
         addMediaAsset,
         fixTranscodeAsset,
         deleteMediaAsset,
@@ -1465,6 +1681,13 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
         dismissNotification,
         timelineCues,
         addTimelineCue,
+        projectSubtitlesMap,
+        activeProjectSubtitles,
+        subtitleSidebarOpen,
+        setSubtitleSidebarOpen,
+        setProjectSubtitles,
+        saveProjectSubtitles,
+        streamProjectSubtitles,
         transportPlaying,
         setTransportPlaying,
         toggleTransportPlay,

@@ -10,6 +10,7 @@ import type {
   ProjectSettings,
   RenderJob,
   StudioProject,
+  SubtitleCue,
   TimelineCue,
   User,
   UserPreferences,
@@ -30,6 +31,7 @@ export interface BootstrapPayload {
   notifications: Notification[];
   preferences: UserPreferences;
   timelineCues: TimelineCue[];
+  projectSubtitles?: Record<string, SubtitleCue[]>;
   copilotMessages: CopilotMessage[];
   collaborators: CollaboratorMember[];
   auditLogs: AuditLogEntry[];
@@ -94,6 +96,22 @@ export interface IStudioRepository {
     id: string,
     options?: { force?: boolean; locale?: string }
   ): Promise<{ asset: MediaAsset; aiUsage: AIUsage; cached?: boolean }>;
+  batchTranscodeMedia(input: {
+    assetIds: string[];
+    lutProfile: string;
+    targetCodec?: string;
+    targetColorSpace?: string;
+    projectId?: string;
+  }): Promise<{
+    assets: MediaAsset[];
+    job: RenderJob;
+    lutProfile: string;
+    targetCodec: string;
+    targetColorSpace: string;
+    processedCount: number;
+    workspace: Workspace;
+    aiUsage: AIUsage;
+  }>;
   deleteMedia(id: string): Promise<{ workspace: Workspace }>;
 
   saveProjectSettings(projectId: string, settings: ProjectSettings): Promise<ProjectSettings>;
@@ -103,6 +121,8 @@ export interface IStudioRepository {
   updateRenderJob(id: string, patch: Partial<RenderJob>): Promise<RenderJob>;
 
   addTimelineCue(cue: Omit<TimelineCue, 'id'>): Promise<TimelineCue>;
+  getProjectSubtitles(projectId: string): Promise<SubtitleCue[]>;
+  saveProjectSubtitles(projectId: string, cues: SubtitleCue[]): Promise<SubtitleCue[]>;
   updateCopilotMessages(messages: CopilotMessage[]): Promise<void>;
 
   createNotification(input: Omit<Notification, 'id' | 'createdAt' | 'read'>): Promise<Notification>;

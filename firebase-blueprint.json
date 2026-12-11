@@ -153,6 +153,24 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["userId", "language", "gpuAcceleration", "autosaveDefault", "updatedAt"]
+    },
+    "SubtitleCue": {
+      "title": "SubtitleCue",
+      "description": "Time-aligned lyric subtitle cue with multilingual translations for a project.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "projectId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "startTimecode": { "type": "string", "minLength": 4, "maxLength": 32 },
+        "endTimecode": { "type": "string", "minLength": 4, "maxLength": 32 },
+        "sourceText": { "type": "string", "minLength": 1, "maxLength": 600 },
+        "sourceLanguage": { "type": "string", "minLength": 2, "maxLength": 32 },
+        "translations": { "type": "object" },
+        "status": { "type": "string", "enum": ["PLAYED", "ACTIVE", "UPCOMING"] },
+        "updatedAt": { "type": "string", "format": "date-time", "maxLength": 64 }
+      },
+      "required": ["id", "projectId", "ownerId", "startTimecode", "endTimecode", "sourceText", "sourceLanguage", "updatedAt"]
     }
   },
   "firestore": {
@@ -191,6 +209,10 @@
     "/projects/{projectId}/renderJobs/{jobId}": {
       "schema": { "$ref": "#/entities/RenderJob" },
       "description": "Project render jobs."
+    },
+    "/projects/{projectId}/subtitles/{cueId}": {
+      "schema": { "$ref": "#/entities/SubtitleCue" },
+      "description": "Time-aligned multilingual subtitle cues belonging to a project."
     }
   }
 }

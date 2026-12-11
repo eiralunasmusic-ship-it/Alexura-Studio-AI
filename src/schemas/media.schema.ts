@@ -5,6 +5,21 @@ import { formatMessage } from '../utils/format';
 export const MAX_AUDIO_FILE_BYTES = 100 * 1024 * 1024; // 100 MB
 export const MAX_MEDIA_FILE_BYTES = 250 * 1024 * 1024; // 250 MB
 
+export const CUSTOM_LUT_PROFILES = [
+  'Alexura_CyanNoir_v2.cube',
+  'Kodak_2383_D65_Print.cube',
+  'ACES_Rec709_Bypass.cube',
+  'ARRI_LogC4_to_Rec709.cube',
+  'Sony_SLog3_CineEI.cube',
+] as const;
+
+export const TRANSCODE_TARGET_CODECS = [
+  'ProRes 4444 XQ • ACEScct',
+  'ProRes 422 HQ • Rec.709',
+  'H.265 HEVC 10-bit 4:2:2',
+  'DNxHR HQX 12-bit',
+] as const;
+
 export const ALLOWED_AUDIO_EXTENSIONS = new Set([
   'wav',
   'wave',

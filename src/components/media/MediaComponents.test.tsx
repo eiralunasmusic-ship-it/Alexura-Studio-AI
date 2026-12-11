@@ -116,6 +116,7 @@ describe('MediaUploader & MediaPreview', () => {
       status: 'Synced',
       md5: 'cafe1234',
       colorSpace: 'ACEScct 16-bit HDR',
+      lutProfile: 'Alexura_CyanNoir_v2.cube',
       tags: ['neon noir', 'anamorphic', 'rain-slicked'],
       aiAnalysisSummary: 'High-contrast cyan/amber city plate matched to ACEScct 16-bit HDR.',
       createdAt: '2026-12-02T14:00:00Z',
@@ -136,6 +137,7 @@ describe('MediaUploader & MediaPreview', () => {
     );
 
     expect(screen.getByText('ACEScct 16-bit HDR')).toBeInTheDocument();
+    expect(screen.getByText('Alexura_CyanNoir_v2.cube')).toBeInTheDocument();
     expect(screen.getByText('#neon noir')).toBeInTheDocument();
     expect(screen.getByText('#anamorphic')).toBeInTheDocument();
     expect(screen.getByText('#rain-slicked')).toBeInTheDocument();

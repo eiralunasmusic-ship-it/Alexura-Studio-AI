@@ -7,10 +7,15 @@ import { PageHeader } from '../../components/layout/PageHeader';
 import { MediaPreview } from '../../components/media/MediaPreview';
 import { MediaUploader, type MediaUploadTask } from '../../components/media/MediaUploader';
 import { useStudio } from '../../hooks/useStudio';
-import { extractFileExtension, validateMediaFile } from '../../schemas/media.schema';
+import {
+  CUSTOM_LUT_PROFILES,
+  TRANSCODE_TARGET_CODECS,
+  extractFileExtension,
+  validateMediaFile,
+} from '../../schemas/media.schema';
 import type { MediaAsset, MediaCategory } from '../../types/studio';
 import { cn } from '../../utils/cn';
-import { formatMessage } from '../../utils/format';
+import { formatMessage, formatNumber } from '../../utils/format';
 
 const CATEGORIES: MediaCategory[] = [
   'All',
@@ -28,6 +33,7 @@ export function MediaImportView() {
     uploadMediaFile,
     replaceMediaFile,
     analyzeMediaAsset,
+    batchTranscodeMediaAssets,
     fixTranscodeAsset,
     deleteMediaAsset,
     resolveMediaUrl,
@@ -42,6 +48,11 @@ export function MediaImportView() {
   const [search, setSearch] = useState('');
   const [selectedId, setSelectedId] = useState<string>(mediaAssets[0]?.id || '');
   const [analyzingAssetId, setAnalyzingAssetId] = useState<string | null>(null);
+  const [selectedVideoIds, setSelectedVideoIds] = useState<string[]>([]);
+  const [lutPreset, setLutPreset] = useState<string>(CUSTOM_LUT_PROFILES[0]);
+  const [customLutInput, setCustomLutInput] = useState<string>('');
+  const [targetCodec, setTargetCodec] = useState<string>(TRANSCODE_TARGET_CODECS[0]);
+  const [batchTranscoding, setBatchTranscoding] = useState(false);
 
   const [uploadTasks, setUploadTasks] = useState<MediaUploadTask[]>([]);
   const [validationErrors, setValidationErrors] = useState<string[]>([]);
@@ -49,11 +60,16 @@ export function MediaImportView() {
   useEffect(() => {
     if (mediaAssets.length === 0) {
       if (selectedId !== '') setSelectedId('');
+      setSelectedVideoIds([]);
       return;
     }
     if (!mediaAssets.some((a) => a.id === selectedId)) {
       setSelectedId(mediaAssets[0].id);
     }
+    const validVideoIdSet = new Set(
+      mediaAssets.filter((a) => a.category === 'Video Plates').map((a) => a.id)
+    );
+    setSelectedVideoIds((prev) => prev.filter((id) => validVideoIdSet.has(id)));
   }, [mediaAssets, selectedId]);
 
   const filtered = mediaAssets.filter((a) => {
@@ -73,6 +89,89 @@ export function MediaImportView() {
 
   const inspectedAsset: MediaAsset | undefined =
     mediaAssets.find((a) => a.id === selectedId) || filtered[0] || mediaAssets[0];
+
+  const filteredVideoPlates = filtered.filter((a) => a.category === 'Video Plates');
+  const selectedVideoSet = new Set(selectedVideoIds);
+  const allFilteredVideosSelected =
+    filteredVideoPlates.length > 0 &&
+    filteredVideoPlates.every((a) => selectedVideoSet.has(a.id));
+  const resolvedLutProfile =
+    lutPreset === '__custom__' ? customLutInput.trim() : lutPreset;
+
+  const toggleVideoSelection = (assetId: string) => {
+    setSelectedVideoIds((prev) =>
+      prev.includes(assetId) ? prev.filter((id) => id !== assetId) : [...prev, assetId]
+    );
+  };
+
+  const toggleSelectAllVideos = () => {
+    if (allFilteredVideosSelected) {
+      const visibleVideoSet = new Set(filteredVideoPlates.map((v) => v.id));
+      setSelectedVideoIds((prev) => prev.filter((id) => !visibleVideoSet.has(id)));
+      return;
+    }
+    setSelectedVideoIds((prev) =>
+      Array.from(new Set([...prev, ...filteredVideoPlates.map((v) => v.id)]))
+    );
+  };
+
+  const handleBatchTranscode = async () => {
+    if (selectedVideoIds.length === 0 || batchTranscoding) return;
+    if (!resolvedLutProfile || resolvedLutProfile.length < 2 || !/^[a-zA-Z0-9._\-\s/]+$/.test(resolvedLutProfile)) {
+      pushToast(
+        t.media.batchTranscodeInvalidTitle,
+        t.media.batchCustomLutPlaceholder,
+        'error'
+      );
+      return;
+    }
+
+    const targets = mediaAssets.filter((a) => selectedVideoSet.has(a.id));
+    const taskMap = new Map<string, string>();
+    const createdTasks: MediaUploadTask[] = targets.map((asset) => {
+      const taskId = `lut-${asset.id}-${Date.now()}`;
+      taskMap.set(asset.id, taskId);
+      return {
+        id: taskId,
+        fileName: `${asset.name} (${resolvedLutProfile})`,
+        progress: 45,
+        status: 'uploading',
+      };
+    });
+
+    setBatchTranscoding(true);
+    setUploadTasks((prev) => [...createdTasks, ...prev].slice(0, 6));
+
+    try {
+      const updated = await batchTranscodeMediaAssets({
+        assetIds: selectedVideoIds,
+        lutProfile: resolvedLutProfile,
+        targetCodec,
+        projectId: activeProject.id,
+      });
+      const batchTaskIds = new Set(taskMap.values());
+      setUploadTasks((prev) =>
+        prev.map((task) =>
+          batchTaskIds.has(task.id) ? { ...task, progress: 100, status: 'done' } : task
+        )
+      );
+      if (updated[0]) {
+        setSelectedId(updated[0].id);
+      }
+      setSelectedVideoIds([]);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : t.media.validationErrorTitle;
+      const batchTaskIds = new Set(taskMap.values());
+      setUploadTasks((prev) =>
+        prev.map((task) =>
+          batchTaskIds.has(task.id) ? { ...task, status: 'error', error: msg } : task
+        )
+      );
+      setValidationErrors([msg]);
+    } finally {
+      setBatchTranscoding(false);
+    }
+  };
 
   const processFiles = async (fileList: FileList | File[]) => {
     const files = Array.from(fileList);
@@ -247,7 +346,20 @@ export function MediaImportView() {
           ))}
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {filteredVideoPlates.length > 0 && (
+            <button
+              type="button"
+              onClick={toggleSelectAllVideos}
+              className="px-3 py-1.5 rounded-xl bg-surface-container-low hover:bg-surface-container-high border border-outline-variant/30 text-[12px] font-medium text-on-surface whitespace-nowrap shrink-0 cursor-pointer tabular-nums"
+            >
+              {allFilteredVideosSelected
+                ? t.media.batchClearSelection
+                : formatMessage(t.media.batchSelectAllVideos, {
+                    count: formatNumber(filteredVideoPlates.length, language),
+                  })}
+            </button>
+          )}
           <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-surface-container-low border border-outline-variant/30 focus-within:border-primary">
             <span className="material-symbols-outlined text-[17px] text-on-surface-variant" aria-hidden="true">
               search
@@ -297,6 +409,120 @@ export function MediaImportView() {
         </div>
       </div>
 
+      {/* Simultaneous Multi-Video Batch LUT Transcode Controls */}
+      {selectedVideoIds.length > 0 && (
+        <section
+          aria-label={formatMessage(t.media.batchSelectedCount, {
+            count: formatNumber(selectedVideoIds.length, language),
+          })}
+          className="p-4 rounded-2xl bg-surface-container-low border border-primary/35 flex flex-col lg:flex-row lg:items-end justify-between gap-3"
+        >
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="font-label-code-sm text-[12px] text-primary font-semibold tabular-nums">
+              {formatMessage(t.media.batchSelectedCount, {
+                count: formatNumber(selectedVideoIds.length, language),
+              })}
+            </span>
+            <button
+              type="button"
+              onClick={() => setSelectedVideoIds([])}
+              className="px-2.5 py-1 rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-[11.5px] text-on-surface-variant hover:text-on-surface whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              {t.media.batchClearSelection}
+            </button>
+          </div>
+
+          <div className="flex flex-wrap items-end gap-2.5">
+            <label className="flex flex-col gap-1">
+              <span className="font-label-caps text-[10px] text-on-surface-variant">
+                {t.media.batchLutLabel}
+              </span>
+              <select
+                value={lutPreset}
+                onChange={(e) => setLutPreset(e.target.value)}
+                aria-label={t.media.batchLutLabel}
+                className="px-3 py-2 rounded-xl bg-surface-container border border-outline-variant/30 text-[12px] text-on-surface focus:outline-none focus:border-primary"
+              >
+                {CUSTOM_LUT_PROFILES.map((lut) => (
+                  <option key={lut} value={lut}>
+                    {lut}
+                  </option>
+                ))}
+                <option value="__custom__">{t.media.batchCustomLutOption}</option>
+              </select>
+            </label>
+
+            {lutPreset === '__custom__' && (
+              <div className="flex items-end gap-1.5">
+                <label className="flex flex-col gap-1">
+                  <span className="font-label-caps text-[10px] text-on-surface-variant">
+                    .cube / .3dl
+                  </span>
+                  <input
+                    type="text"
+                    value={customLutInput}
+                    onChange={(e) => setCustomLutInput(e.target.value)}
+                    placeholder={t.media.batchCustomLutPlaceholder}
+                    aria-label={t.media.batchCustomLutPlaceholder}
+                    className="px-3 py-2 rounded-xl bg-surface-container border border-outline-variant/30 text-[12px] text-on-surface focus:outline-none focus:border-primary w-56"
+                  />
+                </label>
+                <label className="px-2.5 py-2 rounded-xl bg-surface-container-high hover:bg-surface-container-highest border border-outline-variant/30 text-[11.5px] text-on-surface whitespace-nowrap shrink-0 cursor-pointer">
+                  <span>{t.media.batchLoadLutFile}</span>
+                  <input
+                    type="file"
+                    accept=".cube,.3dl,.lut"
+                    className="hidden"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      e.target.value = '';
+                      if (file?.name) {
+                        setCustomLutInput(file.name);
+                      }
+                    }}
+                  />
+                </label>
+              </div>
+            )}
+
+            <label className="flex flex-col gap-1">
+              <span className="font-label-caps text-[10px] text-on-surface-variant">
+                {t.media.batchTargetCodecLabel}
+              </span>
+              <select
+                value={targetCodec}
+                onChange={(e) => setTargetCodec(e.target.value)}
+                aria-label={t.media.batchTargetCodecLabel}
+                className="px-3 py-2 rounded-xl bg-surface-container border border-outline-variant/30 text-[12px] text-on-surface focus:outline-none focus:border-primary"
+              >
+                {TRANSCODE_TARGET_CODECS.map((codec) => (
+                  <option key={codec} value={codec}>
+                    {codec}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <Button
+              variant="primary"
+              size="md"
+              loading={batchTranscoding}
+              leftIcon="movie_filter"
+              onClick={() => void handleBatchTranscode()}
+              className="whitespace-nowrap shrink-0"
+            >
+              {batchTranscoding
+                ? formatMessage(t.media.batchTranscodingBtn, {
+                    count: formatNumber(selectedVideoIds.length, language),
+                  })
+                : formatMessage(t.media.batchTranscodeBtn, {
+                    count: formatNumber(selectedVideoIds.length, language),
+                  })}
+            </Button>
+          </div>
+        </section>
+      )}
+
       {/* Main Split: Asset List + Sticky Inspector */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
         <div className="xl:col-span-8 space-y-4">
@@ -322,6 +548,17 @@ export function MediaImportView() {
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-outline-variant/20 bg-surface-container font-label-caps text-[10px] text-on-surface-variant">
+                    <th className="p-3.5 w-10">
+                      {filteredVideoPlates.length > 0 && (
+                        <input
+                          type="checkbox"
+                          checked={allFilteredVideosSelected}
+                          onChange={toggleSelectAllVideos}
+                          aria-label={t.media.batchSelectVideos}
+                          className="accent-primary rounded cursor-pointer"
+                        />
+                      )}
+                    </th>
                     <th className="p-3.5">{t.media.tableHeaders.asset}</th>
                     <th className="p-3.5">{t.media.tableHeaders.spec}</th>
                     <th className="p-3.5">{t.media.sampleRateLabel}</th>
@@ -332,6 +569,8 @@ export function MediaImportView() {
                 <tbody className="divide-y divide-outline-variant/15 text-[12.5px]">
                   {filtered.map((asset) => {
                     const selected = inspectedAsset?.id === asset.id;
+                    const isVideoPlate = asset.category === 'Video Plates';
+                    const isChecked = selectedVideoSet.has(asset.id);
                     return (
                       <tr
                         key={asset.id}
@@ -341,6 +580,20 @@ export function MediaImportView() {
                           selected ? 'bg-primary/10' : 'hover:bg-surface-container/60'
                         )}
                       >
+                        <td
+                          className="p-3.5 w-10"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          {isVideoPlate ? (
+                            <input
+                              type="checkbox"
+                              checked={isChecked}
+                              onChange={() => toggleVideoSelection(asset.id)}
+                              aria-label={`${t.media.batchSelectVideos}: ${asset.name}`}
+                              className="accent-primary rounded cursor-pointer"
+                            />
+                          ) : null}
+                        </td>
                         <td className="p-3.5">
                           <div className="flex items-center gap-3">
                             {asset.thumbnail ? (
@@ -376,6 +629,7 @@ export function MediaImportView() {
                           <div className="text-on-surface">{asset.codec}</div>
                           <div className="font-label-code-sm text-[10.5px] text-on-surface-variant">
                             {asset.durationOrRes}
+                            {asset.lutProfile ? ` • LUT: ${asset.lutProfile}` : ''}
                           </div>
                         </td>
                         <td className="p-3.5 font-label-code-sm text-[11px] text-primary">
@@ -445,6 +699,8 @@ export function MediaImportView() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {filtered.map((asset) => {
                 const selected = inspectedAsset?.id === asset.id;
+                const isVideoPlate = asset.category === 'Video Plates';
+                const isChecked = selectedVideoSet.has(asset.id);
                 return (
                   <div
                     key={asset.id}
@@ -476,12 +732,24 @@ export function MediaImportView() {
                       </div>
                     )}
                     <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <div className="font-headline-sm text-[13.5px] text-on-surface truncate">
-                          {asset.name}
-                        </div>
-                        <div className="font-label-code-sm text-[11px] text-on-surface-variant">
-                          {asset.codec} • {asset.sizeLabel}
+                      <div className="min-w-0 flex items-start gap-2">
+                        {isVideoPlate && (
+                          <input
+                            type="checkbox"
+                            checked={isChecked}
+                            onClick={(e) => e.stopPropagation()}
+                            onChange={() => toggleVideoSelection(asset.id)}
+                            aria-label={`${t.media.batchSelectVideos}: ${asset.name}`}
+                            className="mt-1 accent-primary rounded cursor-pointer shrink-0"
+                          />
+                        )}
+                        <div className="min-w-0">
+                          <div className="font-headline-sm text-[13.5px] text-on-surface truncate">
+                            {asset.name}
+                          </div>
+                          <div className="font-label-code-sm text-[11px] text-on-surface-variant truncate">
+                            {asset.codec} • {asset.sizeLabel}
+                          </div>
                         </div>
                       </div>
                       <span

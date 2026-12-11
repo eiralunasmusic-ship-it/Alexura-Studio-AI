@@ -51,6 +51,9 @@ export interface SidebarProps {
   sidebarLabels?: TranslationBundle['sidebar'];
   liveBadgeLabel?: string;
   closeMenuAriaLabel?: string;
+  subtitleDrawerOpen?: boolean;
+  subtitleCueCount?: number;
+  onToggleSubtitleDrawer?: () => void;
   onNavigate: (screen: ScreenId) => void;
   onOpenPreferences: () => void;
   onCloseMobile?: () => void;
@@ -71,6 +74,9 @@ export function Sidebar({
   sidebarLabels = en.sidebar,
   liveBadgeLabel,
   closeMenuAriaLabel = en.common.close,
+  subtitleDrawerOpen = false,
+  subtitleCueCount = 0,
+  onToggleSubtitleDrawer,
   onNavigate,
   onOpenPreferences,
   onCloseMobile,
@@ -222,6 +228,35 @@ export function Sidebar({
             </span>
           </div>
         </div>
+
+        {onToggleSubtitleDrawer && (
+          <button
+            type="button"
+            onClick={() => {
+              onToggleSubtitleDrawer();
+              onCloseMobile?.();
+            }}
+            aria-pressed={subtitleDrawerOpen}
+            className={cn(
+              'w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-[12px] font-medium cursor-pointer transition-colors border',
+              subtitleDrawerOpen
+                ? 'bg-primary/15 text-primary border-primary/35'
+                : 'bg-surface-container text-on-surface-variant border-outline-variant/20 hover:bg-surface-container-high hover:text-on-surface'
+            )}
+          >
+            <span className="flex items-center gap-2 min-w-0">
+              <span className="material-symbols-outlined text-[16px] shrink-0" aria-hidden="true">
+                subtitles
+              </span>
+              <span className="truncate">{sidebarLabels.subtitleTranslatorBtn}</span>
+            </span>
+            {subtitleCueCount > 0 && (
+              <span className="font-mono text-[10.5px] tabular-nums shrink-0 text-on-surface-variant">
+                {subtitleCueCount}
+              </span>
+            )}
+          </button>
+        )}
 
         <div className="grid grid-cols-2 gap-1.5">
           <button

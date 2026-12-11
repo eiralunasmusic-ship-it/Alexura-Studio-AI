@@ -6,6 +6,8 @@ import {
   CREATIVE_LANGUAGE_CODES,
   OUTPUT_SUBTITLE_LANGUAGE_CODES,
 } from '../schemas/settings.schema';
+import { formatSubtitles } from '../services/subtitles/subtitlesService';
+import type { SubtitleCue } from '../types/studio';
 import { formatDecimal, formatNumber, formatPercent } from '../utils/format';
 
 interface PitchNote {
@@ -91,6 +93,7 @@ interface LyricCueItem {
   timecode: string;
   status: 'PLAYED' | 'ACTIVE' | 'UPCOMING';
   text: string;
+  translatedText?: string;
   syllables?: string[];
 }
 
@@ -122,6 +125,10 @@ export function LyricsPitchView() {
     activeProjectSettings,
     saveProjectSettings,
     updateProject,
+    activeProjectSubtitles,
+    setProjectSubtitles,
+    saveProjectSubtitles,
+    setSubtitleSidebarOpen,
     setScreen,
     pushToast,
     t,
@@ -146,11 +153,28 @@ export function LyricsPitchView() {
   const [vibratoSmooth, setVibratoSmooth] = useState(true);
   const [lipSyncBind, setLipSyncBind] = useState(true);
 
-  const [lyrics, setLyrics] = useState<LyricCueItem[]>(INITIAL_LYRICS);
+  const [localLyrics, setLocalLyrics] = useState<LyricCueItem[]>(INITIAL_LYRICS);
   const [activeSyllableIdx, setActiveSyllableIdx] = useState(2);
   const [editingLineId, setEditingLineId] = useState<string | null>(null);
   const [editingDraft, setEditingDraft] = useState('');
   const audioCtxRef = useRef<AudioContext | null>(null);
+
+  const targetSubLang =
+    activeProject.output_subtitle_language && activeProject.output_subtitle_language !== 'none'
+      ? activeProject.output_subtitle_language
+      : '';
+
+  const lyrics: LyricCueItem[] =
+    activeProjectSubtitles.length > 0
+      ? activeProjectSubtitles.map((cue, idx) => ({
+          id: cue.id,
+          timecode: cue.startTimecode,
+          status: cue.status || (idx === 0 ? 'ACTIVE' : 'UPCOMING'),
+          text: cue.sourceText,
+          translatedText: targetSubLang ? cue.translations?.[targetSubLang] : undefined,
+          syllables: cue.syllables,
+        }))
+      : localLyrics;
 
   const playPitchNote = (noteIdx: number) => {
     try {
@@ -235,15 +259,24 @@ export function LyricsPitchView() {
   const subtitleLabel = resolveCreativeLabel(activeProject.output_subtitle_language);
 
   const handleExportSrt = () => {
-    const srtContent = lyrics
-      .map((l, idx) => {
-        const startSec = parseTimecodeToSeconds(l.timecode);
-        const nextItem = lyrics[idx + 1];
-        const rawEnd = nextItem ? parseTimecodeToSeconds(nextItem.timecode) - 0.1 : startSec + 4.5;
-        const endSec = Math.max(startSec + 1.5, rawEnd);
-        return `${idx + 1}\n${formatSrtTimestamp(startSec)} --> ${formatSrtTimestamp(endSec)}\n${l.text}\n`;
-      })
-      .join('\n');
+    const srtContent =
+      activeProjectSubtitles.length > 0
+        ? formatSubtitles(
+            activeProjectSubtitles,
+            targetSubLang || activeProject.lyrics_language || 'en',
+            'srt'
+          )
+        : lyrics
+            .map((l, idx) => {
+              const startSec = parseTimecodeToSeconds(l.timecode);
+              const nextItem = lyrics[idx + 1];
+              const rawEnd = nextItem
+                ? parseTimecodeToSeconds(nextItem.timecode) - 0.1
+                : startSec + 4.5;
+              const endSec = Math.max(startSec + 1.5, rawEnd);
+              return `${idx + 1}\n${formatSrtTimestamp(startSec)} --> ${formatSrtTimestamp(endSec)}\n${l.text}\n`;
+            })
+            .join('\n');
     const blob = new Blob([srtContent], { type: 'text/plain;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -264,13 +297,26 @@ export function LyricsPitchView() {
   };
 
   const handleAddCue = () => {
-    const nextCue: LyricCueItem = {
-      id: `l-${Date.now()}`,
-      timecode: '00:01:34:04',
-      status: 'UPCOMING',
-      text: 'Synthwave horizon burning bright',
-    };
-    setLyrics((prev) => [...prev, nextCue]);
+    if (activeProjectSubtitles.length > 0) {
+      const nextSub: SubtitleCue = {
+        id: `sub-${Date.now()}`,
+        startTimecode: '00:01:34:04',
+        endTimecode: '00:01:38:12',
+        sourceText: 'Synthwave horizon burning bright',
+        sourceLanguage: activeProject.lyrics_language || 'en',
+        translations: {},
+        status: 'UPCOMING',
+      };
+      setProjectSubtitles(activeProject.id, [...activeProjectSubtitles, nextSub]);
+    } else {
+      const nextCue: LyricCueItem = {
+        id: `l-${Date.now()}`,
+        timecode: '00:01:34:04',
+        status: 'UPCOMING',
+        text: 'Synthwave horizon burning bright',
+      };
+      setLocalLyrics((prev) => [...prev, nextCue]);
+    }
     pushToast(t.lyrics.cueStagedTitle, t.lyrics.cueStagedSub, 'info');
   };
 
@@ -737,6 +783,16 @@ export function LyricsPitchView() {
               <div className="flex flex-wrap items-center gap-1.5">
                 <button
                   type="button"
+                  onClick={() => setSubtitleSidebarOpen(true)}
+                  className="px-2.5 py-1 rounded bg-primary/15 hover:bg-primary/25 text-primary border border-primary/30 font-label-code-sm cursor-pointer inline-flex items-center gap-1"
+                >
+                  <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+                    subtitles
+                  </span>
+                  <span>{t.lyrics.openTranslatorBtn}</span>
+                </button>
+                <button
+                  type="button"
                   onClick={() =>
                     pushToast(
                       t.lyrics.realignToastTitle,
@@ -824,11 +880,18 @@ export function LyricsPitchView() {
                       <button
                         type="button"
                         onClick={() => {
-                          setLyrics((prev) =>
-                            prev.map((item) =>
-                              item.id === line.id ? { ...item, text: editingDraft } : item
-                            )
-                          );
+                          if (activeProjectSubtitles.length > 0) {
+                            const updated = activeProjectSubtitles.map((item) =>
+                              item.id === line.id ? { ...item, sourceText: editingDraft } : item
+                            );
+                            void saveProjectSubtitles(activeProject.id, updated).catch(() => {});
+                          } else {
+                            setLocalLyrics((prev) =>
+                              prev.map((item) =>
+                                item.id === line.id ? { ...item, text: editingDraft } : item
+                              )
+                            );
+                          }
                           setEditingLineId(null);
                         }}
                         className="px-2.5 py-1.5 rounded-lg bg-primary text-on-primary text-[11px] font-semibold cursor-pointer"
@@ -837,15 +900,22 @@ export function LyricsPitchView() {
                       </button>
                     </div>
                   ) : (
-                    <p
-                      className={
-                        line.status === 'ACTIVE'
-                          ? 'font-headline-sm text-on-surface'
-                          : 'font-body-base text-on-surface-variant'
-                      }
-                    >
-                      {line.text}
-                    </p>
+                    <div className="space-y-1">
+                      <p
+                        className={
+                          line.status === 'ACTIVE'
+                            ? 'font-headline-sm text-on-surface'
+                            : 'font-body-base text-on-surface-variant'
+                        }
+                      >
+                        {line.text}
+                      </p>
+                      {line.translatedText && line.translatedText !== line.text && (
+                        <p className="text-[12.5px] font-medium text-secondary">
+                          {line.translatedText}
+                        </p>
+                      )}
+                    </div>
                   )}
 
                   {line.syllables && (

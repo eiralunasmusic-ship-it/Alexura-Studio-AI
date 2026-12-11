@@ -4,6 +4,7 @@ import { WorkstationTabBar } from '../components/WorkstationTabBar';
 import { useStudio } from '../context/StudioContext';
 import { STUDIO_IMAGES } from '../data/studioMockData';
 import { formatMessage } from '../i18n/translations';
+import { findActiveCueAtPlayhead } from '../services/subtitles/subtitlesService';
 import { formatNumber } from '../utils/format';
 
 const INITIAL_CLIPS = [
@@ -54,6 +55,10 @@ export function TimelineEditorView() {
     t,
     language,
     timelineCues,
+    activeProjectSubtitles,
+    activeProjectDurationSec,
+    activeProjectFps,
+    setSubtitleSidebarOpen,
     transportPlaying: isPlaying,
     toggleTransportPlay,
     transportLoop: loopEnabled,
@@ -68,6 +73,21 @@ export function TimelineEditorView() {
     jumpTransportToEnd,
     createTimelineMarkerAtPlayhead,
   } = useStudio();
+
+  const subtitleTargetLang =
+    activeProject.output_subtitle_language && activeProject.output_subtitle_language !== 'none'
+      ? activeProject.output_subtitle_language
+      : activeProject.lyrics_language || 'en';
+
+  const activeMonitorCue = findActiveCueAtPlayhead(
+    activeProjectSubtitles,
+    playheadPct,
+    activeProjectDurationSec,
+    activeProjectFps
+  );
+  const activeMonitorCaption = activeMonitorCue
+    ? activeMonitorCue.translations?.[subtitleTargetLang]?.trim() || activeMonitorCue.sourceText
+    : '';
 
   const [snapEnabled, setSnapEnabled] = useState(true);
   const [clips, setClips] = useState(INITIAL_CLIPS);
@@ -354,7 +374,14 @@ export function TimelineEditorView() {
                 </svg>
               </div>
 
-              <div className="w-full pb-10">
+              <div className="w-full pb-10 space-y-2">
+                {activeMonitorCaption && (
+                  <div className="mx-auto max-w-[90%] text-center px-3 py-1 rounded-lg bg-surface-container-lowest/85 backdrop-blur-sm border border-outline-variant/25">
+                    <div className="text-[12px] font-medium text-on-surface truncate">
+                      {activeMonitorCaption}
+                    </div>
+                  </div>
+                )}
                 <div className="w-full h-1 bg-surface-container-highest/70 rounded-full overflow-hidden">
                   <div
                     className="h-full bg-primary rounded-full transition-all duration-100"
@@ -575,13 +602,22 @@ export function TimelineEditorView() {
                       {t.timeline.tracks.vocalPitchLyrics}
                     </span>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setScreen('lyrics-studio')}
-                    className="font-label-code-sm text-secondary hover:underline cursor-pointer shrink-0"
-                  >
-                    {t.timeline.autotuneKeyLink}
-                  </button>
+                  <div className="flex items-center gap-3 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => setSubtitleSidebarOpen(true)}
+                      className="font-label-code-sm text-primary hover:underline cursor-pointer shrink-0"
+                    >
+                      {t.sidebar.subtitleTranslatorBtn} ({activeProjectSubtitles.length})
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setScreen('lyrics-studio')}
+                      className="font-label-code-sm text-secondary hover:underline cursor-pointer shrink-0"
+                    >
+                      {t.timeline.autotuneKeyLink}
+                    </button>
+                  </div>
                 </div>
 
                 <div className="w-full h-10 bg-surface-container rounded px-2 py-1 flex items-center relative overflow-hidden">
